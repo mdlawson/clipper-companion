@@ -1,0 +1,573 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="ClipperCompanion.MainPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:formats="using:Clipper.Formats"
+    xmlns:local="using:ClipperCompanion"
+    xmlns:vm="using:ClipperCompanion.ViewModels">
+
+    <Grid Padding="24,8,24,16" ColumnSpacing="24">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="280" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Grid RowSpacing="16">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Spacing="12">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon
+                        AutomationProperties.AccessibilityView="Raw"
+                        Glyph="{x:Bind local:MainPage.StateGlyph(ViewModel.State), Mode=OneWay}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock
+                            AutomationProperties.AutomationId="StatusTitle"
+                            AutomationProperties.LiveSetting="Polite"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            Text="{x:Bind ViewModel.StatusTitle, Mode=OneWay}" />
+                        <TextBlock
+                            AutomationProperties.AutomationId="StatusDetail"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind ViewModel.StatusDetail, Mode=OneWay}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button
+                        Grid.Column="2"
+                        AutomationProperties.AutomationId="RefreshButton"
+                        AutomationProperties.Name="Refresh"
+                        Command="{x:Bind ViewModel.RefreshCommand}"
+                        ToolTipService.ToolTip="Refresh">
+                        <FontIcon FontSize="16" Glyph="&#xE72C;" />
+                    </Button>
+                </Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Firmware" />
+                    <TextBlock
+                        Grid.Column="1"
+                        AutomationProperties.AutomationId="FirmwareVersion"
+                        Text="{x:Bind ViewModel.FirmwareVersion, Mode=OneWay}" />
+                </Grid>
+                <InfoBar
+                    AutomationProperties.AutomationId="ConflictWarning"
+                    IsClosable="False"
+                    IsOpen="{x:Bind ViewModel.HasConflict, Mode=OneWay}"
+                    Message="Close Corsair Web Hub and any other keyboard software, then refresh."
+                    Severity="Warning"
+                    Title="Another program may be using the keyboard"
+                    Visibility="{x:Bind ViewModel.HasConflict, Mode=OneWay}" />
+            </StackPanel>
+
+            <Grid
+                Grid.Row="1"
+                Padding="12"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="{ThemeResource OverlayCornerRadius}"
+                RowSpacing="8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <StackPanel>
+                    <TextBlock
+                        AutomationProperties.AutomationId="SourceTitle"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="{x:Bind ViewModel.SourceTitle, Mode=OneWay}" />
+                    <TextBlock
+                        AutomationProperties.AutomationId="SourceDetail"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind ViewModel.SourceDetail, Mode=OneWay}"
+                        TextWrapping="Wrap"
+                        Visibility="{x:Bind ViewModel.IsBackupOpen, Mode=OneWay}" />
+                </StackPanel>
+                <ListView
+                    x:Name="ProfileList"
+                    Grid.Row="1"
+                    AutomationProperties.AutomationId="ProfileList"
+                    AutomationProperties.Name="Profiles"
+                    ItemsSource="{x:Bind ViewModel.Profiles, Mode=OneWay}"
+                    SelectedIndex="{x:Bind ViewModel.SelectedIndex, Mode=TwoWay}"
+                    SelectionMode="Single">
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ProfileItem">
+                            <Grid AutomationProperties.Name="{x:Bind SpokenName, Mode=OneWay}" ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{x:Bind Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="{x:Bind Note, Mode=OneWay}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+                <ToggleButton
+                    Grid.Row="2"
+                    HorizontalAlignment="Stretch"
+                    AutomationProperties.AutomationId="SettingsButton"
+                    Content="Keyboard and Game Mode"
+                    IsChecked="{x:Bind local:MainPage.Checked(ViewModel.IsSettingsShown), Mode=TwoWay, BindBack=OnSettingsChecked}"
+                    IsEnabled="{x:Bind ViewModel.HasSettings, Mode=OneWay}" />
+                <Button
+                    Grid.Row="3"
+                    HorizontalAlignment="Stretch"
+                    AutomationProperties.AutomationId="CloseBackupButton"
+                    Click="OnCloseBackup"
+                    Content="Back to the keyboard"
+                    Visibility="{x:Bind ViewModel.IsBackupOpen, Mode=OneWay}" />
+            </Grid>
+
+            <StackPanel Grid.Row="2" Spacing="8">
+                <InfoBar
+                    AutomationProperties.AutomationId="OpenError"
+                    IsClosable="False"
+                    IsOpen="{x:Bind local:MainPage.HasText(ViewModel.OpenError), Mode=OneWay}"
+                    Message="{x:Bind ViewModel.OpenError, Mode=OneWay}"
+                    Severity="Error"
+                    Title="Couldn't open the backup"
+                    Visibility="{x:Bind local:MainPage.TextVisibility(ViewModel.OpenError), Mode=OneWay}" />
+                <InfoBar
+                    AutomationProperties.AutomationId="BackupResult"
+                    IsClosable="False"
+                    IsOpen="{x:Bind local:MainPage.HasOutcome(ViewModel.Outcome), Mode=OneWay}"
+                    Message="{x:Bind ViewModel.OutcomeDetail, Mode=OneWay}"
+                    Severity="{x:Bind local:MainPage.OutcomeSeverity(ViewModel.Outcome), Mode=OneWay}"
+                    Title="{x:Bind ViewModel.OutcomeTitle, Mode=OneWay}"
+                    Visibility="{x:Bind local:MainPage.OutcomeVisibility(ViewModel.Outcome), Mode=OneWay}" />
+                <StackPanel Spacing="4" Visibility="{x:Bind local:MainPage.EitherVisibility(ViewModel.IsBackingUp, ViewModel.IsSaving), Mode=OneWay}">
+                    <ProgressBar
+                        AutomationProperties.AutomationId="BackupProgress"
+                        AutomationProperties.Name="Backup progress"
+                        Value="{x:Bind ViewModel.BackupPercent, Mode=OneWay}" />
+                    <TextBlock
+                        AutomationProperties.AutomationId="BackupStep"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind ViewModel.BackupStep, Mode=OneWay}" />
+                </StackPanel>
+                <Button
+                    HorizontalAlignment="Stretch"
+                    AutomationProperties.AutomationId="BackUpButton"
+                    Command="{x:Bind ViewModel.BackUpCommand}"
+                    Content="Back up"
+                    Style="{StaticResource AccentButtonStyle}" />
+                <Button
+                    HorizontalAlignment="Stretch"
+                    AutomationProperties.AutomationId="BackupsButton"
+                    Click="OnBackups"
+                    Content="Backups…"
+                    IsEnabled="{x:Bind local:MainPage.Not(ViewModel.IsSaving), Mode=OneWay}" />
+            </StackPanel>
+
+            <TextBlock
+                Grid.Row="3"
+                AutomationProperties.AutomationId="Footer"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Style="{StaticResource CaptionTextBlockStyle}"
+                Text="Closing this window keeps the app in the tray. Not affiliated with Corsair."
+                TextWrapping="Wrap" />
+        </Grid>
+
+        <Grid
+            Grid.Column="1"
+            RowSpacing="12"
+            Visibility="{x:Bind ViewModel.IsSettingsShown, Mode=OneWay}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock
+                    AutomationProperties.AutomationId="SettingsTitle"
+                    AutomationProperties.HeadingLevel="Level1"
+                    Style="{StaticResource TitleTextBlockStyle}"
+                    Text="Keyboard and Game Mode"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="NoWrap" />
+                <StackPanel
+                    Grid.Column="1"
+                    VerticalAlignment="Top"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <DropDownButton AutomationProperties.AutomationId="SettingsMoreButton" Content="More" IsEnabled="{x:Bind local:MainPage.Not(ViewModel.IsSaving), Mode=OneWay}">
+                        <DropDownButton.Flyout>
+                            <MenuFlyout Placement="Bottom">
+                                <MenuFlyoutItem AutomationProperties.AutomationId="DiscardSettingsButton" Command="{x:Bind Settings.DiscardCommand, Mode=OneTime}" Text="Discard changes" />
+                                <MenuFlyoutSeparator />
+                                <MenuFlyoutItem AutomationProperties.AutomationId="OpenSettingsButton" Click="OnOpenSettingsFile" Text="Open a settings file or backup…" />
+                                <MenuFlyoutItem AutomationProperties.AutomationId="SaveSettingsFileButton" Click="OnSaveSettingsFile" IsEnabled="{x:Bind Settings.HasBoard, Mode=OneWay}" Text="Save keyboard settings to a file…" />
+                                <MenuFlyoutItem AutomationProperties.AutomationId="SaveGameFileButton" Click="OnSaveGameFile" IsEnabled="{x:Bind Settings.HasGame, Mode=OneWay}" Text="Save Game Mode to a file…" />
+                            </MenuFlyout>
+                        </DropDownButton.Flyout>
+                    </DropDownButton>
+                    <Button
+                        AutomationProperties.AutomationId="SaveSettingsButton"
+                        Click="OnSaveSettings"
+                        Content="Save to keyboard"
+                        IsEnabled="{x:Bind ViewModel.CanSaveSettings, Mode=OneWay}"
+                        Style="{StaticResource AccentButtonStyle}" />
+                </StackPanel>
+                <TextBlock
+                    Grid.Row="1"
+                    Grid.ColumnSpan="2"
+                    AutomationProperties.AutomationId="SettingsNote"
+                    AutomationProperties.LiveSetting="Polite"
+                    Text="{x:Bind ViewModel.SettingsNote, Mode=OneWay}"
+                    TextWrapping="Wrap"
+                    Visibility="{x:Bind local:MainPage.TextVisibility(ViewModel.SettingsNote), Mode=OneWay}" />
+            </Grid>
+            <StackPanel Grid.Row="1" Spacing="8">
+                <InfoBar
+                    AutomationProperties.AutomationId="SettingsProblem"
+                    IsClosable="False"
+                    IsOpen="{x:Bind local:MainPage.HasText(Settings.EditProblem), Mode=OneWay}"
+                    Message="{x:Bind Settings.EditProblem, Mode=OneWay}"
+                    Severity="Error"
+                    Title="Not changed"
+                    Visibility="{x:Bind local:MainPage.TextVisibility(Settings.EditProblem), Mode=OneWay}" />
+                <InfoBar
+                    AutomationProperties.AutomationId="SettingsFileError"
+                    IsClosable="False"
+                    IsOpen="{x:Bind local:MainPage.HasText(ViewModel.FileError), Mode=OneWay}"
+                    Message="{x:Bind ViewModel.FileError, Mode=OneWay}"
+                    Severity="Error"
+                    Title="Problem with the file"
+                    Visibility="{x:Bind local:MainPage.TextVisibility(ViewModel.FileError), Mode=OneWay}" />
+                <InfoBar
+                    AutomationProperties.AutomationId="SettingsMissing"
+                    IsClosable="False"
+                    IsOpen="{x:Bind local:MainPage.HasText(Settings.Missing), Mode=OneWay}"
+                    Message="{x:Bind Settings.Missing, Mode=OneWay}"
+                    Severity="Warning"
+                    Title="Good to know"
+                    Visibility="{x:Bind local:MainPage.TextVisibility(Settings.Missing), Mode=OneWay}" />
+            </StackPanel>
+            <ScrollViewer
+                Grid.Row="2"
+                AutomationProperties.AutomationId="SettingsEditor"
+                AutomationProperties.Name="Settings"
+                IsEnabled="{x:Bind local:MainPage.Not(ViewModel.IsSaving), Mode=OneWay}"
+                VerticalScrollBarVisibility="Auto">
+                <local:SettingsPanel Margin="0,0,16,0" Editor="{x:Bind Settings, Mode=OneTime}" />
+            </ScrollViewer>
+        </Grid>
+
+        <TextBlock
+            Grid.Column="1"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            AutomationProperties.AutomationId="NoProfile"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Text="Connect the keyboard or open a backup to see its profiles."
+            Visibility="{x:Bind local:MainPage.EmptyVisibility(ViewModel.SelectedIndex, ViewModel.IsSettingsShown), Mode=OneWay}" />
+
+        <Grid
+            Grid.Column="1"
+            RowSpacing="12"
+            Visibility="{x:Bind local:MainPage.SelectedVisibility(ViewModel.SelectedIndex, ViewModel.IsSettingsShown), Mode=OneWay}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <StackPanel>
+                    <Grid ColumnSpacing="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            AutomationProperties.AutomationId="ProfileTitle"
+                            AutomationProperties.HeadingLevel="Level1"
+                            Style="{StaticResource TitleTextBlockStyle}"
+                            Text="{x:Bind Viewer.Title, Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis"
+                            TextWrapping="NoWrap" />
+                        <Button
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="RenameButton"
+                            AutomationProperties.Name="Rename the profile"
+                            IsEnabled="{x:Bind Viewer.CanEdit, Mode=OneWay}"
+                            Style="{StaticResource SubtleButtonStyle}"
+                            ToolTipService.ToolTip="Rename">
+                            <FontIcon FontSize="16" Glyph="&#xE8AC;" />
+                            <Button.Flyout>
+                                <Flyout x:Name="RenameFlyout" Opened="OnRenameOpened" Placement="Bottom">
+                                    <StackPanel Width="240" Spacing="8">
+                                        <TextBox
+                                            x:Name="NameBox"
+                                            AutomationProperties.AutomationId="NameBox"
+                                            Header="Profile name"
+                                            KeyDown="OnNameKeyDown"
+                                            MaxLength="14" />
+                                        <Button
+                                            HorizontalAlignment="Stretch"
+                                            AutomationProperties.AutomationId="UseNameButton"
+                                            Click="OnUseName"
+                                            Content="Rename"
+                                            Style="{StaticResource AccentButtonStyle}" />
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Grid>
+                    <TextBlock
+                        AutomationProperties.AutomationId="ProfileChanged"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="{x:Bind Viewer.Changed, Mode=OneWay}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel
+                    Grid.Column="1"
+                    VerticalAlignment="Top"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <Button
+                        AutomationProperties.AutomationId="UndoButton"
+                        AutomationProperties.Name="Undo"
+                        Command="{x:Bind Viewer.UndoCommand, Mode=OneTime}"
+                        ToolTipService.ToolTip="Undo (Ctrl+Z)">
+                        <Button.KeyboardAccelerators>
+                            <KeyboardAccelerator Key="Z" Modifiers="Control" />
+                        </Button.KeyboardAccelerators>
+                        <FontIcon FontSize="16" Glyph="&#xE7A7;" />
+                    </Button>
+                    <Button
+                        AutomationProperties.AutomationId="RedoButton"
+                        AutomationProperties.Name="Redo"
+                        Command="{x:Bind Viewer.RedoCommand, Mode=OneTime}"
+                        ToolTipService.ToolTip="Redo (Ctrl+Y)">
+                        <Button.KeyboardAccelerators>
+                            <KeyboardAccelerator Key="Y" Modifiers="Control" />
+                        </Button.KeyboardAccelerators>
+                        <FontIcon FontSize="16" Glyph="&#xE7A6;" />
+                    </Button>
+                    <DropDownButton AutomationProperties.AutomationId="MoreButton" Content="More" IsEnabled="{x:Bind Viewer.CanEdit, Mode=OneWay}">
+                        <DropDownButton.Flyout>
+                            <MenuFlyout Placement="Bottom">
+                                <MenuFlyoutItem AutomationProperties.AutomationId="DiscardButton" Command="{x:Bind Viewer.DiscardCommand, Mode=OneTime}" Text="Discard changes" />
+                                <MenuFlyoutSeparator />
+                                <MenuFlyoutItem AutomationProperties.AutomationId="OpenProfileButton" Click="OnOpenProfileFile" Text="Open a profile file…" />
+                                <MenuFlyoutItem AutomationProperties.AutomationId="SaveProfileButton" Click="OnSaveProfileFile" Text="Save to a file…" />
+                                <MenuFlyoutItem AutomationProperties.AutomationId="SaveCorsairButton" Click="OnSaveCorsairFile" Text="Save as a Corsair profile file…" />
+                                <MenuFlyoutSeparator />
+                                <MenuFlyoutItem AutomationProperties.AutomationId="NewProfileButton" Click="OnNewProfile" Text="New profile…" />
+                                <MenuFlyoutItem AutomationProperties.AutomationId="CopyProfileButton" Click="OnCopyProfile" Text="Copy to a new profile…" />
+                                <MenuFlyoutItem AutomationProperties.AutomationId="DeleteProfileButton" Click="OnDeleteProfile" Text="Delete this profile…" />
+                            </MenuFlyout>
+                        </DropDownButton.Flyout>
+                    </DropDownButton>
+                    <Button
+                        AutomationProperties.AutomationId="SaveButton"
+                        Click="OnSaveToKeyboard"
+                        Content="Save to keyboard"
+                        IsEnabled="{x:Bind ViewModel.CanSaveToKeyboard, Mode=OneWay}"
+                        Style="{StaticResource AccentButtonStyle}" />
+                </StackPanel>
+                <TextBlock
+                    Grid.Row="1"
+                    Grid.ColumnSpan="2"
+                    AutomationProperties.AutomationId="SaveNote"
+                    AutomationProperties.LiveSetting="Polite"
+                    Text="{x:Bind ViewModel.SaveNote, Mode=OneWay}"
+                    TextWrapping="Wrap"
+                    Visibility="{x:Bind local:MainPage.TextVisibility(ViewModel.SaveNote), Mode=OneWay}" />
+            </Grid>
+
+            <Grid Grid.Row="1" Visibility="{x:Bind Viewer.HasProfile, Mode=OneWay}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <SelectorBar
+                    x:Name="ViewSelector"
+                    AutomationProperties.AutomationId="ViewSelector"
+                    AutomationProperties.Name="View"
+                    SelectionChanged="OnViewSelected">
+                    <SelectorBarItem
+                        AutomationProperties.AutomationId="LightingView"
+                        IsSelected="True"
+                        Text="Lighting" />
+                    <SelectorBarItem AutomationProperties.AutomationId="AssignmentsView" Text="Key assignments" />
+                    <SelectorBarItem AutomationProperties.AutomationId="PressView" Text="Press distances" />
+                </SelectorBar>
+                <ComboBox
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    AutomationProperties.AutomationId="LayoutChoice"
+                    AutomationProperties.Name="Keyboard layout"
+                    IsEnabled="{x:Bind ViewModel.CanChooseLayout, Mode=OneWay}"
+                    SelectedIndex="{x:Bind Viewer.LayoutIndex, Mode=TwoWay}"
+                    Visibility="{x:Bind ViewModel.IsLayoutUnknown, Mode=OneWay}">
+                    <ComboBoxItem Content="ISO (UK) layout" />
+                    <ComboBoxItem Content="ANSI (US) layout" />
+                </ComboBox>
+            </Grid>
+
+            <StackPanel Grid.Row="2" Spacing="8">
+                <InfoBar
+                    AutomationProperties.AutomationId="Unfinished"
+                    IsClosable="False"
+                    IsOpen="{x:Bind local:MainPage.HasText(ViewModel.UnfinishedText), Mode=OneWay}"
+                    Message="{x:Bind ViewModel.UnfinishedText, Mode=OneWay}"
+                    Severity="Warning"
+                    Title="The last save did not finish"
+                    Visibility="{x:Bind local:MainPage.TextVisibility(ViewModel.UnfinishedText), Mode=OneWay}">
+                    <StackPanel Margin="0,0,0,16" Orientation="Horizontal" Spacing="8">
+                        <Button AutomationProperties.AutomationId="LoadOldButton" IsEnabled="{x:Bind local:MainPage.Not(ViewModel.IsSaving), Mode=OneWay}" Click="OnLoadOldVersion" Content="Put the old version back…" />
+                        <Button AutomationProperties.AutomationId="KeepCurrentButton" IsEnabled="{x:Bind local:MainPage.Not(ViewModel.IsSaving), Mode=OneWay}" Command="{x:Bind ViewModel.KeepCurrentCommand}" Content="Keep what is there" />
+                    </StackPanel>
+                </InfoBar>
+                <InfoBar
+                    AutomationProperties.AutomationId="LayerNote"
+                    IsClosable="False"
+                    IsOpen="{x:Bind local:MainPage.HasText(ViewModel.LayerNote), Mode=OneWay}"
+                    Message="{x:Bind ViewModel.LayerNote, Mode=OneWay}"
+                    Severity="Warning"
+                    Title="{x:Bind ViewModel.LayerNoteTitle, Mode=OneWay}"
+                    Visibility="{x:Bind local:MainPage.TextVisibility(ViewModel.LayerNote), Mode=OneWay}" />
+                <InfoBar
+                    AutomationProperties.AutomationId="EditProblem"
+                    IsClosable="False"
+                    IsOpen="{x:Bind local:MainPage.HasText(Viewer.EditProblem), Mode=OneWay}"
+                    Message="{x:Bind Viewer.EditProblem, Mode=OneWay}"
+                    Severity="Error"
+                    Title="Not changed"
+                    Visibility="{x:Bind local:MainPage.TextVisibility(Viewer.EditProblem), Mode=OneWay}" />
+                <InfoBar
+                    AutomationProperties.AutomationId="FileError"
+                    IsClosable="False"
+                    IsOpen="{x:Bind local:MainPage.HasText(ViewModel.FileError), Mode=OneWay}"
+                    Message="{x:Bind ViewModel.FileError, Mode=OneWay}"
+                    Severity="Error"
+                    Title="Problem with the file"
+                    Visibility="{x:Bind local:MainPage.TextVisibility(ViewModel.FileError), Mode=OneWay}" />
+                <InfoBar
+                    AutomationProperties.AutomationId="ProfileProblem"
+                    IsClosable="False"
+                    IsOpen="{x:Bind local:MainPage.HasText(Viewer.Problem), Mode=OneWay}"
+                    Message="{x:Bind Viewer.Problem, Mode=OneWay}"
+                    Severity="Warning"
+                    Title="Good to know"
+                    Visibility="{x:Bind local:MainPage.TextVisibility(Viewer.Problem), Mode=OneWay}" />
+            </StackPanel>
+
+            <local:KeyboardView
+                Grid.Row="3"
+                MaxWidth="956"
+                HorizontalAlignment="Left"
+                Keys="{x:Bind Viewer.PlacedKeys, Mode=OneWay}"
+                SelectedKeys="{x:Bind Viewer.SelectedKeys, Mode=TwoWay}" />
+
+            <Grid Grid.Row="5" ColumnSpacing="12" Visibility="{x:Bind Viewer.HasProfile, Mode=OneWay}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid
+                    Padding="16,12"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{ThemeResource OverlayCornerRadius}"
+                    RowSpacing="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock
+                        AutomationProperties.HeadingLevel="Level2"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="Change" />
+                    <ScrollViewer
+                        Grid.Row="1"
+                        AutomationProperties.AutomationId="Editor"
+                        AutomationProperties.Name="Change"
+                        IsEnabled="{x:Bind Viewer.CanEdit, Mode=OneWay}"
+                        VerticalScrollBarVisibility="Auto">
+                        <Grid Padding="0,0,16,0">
+                            <local:LightingPanel Editor="{x:Bind Viewer.Lighting, Mode=OneTime}" Visibility="{x:Bind local:MainPage.IsView(Viewer.View, 0), Mode=OneWay}" />
+                            <local:AssignmentPanel Editor="{x:Bind Viewer.Assignments, Mode=OneTime}" Visibility="{x:Bind local:MainPage.IsView(Viewer.View, 1), Mode=OneWay}" />
+                            <local:PressPanel Editor="{x:Bind Viewer.Press, Mode=OneTime}" Visibility="{x:Bind local:MainPage.IsView(Viewer.View, 2), Mode=OneWay}" />
+                        </Grid>
+                    </ScrollViewer>
+                </Grid>
+
+                <Grid
+                    Grid.Column="1"
+                    Padding="16,12"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{ThemeResource OverlayCornerRadius}"
+                    RowSpacing="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock
+                        AutomationProperties.AutomationId="DetailsTitle"
+                        AutomationProperties.HeadingLevel="Level2"
+                        AutomationProperties.LiveSetting="Polite"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="{x:Bind Viewer.DetailsTitle, Mode=OneWay}" />
+                    <ScrollViewer
+                        Grid.Row="1"
+                        AutomationProperties.AutomationId="Details"
+                        AutomationProperties.Name="Details"
+                        IsTabStop="True">
+                        <local:DetailList Items="{x:Bind Viewer.Details, Mode=OneWay}" />
+                    </ScrollViewer>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Grid>
+</Page>

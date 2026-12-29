@@ -1,0 +1,119 @@
+# Clipper Companion
+
+A Windows app for the Corsair Clipper Pro Mini 60 keyboard (USB 1b1c:2b31), meant to replace Corsair's Web Hub.
+It reads and edits profiles (lighting, key assignments, press distances), saves them to the keyboard, backs up, and opens backups, clipper-profile files and Corsair's .cprofile files (`CorsairProfile`; this app's own code for them was not yet tried with Web Hub).
+
+The app is its own source of truth: `docs/formats.md` for what is stored, `docs/firmware.md` for limits and answers, `docs/fn-layer.md` for the Fn layer. Say there how each fact is known, and change them together with the code. No build, test or feature may depend on Web Hub, another program or files outside the repository.
+
+## Commands
+
+- Core tests: `dotnet test tests/Clipper.Core.Tests` and `dotnet test tests/Clipper.Formats.Tests`
+- Build the app: `dotnet build src/Clipper.App`
+- Run with a simulated keyboard: `winapp run src/Clipper.App --detach -- --simulate` (also `--simulate=missing`, `--simulate=conflict`, `--simulate=freeze` and `--simulate=sixlayers`, and `--theme=light` or `--theme=dark`)
+- Tests against the real firmware (`tests/Clipper.Core.Tests/Firmware`) wait for an emulator, see `tools/firmware/README.md`. Until then `dotnet test` skips them: say so, never count them as passed.
+- UI tests: `tests/ui/ui-tests.ps1 -DesktopIsFree`. See "Using the desktop" first. Look at every screenshot.
+
+A Stop hook runs the build and the tests above, except the UI tests. Quit a running copy of the app first: it locks the build output.
+
+## Using the desktop
+
+The owner may be using this PC. Before anything that opens windows, moves the mouse, takes keyboard focus or otherwise takes over the desktop:
+
+1. Say what it will do and how long it takes.
+2. Wait until the owner says they are ready. Silence is not a yes. Only then pass `-DesktopIsFree`.
+3. Ask again for each separate session, and group tests so there are few of them. Say when the desktop is free.
+
+Builds, unit tests and other work that shows nothing on screen can go ahead without asking.
+
+## Hard limits
+
+- Never send a command that is not in `SendPolicy`. Never widen `SendPolicy`, or write to the keyboard, without the owner's explicit decision. Some commands erase files or enter the bootloader, which could brick the keyboard.
+- Only `ProtocolChannel` writes to a transport. Only `Clipper.Hid` opens USB, and tests must never reference it.
+- Every save needs a `SaveApproval`: a person's yes to exactly one save of exactly that content. Only `MainPage.AskAndSaveAsync` makes one, right after the person has seen the changes and pressed the button. Never save at a start, a refresh, a profile switch or by itself, and never add another place that approves (a test checks this). Every write passes `SaveGuard`. There is one path for the simulated and the real keyboard, `ProfileSaver`.
+- You never save to the real keyboard yourself, and never press its button: only the owner does.
+- Trials on the real keyboard passed for one key's colour, an animated effect, what a key sends and a press distance, in a profile in use and one that wasn't. Logs of trials belong in `reports/`, which git ignores. Don't delete any that are there.
+- Only USB 1b1c:2b31 is supported. Other models need testing by someone who owns one.
+- The real keyboard froze several times before the limit of five lighting layers was known (see "Saving a profile"). Read a real keyboard only when the owner asks for it.
+- What was never saved on a real keyboard is listed in `UntriedChanges`, and the app says so before a save. Remove a kind there once the owner has seen it work. Passing tests don't show that it is safe: the simulated keyboard only knows what we worked out or guessed.
+- `NewKinds` lists changes that a real keyboard must refuse: macros, typed text, several actions on one key, every setting outside the profiles, and creating or deleting a profile. `ProfileSaver`, `SettingsSaver` and `ProfileListSaver` check it before opening the keyboard, and only `SimulatedKeyboard` is exempt. Remove a kind there only after the owner agreed to try exactly that kind.
+- Never run the app without `--simulate`, or read the real keyboard, unless the owner asked for it.
+- Never commit backups, profiles or reports from a real keyboard: they can hold macros. Tests use made-up data.
+- Never commit Corsair's firmware, parts of it, disassembly, or answers recorded from it. Write rules in your own words.
+- The app's own file formats stay at version 1 and keep opening older files. A change needs a new version number.
+- A fresh checkout must build and pass its tests on another PC with only the steps in `README.md`: no paths of one PC, no personal data.
+- Backups go to `LocalState\Backups` in the app's own folder (`BackupStore`), never to Documents unless the person picks it. The start of the file name says why it was made. Only automatic ones are removed by the app: all but the newest 20, the oldest, and any that an unfinished save needs. Never touch the older ones in Documents: they can only be copied in. Uninstalling the app deletes its folder.
+- No Corsair logos or images. Keep "Not affiliated with Corsair".
+
+## Expected bytes in tests
+
+Tests of what is written (`ActionBytesTests`, `CorsairProfileTests`, `SettingsTests`, `Firmware/Conversation`) have expected results written by hand from `docs/`, with made-up data. Never fill them in from what this app or the firmware gave. A test that only reads back what the app wrote isn't enough for a new format.
+
+## Saving settings
+
+The settings of the whole keyboard (brightness, Win lock, indicator lights, polling rate) and of Game Mode (properties 227 to 260 and file 72) were never saved on a real keyboard by this app.
+
+- `SettingsSaver` writes them. It needs a `SettingsApproval`, which only `MainPage.AskAndSaveSettingsAsync` makes, by the same rules as a `SaveApproval`. `SettingsGuard` allows exactly the writes of one `SettingsPlan`, each once.
+- `ProtocolChannel.ForSettings` also refuses anything but the simulated keyboard. Change that line and `NewKinds` only after the owner agreed to try it.
+- The order: file 72 and most properties in mode 2, then Game Mode's polling rate in mode 1 and only while Game Mode is off, then the keyboard's own polling rate. Web Hub writes them in the same modes.
+- The keyboard may restart when it gets a new polling rate, so a missing answer there is no fault. The app then waits and reads it again.
+- A plan has only what the person changed.
+- Calibration is left out on purpose: there is no known undo.
+
+## Saving a profile
+
+The cause of the freezes was found by running the firmware in an emulator. It has six slots for lighting layers, but clears only five when it loads a profile. The first of six layers keeps running on memory that is used again, and can crash the keyboard at the next save or profile change. On the real keyboard, five still colours and three sets of five animated effects did not freeze it. So:
+
+- At most five lighting layers (`LightingLimits.MaxLayers`), still or animated, in any mix. `ProfileEditor.Apply`, `ProfileEdits.ToFile`, `SaveRun` and `SaveGuard` refuse more.
+- Profiles, backups and files with six layers still open and show unchanged.
+- When any stored profile has more than five, a save can freeze the keyboard whatever it writes. `SaveRun` then needs `isFreezeAccepted`, which the app passes only after its warning. Afterwards the app asks to unplug the keyboard, which clears the leftover layer.
+- While the profile in use has more than five, no other profile can be saved, because the end of every save makes the keyboard load the profile in use. If saving that profile itself fails, the old one with six layers is loaded again. That can't be avoided.
+- A save never writes file 15, because it isn't needed, and `SaveGuard` refuses it. Only creating or deleting a profile does, see below.
+- The order below worked in the trials. It is only in `SaveRun.Execute` and `SaveRun.Write`, so that it is easy to change.
+
+The order:
+
+1. Before mode 2: no other program found (`OtherPrograms`); a checked backup for every save (every file on the keyboard the first time, after a save that was cut off, or when unknown files are in the chosen bank; otherwise the profiles, their files and the settings); firmware 2.0.70 and normal mode (`SavePrecautions.RequireKnownState`); the list and the profile still hold what was edited; find other profiles' files; pick a free bank of 100 in 29500 to 30499; check the free space (property 62, about 4 KB per file, 1 MiB in all; refuse when the answer is missing or odd); check the stored layers as above; mark the save as unfinished on disk.
+2. Property 3 = 2, once.
+3. New files, each read back. This app's own files that only this profile uses and that keep their contents stay where they are (`ReusableFiles`), unless too few banks would stay free. Then the profile file, only if it still holds what was read. Then compare the whole profile.
+4. Delete the profile's old files, own ids only and never another profile's, then leftovers in the new bank. If file 15 changed meanwhile, delete nothing.
+5. Unbind, property 3 = 1 (one retry), wait 400 ms. This is meant to make the keyboard load the profile.
+
+- What takes time, from logs of real saves: about 2 ms for each request, 400 ms for each file written and 150 ms for each one deleted. `ASaveStaysFast` counts them.
+- Property 3 may only be 1 or 2: other values are bootloaders. Many more lighting layers than five once forced a factory reset. Don't probe either limit.
+- `ProtocolChannel` allows 4 seconds for a send and 1.5 for its answer. After a send that never finishes, or two missing answers in a row (one while saving), the keyboard counts as frozen and gets nothing more.
+- A failed save repairs nothing by itself. `UnfinishedSaves` remembers it, and the app offers the version from the backup, which needs its own yes. Only a save that worked settles an earlier one that was cut off.
+- The app logs the last ten real saves (requests and statuses, never contents) in its `LocalState\SaveLogs`.
+- Rules found in the firmware (`docs/firmware.md`), all enforced in the core and copied by the simulated keyboard:
+  - To end a session, its number must be in the header and in the data. Otherwise the keyboard answers error 15 and keeps the session, so error 15 there is a fault.
+  - A file still open when a session ends blocks every file until the keyboard is unplugged (status 7 on open). `KeyboardSession.End` closes it first, unless an answer went missing on a connection for real saving.
+  - Only status 6 on open means that a file is missing. Create a file only then, or there will be an empty second one.
+  - A file longer than 4096 bytes is accepted and damages the next one. An unfinished write gives no error, so always read back.
+  - When a profile has no fourth reference after its name, bytes 7 and 8 of the name count as a file number (`FileReferences.NameAsFileId`). No real profile seen so far has that reference. Never write a file with the number in any profile's name.
+  - The keyboard leaves out a lighting layer with settings it doesn't accept, without an error. `LightingLimits.LayerProblem` has the combinations, and `ProfileEditor` refuses to make others. A stored layer that breaks them stays as it is until the lighting is changed.
+  - A key has one action per trigger, and key codes in the action map go up to 145.
+  - Reading a file needs a describe first (else status 2). Deleting a missing file gives no error. Creating one on a full keyboard gives status 6. An unfinished write of under 256 bytes keeps the old contents.
+  - Other limits: at most 6 FlashTap pairs (it edits one), brightness 0 to 1000, polling rate 0 to 7 (this app uses 1 to 7).
+- After an interrupted save, the backup named in `UnfinishedSaves` is the original, not what the keyboard holds.
+- The tests fail every request of a save in every way, and `SimulatedKeyboard.ReturnsWithMissingFiles` must stay 0. So must `LoadsOfTooManyLayers` for every save the app makes. The simulated keyboard has the firmware's six slots and clears five. It freezes when the leftover layer has no colours of its own and the new first layer has some.
+
+## Creating and deleting profiles
+
+Never tried on a real keyboard by this app. These are the only changes that write file 15, the list of profiles.
+
+- `ProfileListSaver` makes them. It needs a `ListApproval`, which only `MainPage.AskAndChangeListAsync` makes. `ProtocolChannel.ForList` refuses anything but the simulated keyboard, like `ForSettings`.
+- `ListGuard` allows the list to be written once, exactly as planned, and with one profile more or fewer. The order. New: files, profile, check, then the list. Delete: the list first, then the files that nothing else uses.
+- Writing the list makes the keyboard load the profile in use by its position. So a profile can be deleted only when the one in use is above it, and property 110 is never written.
+- While any stored profile has more than five lighting layers, these changes and settings are refused: each makes the keyboard load a profile.
+- New profiles get the numbers 30500 to 30509, one to five in all.
+- A backup is the way back: open it and copy the profile to a new one.
+
+## Two copies of the app
+
+A checkout registers as "Clipper Companion (dev)" (`Package.appxmanifest`), so that trying it never replaces an installed Clipper Companion or its backups. Keep it that way.
+
+## Layout
+
+- `src/Clipper.Formats`: reads the keyboard's files into profiles, edits them (`ProfileEdits`, `ProfileEditor`), and has the words the app shows for them. No UI and no device access. Check each file's header, report only that part as unreadable, and show unknown codes as unknown: never guess.
+- `src/Clipper.Core`: protocol, session, backup, saving, simulated keyboard. No UI and no USB.
+- `src/Clipper.Hid`: finds and opens the real keyboard with HidSharp.
+- `src/Clipper.App`: the WinUI 3 app. `EditorViewModel` and its three subclasses are the controls of each view; every change goes through `ProfileViewModel.Change`. Use Microsoft's `winui` plugin skills when changing it.

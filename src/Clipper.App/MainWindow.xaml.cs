@@ -1,0 +1,94 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using ClipperCompanion.ViewModels;
+using CommunityToolkit.Mvvm.Input;
+using H.NotifyIcon.Core;
+using Microsoft.UI;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Windows.Graphics;
+
+namespace ClipperCompanion;
+
+/// <summary>The window and its tray icon. Closing the window hides it; Quit in the tray menu ends the app.</summary>
+public sealed partial class MainWindow : Window
+{
+    private const int WidthInDips = 1260;
+    private const int HeightInDips = 860;
+    private const int MinimumWidthInDips = 900;
+    private const int MinimumHeightInDips = 640;
+
+    private readonly MainPage _page;
+
+    public MainWindow(MainViewModel viewModel)
+    {
+        ViewModel = viewModel;
+        InitializeComponent();
+
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(AppTitleBar);
+        AppWindow.SetIcon("Assets/AppIcon.ico");
+        double scale = GetDpiForWindow(Win32Interop.GetWindowFromWindowId(AppWindow.Id)) / 96.0;
+        RectInt32 screen = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
+        AppWindow.Resize(new SizeInt32(Math.Min((int)(WidthInDips * scale), screen.Width), Math.Min((int)(HeightInDips * scale), screen.Height)));
+        if (AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.PreferredMinimumWidth = Math.Min((int)(MinimumWidthInDips * scale), screen.Width);
+            presenter.PreferredMinimumHeight = Math.Min((int)(MinimumHeightInDips * scale), screen.Height);
+        }
+
+        _page = new MainPage(viewModel);
+        PageHost.Content = _page;
+
+        AppWindow.Closing += OnClosing;
+        viewModel.PropertyChanged += OnViewModelPropertyChanged;
+    }
+
+    public MainViewModel ViewModel { get; }
+
+    [RelayCommand]
+    public void ShowFromTray()
+    {
+        AppWindow.Show();
+        Activate();
+    }
+
+    [DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(nint window);
+
+    [RelayCommand]
+    private async Task QuitAsync()
+    {
+        await ViewModel.WaitForSaveAsync();
+        if (ViewModel.HasUnsavedChanges)
+        {
+            ShowFromTray();
+            if (!await _page.ConfirmLosingChangesAsync("Quit without saving?", "Quit"))
+            {
+                return;
+            }
+        }
+
+        await ViewModel.StopAsync();
+        TrayIcon.Dispose();
+        Application.Current.Exit();
+    }
+
+    private void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
+    {
+        args.Cancel = true;
+        sender.Hide();
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        // A backup started from the tray has no window to show its result in.
+        if (e.PropertyName == nameof(MainViewModel.Outcome) && ViewModel.Outcome != BackupOutcome.None && !AppWindow.IsVisible)
+        {
+            TrayIcon.ShowNotification(
+                ViewModel.OutcomeTitle,
+                ViewModel.OutcomeDetail,
+                ViewModel.Outcome == BackupOutcome.Saved ? NotificationIcon.Info : NotificationIcon.Warning);
+        }
+    }
+}

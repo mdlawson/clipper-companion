@@ -1,0 +1,170 @@
+# What the keyboard stores
+
+This file, the code and its tests are the only source for how this app reads and writes. It covers the Corsair Clipper Pro Mini 60
+(USB 1b1c:2b31) with firmware 2.0.70. Change it together with the code.
+
+Each fact has a letter that says how it is known:
+
+- **R**: on the real keyboard. It came that way, or it was stored there by this app or an earlier experiment and then read back as meant, by
+  Web Hub too.
+- **F**: found in the firmware by running it in an emulator. See [firmware.md](firmware.md).
+- **W**: seen in Corsair's Web Hub (V 1.2.42): how it writes this, or that it read our bytes as we meant them.
+- **A**: assumed. Nothing outside this project has confirmed it.
+
+R and W show that something is stored and read as meant. They don't show how it feels when typing, unless that is mentioned.
+Numbers are little-endian. `..` is a two-byte file number.
+
+## Files
+
+| File | What | Known |
+|---|---|---|
+| 15 | List of profiles: `13 00`, a two-byte count, then the number of each profile file, at most five | R (read), W (written) |
+| 72 | Distances of Game Mode | R |
+| 28000 to 31129 | Profiles and their parts, made by the keyboard or Corsair's software | R |
+| 29500 to 30499 | This app's own files, in ten banks of 100 | R |
+| 30500 to 30509 | Profiles that this app creates | A |
+
+A file has at most 4096 bytes: a longer one damages the next (F). Every file takes at least 4096 bytes of the storage (F).
+
+### Profile
+
+| Position | What | Known |
+|---|---|---|
+| 0 | `1e f1` | R |
+| 2 | Time of the last change, seconds since 1970, four bytes | R |
+| 6 | Key actions `..`, or 0 for none | R |
+| 8 | Colours and options `..` | R |
+| 12 | Lighting list `..` | R |
+| 14 | Key switches `..` | R |
+| 24, 26 | Press distances `..`, second press distances `..` | R |
+| 30 | Length of the name in bytes, 1 to 14 | R |
+| 32 | The name in UTF-8, then a 0 | R |
+| end, end + 2, end + 4 | Release distances `..`, second release distances `..`, Rapid Trigger `..`; end is 33 + length | R |
+
+- Other positions up to 28 are 0 in every profile seen (R). End + 6 can name a list of more FlashTap pairs (F). The app refuses to change a profile
+  that uses any of them.
+- Without a reference at end + 6, the seventh and eighth byte of the name count as a file number (F).
+
+### Lighting list and layers
+
+List: `69 6c`, a two-byte count, then for each layer `08 00 ..` (R). At most five layers (F, R).
+
+Layer (R, and F for what is accepted):
+`type (2, high byte first)  flags  speed  direction  00  count of colours  colours  count of keys  keys`.
+A colour is opacity, blue, green, red. A still colour is type `7e 20` with flags 1, speed 0 and direction 0.
+The effects with their directions and colours are in `LightingLimits`. The keyboard leaves out a layer that it doesn't accept, without an
+error (F). Speeds are 3 to 5 (F). Directions: 1 down, 2 up, 4 right, 5 left, 6 clockwise, 7 anticlockwise (W).
+
+### Key actions
+
+Map: `75 00 00 00`, then for each key its code, the number of actions, and ten bytes for each action (R for a remap):
+`flags (2)  file ..  options (4)  delay (2)`.
+A key has one action for each value of flags, and codes go up to 145 (F).
+
+| Action | Flags | Options | Delay | Known |
+|---|---|---|---|---|
+| Sends something else | 0 | 41 | 0 | R |
+| The same, with Fn | 1 | 41 | 0 | R |
+| Tap | 200 | 7000 | 0 | R |
+| Hold | 40 | 8004, and 80000 when another key also makes it a hold | 50 to 1000 ms | R |
+| Tap Lock | 0 | 8009 | 150 | R |
+| Macro or text | 0 or 1 | 31, and 40 to repeat while held | 0 | R |
+| Several actions, first to fourth | 200, 40, 80, 100 | see below | 0 | R |
+
+Flags and options are in hexadecimal. The times of several actions are bits that are added up (W):
+
+| Point | Starts | Only there | Until there |
+|---|---|---|---|
+| Press | 1 | 80 | |
+| Deep press | 100 | 400 | 10000 |
+| Deep release | 200 | 800 | 20000 |
+| Release | 2 | 40 | 40000 |
+
+Files of actions:
+
+| Contents | What | Known |
+|---|---|---|
+| `6e 07 01 00 00 00 00 00`, count 1 or 2, HID usages | Keys | R |
+| `6e 07 02 00 00 00 00 00`, button: 1 left, 2 right, 3 middle, 4 back, 5 forward | Mouse button | R |
+| `6e 07 03 00 00 00 00 00`, consumer usage (2) | Media key | R |
+| `ac 03 00 00 00 00`, length (2), eight zeros, ASCII | Typed text, 1 to 200 letters (our limit) | R |
+| `ac 30`, number of blocks (2), twelve zeros, blocks of eight bytes | Macro, up to 400 steps (our limit) | R |
+
+Steps of a macro: `01 usage` down, `02 usage` up, `0c ms` a wait below 256, `07 ms (2)` a longer one. A step never crosses the end of a
+block: zeros fill the rest (W). Web Hub also has steps for the mouse, the wheel and waits over 65535 ms, which the app doesn't make.
+
+### Key switches
+
+`af 0b`, then a byte for each key code (R). Bit 1 is the key's own action, bit 2 its action with Fn, and bit 20 its normal behaviour, which
+a deep press turns off (W). Setting an action clears its bit (R for a remap). 0 usually means that there is no such key.
+
+### Distances and Rapid Trigger
+
+- Distances: `30 00`, count, then for each key: code, 1 when on, tenths of a millimetre (R). A press is 0.2 to 3.8 mm, and its release is
+  0.1 mm less (R for one key).
+- A deep press uses the second distances in the same way, 0.4 to 3.6 mm, with its release 0.1 mm less. Off is 3.2 mm in the files this app writes, and 3.0 mm in new ones from the factory (R).
+- Rapid Trigger: `36 00`, count, then for each key: code, flags, press distance, sensitivity of press and of release in tenths. Flag 1 is
+  on, 2 is continuous (R).
+
+### Colours and options
+
+`3d d4`, a two-byte count, then for each a two-byte number and four bytes (R). Colours are blue, green, red, 0. Numbers are decimal here.
+
+| Number | What | Known |
+|---|---|---|
+| 73 | Colour of the profile, used in .cprofile files | W |
+| 93, 158, 159, 207, 279 | Colours of the indicator lights, named in `ProfileEditor` | R |
+| 251 to 255 | FlashTap: on, mode (0 neutral, 1 last, 2 first), colour, first key, second key | R |
+
+### Game Mode, file 72
+
+`63 00`, then flag and distance for each of press, release, second press and second release (flag 1 on, 2 off; the app keeps the second pair as it
+is), Rapid Trigger flags as above, the press distance again, sensitivity of press and of release (R).
+
+## Properties
+
+Each has four bytes. R unless it says otherwise. What the firmware accepts is in [firmware.md](firmware.md). After a write, the first read can
+still give the old value, and one 0.3 s later the new one (R).
+
+| Number | What |
+|---|---|
+| 1 | Polling rate, 1 to 7 for 125, 250, 500, 1000, 2000, 4000, 8000 Hz. Writing it was never tried (W) |
+| 2 | Brightness, 0 to 1000 in steps of 100 |
+| 3 | Mode: 1 normal, 2 while a program writes (R). **Anything else starts a bootloader (F)** |
+| 19 | Firmware version (R) |
+| 62 | Free space in bytes (R) |
+| 65 | Layout, 2 for ISO (R) |
+| 69 | Win lock |
+| 99, 155, 156, 278 | Lights for Win lock, Caps Lock, Scroll Lock and Rapid Trigger: 2 on, 0 off |
+| 110 | Position of the profile in use (R) |
+| 225 | Game Mode is on. Never written |
+| 227, 228, 234 | Game Mode light: on, colour, brightness 0 to 1000 |
+| 229, 239 | Polling rate in Game Mode, and whether it has its own. Written only in mode 1 and while Game Mode is off |
+| 235, 238 | Win lock in Game Mode, animation when it is switched |
+| 236, 250 | Rapid Trigger in Game Mode, own press distance in Game Mode |
+| 256 to 260 | FlashTap in Game Mode: on, mode, colour, two keys |
+
+## Files on the PC
+
+- **Backup** (`clipper-backup`), **profile** (`clipper-profile`), **keyboard settings** (`clipper-keyboard`) and **Game Mode**
+  (`clipper-game-mode`): this project's own JSON formats, all version 1. The app opens files of version 1 whoever made them.
+- **Corsair's .cprofile**: all W. For one made-up profile with macros, text, Tap Lock and several actions, a file
+  written this way was the same as Web Hub's own, and Web Hub opened it. This app's own code for it was never tried with Web Hub. JSON with `schemaVersion` 1, `pid` "2b31",
+  `deviceType`, `firmwareVersion`, `profileName`, `color`, `features` "111001110000", the parts in `m8z1` and a checksum in `z3x9`.
+  - Bytes are disguised as (b + 3) × 3 and written in base64.
+  - Parts: `x7f2` colours and options, `p3k9` lighting list with its layers in `r8w4`, `q5j1` key actions with their files in `b2h6` and an
+    empty `m4p8`, `y9c3` key switches, `d4g8` and `f1l7` press distances, `n6m2` and `k3a9` release distances, `v8t5` Rapid Trigger.
+  - A layer or action file has its position in `t9v3` (four bytes) and its contents in `u2k7`.
+  - Checksum: SHA-256 in hexadecimal of the JSON without spaces and without `profileName`, `color` and `z3x9`.
+
+## What the firmware can't check
+
+| What | How it is checked now | Still needed |
+|---|---|---|
+| .cprofile files | Own tests from the description above | Open a file from Web Hub here, and one from here in Web Hub |
+| How Web Hub shows a profile that this app saved | Not | Look at one in Web Hub |
+| The app's own JSON files | Own tests | |
+| The window | `tests/ui/ui-tests.ps1` with the simulated keyboard | |
+| Whether this app's saves work on a real keyboard | A colour, a rainbow, a remap and a press distance were saved and worked | Each kind in `UntriedChanges` and `NewKinds` |
+| How it feels: timing of macros, taps and holds, Rapid Trigger, effects | Not | Someone typing on it |
+| USB, unplugging, sleep of the PC | Failures at every step with the simulated keyboard | |

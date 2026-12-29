@@ -1,0 +1,45 @@
+using Clipper.Core;
+using Clipper.Core.Simulation;
+using Microsoft.UI.Xaml;
+using Windows.Storage;
+
+namespace ClipperCompanion;
+
+/// <summary>Launch options for UI tests: --simulate, --simulate=missing, --simulate=conflict, --simulate=freeze or --simulate=sixlayers, and --theme=light or --theme=dark.</summary>
+internal sealed record SimulationOptions(string Mode, ElementTheme Theme)
+{
+    private const string Option = "--simulate";
+
+    public string BackupFolder => Path.Combine(ApplicationData.Current.TemporaryFolder.Path, "SimulatedBackups");
+
+    /// <summary>Stands for Documents, where earlier versions put backups.</summary>
+    public string OldBackupFolder => Path.Combine(ApplicationData.Current.TemporaryFolder.Path, "SimulatedDocuments");
+
+    /// <summary>Where unfinished saves are remembered.</summary>
+    public string StateFolder => Path.Combine(ApplicationData.Current.TemporaryFolder.Path, "SimulatedState");
+
+    public static SimulationOptions? Parse(string[] arguments)
+    {
+        string? argument = arguments.FirstOrDefault(a => a.StartsWith(Option, StringComparison.OrdinalIgnoreCase));
+        ElementTheme theme = arguments.Contains("--theme=dark") ? ElementTheme.Dark : arguments.Contains("--theme=light") ? ElementTheme.Light : ElementTheme.Default;
+        return argument is null ? null : new SimulationOptions(argument[Option.Length..].TrimStart('=').ToLowerInvariant(), theme);
+    }
+
+    public SimulatedKeyboard CreateKeyboard()
+    {
+        // Slow enough that a backup takes a few seconds and its progress is visible.
+        SimulatedKeyboard keyboard = SimulatedKeyboard.WithSampleProfiles(Mode == "conflict", TimeSpan.FromMilliseconds(15));
+        keyboard.IsConnected = Mode != "missing";
+        if (Mode == "freeze")
+        {
+            keyboard.FreezeDuringNextSave();
+        }
+
+        if (Mode == "sixlayers")
+        {
+            keyboard.UseSixLayers();
+        }
+
+        return keyboard;
+    }
+}

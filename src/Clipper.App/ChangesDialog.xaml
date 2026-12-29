@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentDialog
+    x:Class="ClipperCompanion.ChangesDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:ClipperCompanion"
+    AutomationProperties.AutomationId="ChangesDialog"
+    CloseButtonText="Cancel"
+    DefaultButton="Close"
+    PrimaryButtonText="Save to keyboard"
+    Style="{StaticResource DefaultContentDialogStyle}">
+
+    <Grid MinWidth="400" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock Text="This will change:" />
+        <ScrollViewer
+            Grid.Row="1"
+            MaxHeight="320"
+            Padding="8"
+            AutomationProperties.AutomationId="ChangeList"
+            AutomationProperties.Name="Changes"
+            IsTabStop="True">
+            <local:DetailList Items="{x:Bind Changes, Mode=OneTime}" />
+        </ScrollViewer>
+        <TextBlock
+            Grid.Row="2"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Text="Close Web Hub and the Clipper page first. A full backup is saved before anything changes. Until it is done, don't type on the keyboard or unplug it."
+            TextWrapping="Wrap" />
+        <InfoBar
+            Grid.Row="3"
+            MaxWidth="440"
+            AutomationProperties.AutomationId="UntriedNote"
+            IsClosable="False"
+            IsOpen="{x:Bind HasUntried, Mode=OneTime}"
+            Message="{x:Bind Untried, Mode=OneTime}"
+            Severity="Informational"
+            Title="Not saved on a real keyboard before"
+            Visibility="{x:Bind HasUntried, Mode=OneTime}" />
+        <InfoBar
+            Grid.Row="4"
+            MaxWidth="440"
+            AutomationProperties.AutomationId="FreezeWarning"
+            IsClosable="False"
+            IsOpen="{x:Bind MayFreeze, Mode=OneTime}"
+            Message="{x:Bind FreezeReason, Mode=OneTime}"
+            Severity="Warning"
+            Title="The keyboard may freeze during this save"
+            Visibility="{x:Bind MayFreeze, Mode=OneTime}" />
+    </Grid>
+</ContentDialog>

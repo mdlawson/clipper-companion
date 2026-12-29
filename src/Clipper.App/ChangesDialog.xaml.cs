@@ -1,0 +1,36 @@
+using Clipper.Formats;
+using Microsoft.UI.Xaml.Controls;
+
+namespace ClipperCompanion;
+
+/// <summary>Shows what saving would change, and asks whether to go on.</summary>
+public sealed partial class ChangesDialog : ContentDialog
+{
+    /// <param name="untried">Kinds of change that were only saved on the simulated keyboard so far.</param>
+    /// <param name="mayFreeze">Adds a warning.</param>
+    /// <param name="isDamaged">Whether that is because the stored profile can't be read.</param>
+    public ChangesDialog(string title, IReadOnlyList<Detail> changes, IReadOnlyList<string> untried, bool mayFreeze, bool isDamaged, string button = "Save to keyboard")
+    {
+        FreezeReason = (isDamaged
+            ? "The stored profile is damaged, so it isn't known what the keyboard is running."
+            : "A profile with more than five lighting layers can leave one running that the keyboard can't clear.")
+            + " If the keyboard freezes, unplug it and plug it in again. Do that after a save that worked, too.";
+        Untried = $"This save includes {string.Join(", ", untried)}. It has only been tested on the simulated keyboard.";
+        HasUntried = untried.Count > 0;
+        MayFreeze = mayFreeze;
+        Changes = changes.Count > 0 ? changes : [new Detail("Press distances", "Repaired: 2.0 mm for all keys")];
+        InitializeComponent();
+        Title = title;
+        PrimaryButtonText = mayFreeze ? "Save anyway" : button;
+    }
+
+    public IReadOnlyList<Detail> Changes { get; }
+
+    public string Untried { get; }
+
+    public bool HasUntried { get; }
+
+    public bool MayFreeze { get; }
+
+    public string FreezeReason { get; }
+}

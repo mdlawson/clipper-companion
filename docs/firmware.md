@@ -1,0 +1,90 @@
+# What the firmware does
+
+Firmware 2.0.70 of the Clipper Pro Mini 60, found by reading it and by running it in an emulator. Where only the code
+was read, it says "read". The emulator has no USB, no key scanning and no timing, so nothing here says how the keyboard feels.
+"Real" means that the real keyboard has shown it too.
+
+Corsair's firmware, parts of it and recorded answers from it are never committed. See [the tests](../tools/firmware/README.md).
+
+## Lighting layers
+
+- It has six slots for running layers, but clears only five when it loads a profile. So five is the limit, which is also what Corsair's
+  product page says. (Real)
+- With six, the first layer of the list keeps running after the next save or profile change, on memory that now holds other things. It
+  crashes when that layer has no colours of its own and the new first layer has some. (Real)
+- After a crash the keys, the lights and USB stop until the keyboard is unplugged.
+- More than 32 layers crash at once, each time the profile loads. (Real: this once needed a factory reset. Never try it.)
+- A layer with settings it doesn't accept is left out, without an error.
+
+| Effect | Flags and colours | Directions |
+|---|---|---|
+| still | 1 with one or more; speed 0 | 0 |
+| horizon, rainbow wave | none | 1, 2, 4, 5 |
+| spiral rainbow | none | 6, 7 |
+| watercolour | 3 with 1, or 1 with 3 | 0 |
+| colour wave | 1 with 2, or 2 with 0 | 1, 2, 4, 5 |
+| visor | 1 with 2, or 2 with 0 | 0, 4 |
+| rain | 1 with 2, or 2 with 0 | 0, 1 |
+| type ripple, type gradient, colour shift, colour pulse | 1 with 2, or 2 with 0 | 0 |
+
+Flag 1 means chosen colours and 2 random ones. The speed is 3 to 5. Every layer needs a key, and key codes go up to 123.
+
+## Other limits in files
+
+- A file has at most 4096 bytes. It accepts more without an error, and damages the next file.
+- The key action map takes key codes up to 145. Higher ones overwrite other memory.
+- A key has one action for each trigger. With two, the last one wins.
+- It loads at most five profiles.
+- It takes at most six FlashTap pairs. A seventh overwrites other settings.
+- Without a fourth reference after its name, a profile's seventh and eighth byte of the name count as one. If a file with that number exists,
+  it can overwrite settings in memory. "Shooters" names file 29554, for example.
+- Distances outside 0.2 to 3.8 mm are moved inside, and a release can't be deeper than its press (read).
+- At most eight delayed actions run at once (read).
+
+## Talking to it
+
+Byte 1 of an answer is the error of the connection, byte 4 the status of the command.
+
+| What | Error | Status |
+|---|---|---|
+| Any command without a session, or after its end | 15 | 0 |
+| Ending a session without its number in the header and in the data. The session stays | 15 | 0 |
+| Opening a file while one is open | 1 | 7 |
+| Creating or deleting a file while one is open | 0 | 7 |
+| Opening a file that doesn't exist | 0 | 6 |
+| Describing, reading, writing or closing without an open file | 0 | 6 |
+| Deleting a file that doesn't exist | 0 | 0 |
+| Deleting file 15 | 0 | 6 |
+| Creating a file when the storage is full | 0 | 6 |
+| Reading before describing, or past the end | 0 | 2 |
+| Writing a property out of range | 0 | 1, or 15 for brightness |
+| Writing a property that is read-only or doesn't exist | 0 | 4 |
+
+- **A file that is open when its session ends blocks every file until the keyboard is unplugged.** A new session and waiting don't help.
+- Creating a file that exists gives no error and leaves an empty second one. So create only after status 6.
+- An unfinished write gives no error. With less than 256 bytes the old contents stay, otherwise whole blocks of 256 bytes are kept. So always
+  read back.
+- A session ends after 120 ticks of a timer without a command, and mode 2 goes back to 1. A tick is about one or two seconds (read).
+- Going back to mode 1 loads the profile at the position in property 110, or the first one when there is none.
+
+| Property | Accepted |
+|---|---|
+| 1 | 0 to 7 |
+| 2, 234 | 0 to 1000 |
+| 69, 225, 227, 235, 236, 238, 239, 250, 251, 256 | 0 or 1 |
+| 98, 99, 155, 156, 252, 257, 278 | 0 to 2 |
+| 229 | 1 to 7 |
+| 17 to 20, 61, 62, 64, 65 | read-only |
+
+Properties 74 and 110, and the key codes in 254, 255, 259 and 260, are not checked. Neither is anything in a profile's own file of options.
+
+## Calibration
+
+It has commands to start and to apply a calibration. Those to abort and to reset do nothing, so there is no known way to undo one (read).
+
+## Possible, but not used by the app
+
+- Actions of a key while Ctrl, Alt or Shift is held. Each key has a slot for them.
+- Six FlashTap pairs for each profile.
+- A Win lock that also blocks Alt+Tab, Alt+F4 or Shift+Tab, with property 74.
+- Only the physical Fn key opens the Fn layer. No other key can be made to do it, and there is no second Fn layer (read).

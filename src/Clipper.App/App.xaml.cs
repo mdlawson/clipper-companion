@@ -1,0 +1,67 @@
+using Clipper.Core;
+using Clipper.Core.Simulation;
+using Clipper.Hid;
+using ClipperCompanion.ViewModels;
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Microsoft.Windows.AppLifecycle;
+using Windows.Storage;
+
+namespace ClipperCompanion;
+
+public partial class App : Application
+{
+    private MainWindow? _window;
+
+    public App()
+    {
+        InitializeComponent();
+    }
+
+    protected override async void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
+    {
+        SimulationOptions? simulation = SimulationOptions.Parse(Environment.GetCommandLineArgs());
+
+        // The app lives in the tray, so starting it again shows the copy that is already running.
+        AppInstance instance = AppInstance.FindOrRegisterForKey(simulation is null ? "main" : "simulated");
+        if (!instance.IsCurrent)
+        {
+            await instance.RedirectActivationToAsync(AppInstance.GetCurrent().GetActivatedEventArgs());
+            Environment.Exit(0);
+        }
+
+        // The simulated path never creates a UsbKeyboard, so UI tests cannot reach a real one.
+        SimulatedKeyboard? simulated = simulation?.CreateKeyboard();
+        KeyboardConnector keyboard = simulated is null ? new UsbKeyboard() : simulated;
+        string local = ApplicationData.Current.LocalFolder.Path;
+        string backupFolder = simulation?.BackupFolder ?? Path.Combine(local, "Backups"); // Windows keeps this folder until the app is uninstalled
+        ProfileSaver saver = simulation is null
+            ? new ProfileSaver(keyboard, backupFolder, Path.Combine(local, "UnfinishedSaves"), OtherPrograms.Find, Path.Combine(local, "SaveLogs"))
+            : new ProfileSaver(keyboard, backupFolder, simulation.StateFolder, () => []);
+
+        var settingsSaver = new SettingsSaver(keyboard, backupFolder, simulation is null ? OtherPrograms.Find : () => []);
+
+        var listSaver = new ProfileListSaver(keyboard, backupFolder, saver.Unfinished, simulation is null ? OtherPrograms.Find : () => []);
+
+        DispatcherQueue dispatcher = DispatcherQueue.GetForCurrentThread();
+        var store = new BackupStore(backupFolder, saver.Unfinished);
+        string oldBackupFolder = simulation?.OldBackupFolder ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        var viewModel = new MainViewModel(keyboard, saver, settingsSaver, listSaver, store, oldBackupFolder, action => dispatcher.TryEnqueue(() => action()));
+        _window = new MainWindow(viewModel);
+        if (simulation is not null && _window.Content is FrameworkElement content)
+        {
+            content.RequestedTheme = simulation.Theme;
+            _window.AppWindow.TitleBar.PreferredTheme = simulation.Theme switch
+            {
+                ElementTheme.Light => TitleBarTheme.Light,
+                ElementTheme.Dark => TitleBarTheme.Dark,
+                _ => TitleBarTheme.UseDefaultAppMode,
+            };
+        }
+
+        instance.Activated += (_, _) => dispatcher.TryEnqueue(_window.ShowFromTray);
+        _window.Activate();
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+    }
+}

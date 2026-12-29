@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "Clipper.App (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "Clipper.App (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

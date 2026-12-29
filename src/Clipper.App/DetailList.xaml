@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="ClipperCompanion.DetailList"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:formats="using:Clipper.Formats"
+    xmlns:local="using:ClipperCompanion"
+    IsTabStop="False">
+
+    <ItemsRepeater ItemsSource="{x:Bind Items, Mode=OneWay}">
+        <ItemsRepeater.Layout>
+            <StackLayout Spacing="4" />
+        </ItemsRepeater.Layout>
+        <ItemsRepeater.ItemTemplate>
+            <DataTemplate x:DataType="formats:Detail">
+                <Grid ColumnSpacing="4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2*" MaxWidth="200" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="3*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="{x:Bind Name, Mode=OneTime}"
+                        TextWrapping="Wrap" />
+                    <Border
+                        Grid.Column="1"
+                        Width="16"
+                        Height="16"
+                        Margin="0,0,8,0"
+                        VerticalAlignment="Center"
+                        Background="{x:Bind local:KeyboardView.Swatch(Colour), Mode=OneTime}"
+                        BorderBrush="{ThemeResource ControlStrongStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="2"
+                        Visibility="{x:Bind local:KeyboardView.SwatchVisibility(Colour), Mode=OneTime}" />
+                    <TextBlock
+                        Grid.Column="2"
+                        IsTextSelectionEnabled="True"
+                        Text="{x:Bind Value, Mode=OneTime}"
+                        TextWrapping="Wrap" />
+                </Grid>
+            </DataTemplate>
+        </ItemsRepeater.ItemTemplate>
+    </ItemsRepeater>
+</UserControl>

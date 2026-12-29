@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<UserControl
+    x:Class="ClipperCompanion.AssignmentPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:ClipperCompanion"
+    xmlns:vm="using:ClipperCompanion.ViewModels"
+    IsTabStop="False">
+
+    <StackPanel Spacing="12">
+        <TextBlock
+            AutomationProperties.AutomationId="AssignmentHelp"
+            Text="{x:Bind Editor.Help, Mode=OneWay}"
+            TextWrapping="Wrap"
+            Visibility="{x:Bind local:MainPage.TextVisibility(Editor.Help), Mode=OneWay}" />
+        <StackPanel Spacing="12" Visibility="{x:Bind Editor.CanEdit, Mode=OneWay}">
+            <local:ChoiceBox
+                MinWidth="220"
+                AutomationProperties.AutomationId="AssignmentKind"
+                Header="What the key does"
+                Choice="{x:Bind Editor.Kind, Mode=OneWay}" />
+            <local:ChoiceBox
+                MinWidth="220"
+                AutomationProperties.AutomationId="RemapSends"
+                Header="Sends"
+                Choice="{x:Bind Editor.Sends, Mode=OneWay}"
+                Visibility="{x:Bind Editor.IsRemap, Mode=OneWay}" />
+            <StackPanel Spacing="8" Visibility="{x:Bind Editor.IsTapHold, Mode=OneWay}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <local:ChoiceBox
+                        MinWidth="140"
+                        AutomationProperties.AutomationId="TapSends"
+                        Header="Tap sends"
+                        Choice="{x:Bind Editor.Tap, Mode=OneWay}" />
+                    <local:ChoiceBox
+                        MinWidth="140"
+                        AutomationProperties.AutomationId="HoldSends"
+                        Header="Hold sends"
+                        Choice="{x:Bind Editor.Hold, Mode=OneWay}" />
+                </StackPanel>
+                <NumberBox
+                    Width="200"
+                    HorizontalAlignment="Left"
+                    AutomationProperties.AutomationId="HoldMs"
+                    Header="Hold starts after (ms)"
+                    Maximum="1000"
+                    Minimum="50"
+                    SmallChange="10"
+                    SpinButtonPlacementMode="Inline"
+                    Value="{x:Bind Editor.HoldMs, Mode=TwoWay}" />
+                <CheckBox
+                    AutomationProperties.AutomationId="HoldOnOtherKey"
+                    Content="Hold as soon as another key is pressed"
+                    IsChecked="{x:Bind Editor.IsHeldByOtherKey, Mode=TwoWay}" />
+            </StackPanel>
+            <TextBlock
+                Text="A quick tap keeps the key held down. Tap it again to let go."
+                TextWrapping="Wrap"
+                Visibility="{x:Bind Editor.IsTapLock, Mode=OneWay}" />
+            <StackPanel Spacing="8" Visibility="{x:Bind Editor.IsMacro, Mode=OneWay}">
+                <TextBox
+                    MaxHeight="200"
+                    AcceptsReturn="True"
+                    AutomationProperties.AutomationId="MacroSteps"
+                    Header="Steps, one on each line"
+                    IsReadOnly="{x:Bind Editor.IsRecording, Mode=OneWay}"
+                    IsSpellCheckEnabled="False"
+                    PlaceholderText="A down&#x0a;50 ms&#x0a;A up"
+                    ScrollViewer.VerticalScrollBarVisibility="Auto"
+                    Text="{x:Bind Editor.MacroSteps, Mode=TwoWay}" />
+                <Button
+                    x:Name="RecordButton"
+                    AutomationProperties.AutomationId="RecordMacro"
+                    Click="OnRecord"
+                    Content="{x:Bind Editor.RecordText, Mode=OneWay}"
+                    LostFocus="OnRecordLostFocus"
+                    PreviewKeyDown="OnRecordKey"
+                    PreviewKeyUp="OnRecordKey" />
+                <TextBlock
+                    AutomationProperties.LiveSetting="Polite"
+                    Text="Type the macro now, then click Stop recording. Keys that Windows keeps for itself can't be recorded."
+                    TextWrapping="Wrap"
+                    Visibility="{x:Bind Editor.IsRecording, Mode=OneWay}" />
+                <CheckBox
+                    AutomationProperties.AutomationId="MacroWhileHeld"
+                    Content="Repeat while the key is held"
+                    IsChecked="{x:Bind Editor.IsWhileHeld, Mode=TwoWay}" />
+            </StackPanel>
+            <StackPanel Spacing="8" Visibility="{x:Bind Editor.IsText, Mode=OneWay}">
+                <TextBox
+                    AutomationProperties.AutomationId="TypedText"
+                    Header="Text"
+                    IsSpellCheckEnabled="False"
+                    MaxLength="200"
+                    Text="{x:Bind Editor.TypedText, Mode=TwoWay}"
+                    TextWrapping="Wrap" />
+                <TextBlock
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="Up to 200 plain letters, digits and signs. The keyboard stores it unprotected, so don't use it for passwords."
+                    TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Spacing="12" Visibility="{x:Bind Editor.IsMultiAction, Mode=OneWay}">
+                <NumberBox
+                    x:Name="DeepBox"
+                    Width="200"
+                    HorizontalAlignment="Left"
+                    AutomationProperties.AutomationId="DeepAt"
+                    Header="Deep press at (mm)"
+                    Maximum="3.6"
+                    Minimum="0.4"
+                    SmallChange="0.1"
+                    SpinButtonPlacementMode="Inline"
+                    Value="{x:Bind Editor.DeepAt, Mode=TwoWay}" />
+                <ItemsControl IsTabStop="False" ItemsSource="{x:Bind Editor.Actions, Mode=OneTime}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="12" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ActionRow">
+                            <StackPanel Spacing="4">
+                                <Grid>
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                                        Text="{x:Bind Title, Mode=OneTime}" />
+                                    <Button
+                                        HorizontalAlignment="Right"
+                                        AutomationProperties.AutomationId="{x:Bind RemoveId, Mode=OneTime}"
+                                        AutomationProperties.Name="{x:Bind RemoveName, Mode=OneTime}"
+                                        Click="{x:Bind Remove}"
+                                        Content="Remove"
+                                        IsEnabled="{x:Bind CanRemove, Mode=OneWay}" />
+                                </Grid>
+                                <local:ChoiceBox
+                                    MinWidth="220"
+                                    AutomationProperties.AutomationId="{x:Bind SendsId, Mode=OneTime}"
+                                    Choice="{x:Bind Sends, Mode=OneTime}"
+                                    Header="Sends" />
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" MaxWidth="200" />
+                                        <ColumnDefinition Width="*" MaxWidth="200" />
+                                    </Grid.ColumnDefinitions>
+                                    <local:ChoiceBox
+                                        HorizontalAlignment="Stretch"
+                                        AutomationProperties.AutomationId="{x:Bind FromId, Mode=OneTime}"
+                                        Choice="{x:Bind From, Mode=OneTime}"
+                                        Header="At" />
+                                    <local:ChoiceBox
+                                        Grid.Column="1"
+                                        HorizontalAlignment="Stretch"
+                                        AutomationProperties.AutomationId="{x:Bind ToId, Mode=OneTime}"
+                                        Choice="{x:Bind To, Mode=OneTime}"
+                                        Header="Held until" />
+                                </Grid>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button
+                    AutomationProperties.AutomationId="AddAction"
+                    Click="{x:Bind Editor.AddAction}"
+                    Content="Add an action"
+                    IsEnabled="{x:Bind Editor.CanAddAction, Mode=OneWay}" />
+            </StackPanel>
+            <local:ChoiceBox
+                MinWidth="220"
+                AutomationProperties.AutomationId="WithFn"
+                Header="With Fn held"
+                Choice="{x:Bind Editor.WithFn, Mode=OneWay}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

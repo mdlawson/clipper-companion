@@ -1,0 +1,150 @@
+using Clipper.Formats;
+
+namespace Clipper.Core;
+
+/// <summary>One change of which profiles the keyboard has. Make one with <see cref="Create"/> or <see cref="Delete"/>.</summary>
+public sealed class ProfileListChange
+{
+    private ProfileListChange(byte[] list) => List = list;
+
+    /// <summary>The list of profiles as it was read. Nothing is written if it is another one by now.</summary>
+    public byte[] List { get; }
+
+    public StoredProfile? NewProfile { get; private init; }
+
+    public ushort? DeletedId { get; private init; }
+
+    /// <summary>The deleted profile's own file as it was read.</summary>
+    public byte[]? DeletedFile { get; private init; }
+
+    public static ProfileListChange Create(byte[] list, StoredProfile profile) => new(list) { NewProfile = profile };
+
+    public static ProfileListChange Delete(byte[] list, ushort id, byte[] file) => new(list) { DeletedId = id, DeletedFile = file };
+}
+
+/// <summary>
+/// A person's yes to creating or deleting exactly one profile. It works once. Only make one when the person has just seen what will happen
+/// and pressed the button for it.
+/// </summary>
+public sealed class ListApproval(ProfileListChange change)
+{
+    private int _uses;
+
+    public ProfileListChange Change { get; } = change;
+
+    /// <summary>Called before the keyboard is opened.</summary>
+    /// <exception cref="CommandNotAllowedException">It was used before.</exception>
+    internal void Use()
+    {
+        if (Interlocked.Increment(ref _uses) != 1)
+        {
+            throw new CommandNotAllowedException("This change was already made once.");
+        }
+    }
+}
+
+public enum ListOutcome
+{
+    Done,
+
+    /// <summary>Done and checked, but files nothing uses any more could not all be deleted.</summary>
+    DoneWithLeftovers,
+
+    /// <summary>Failed, and the keyboard has the same profiles as before.</summary>
+    NotChanged,
+
+    /// <summary>Failed at the moment of changing the list, and it isn't known which one the keyboard has. Every profile in either is complete.</summary>
+    Unknown,
+}
+
+/// <param name="Problem">Why it failed, or null.</param>
+/// <param name="BackupPath">The backup made before the first write, or null when there is none.</param>
+/// <param name="IsModeUncertain">True when the keyboard may still be waiting for a program. Unplugging it helps.</param>
+/// <param name="IsFrozen">True when it stopped responding. Nothing may be sent until it has been unplugged.</param>
+public sealed record ListResult(ListOutcome Outcome, string? Problem, string? BackupPath, bool IsModeUncertain, bool IsFrozen)
+{
+    public bool IsDone => Outcome is ListOutcome.Done or ListOutcome.DoneWithLeftovers;
+}
+
+/// <summary>
+/// Creates and deletes profiles so that the list never names one that isn't complete. New: the files, each read back; the profile; then the list. Delete: the list first,
+/// then the files that nothing else uses. The list is one small write, so the keyboard always has a complete list of complete profiles.
+/// </summary>
+/// <param name="unfinished">Forgets a save that was cut off when its profile is deleted.</param>
+/// <param name="findOtherPrograms">Names programs that may be using the keyboard. While there are any, nothing is sent to it.</param>
+public sealed class ProfileListSaver(KeyboardConnector keyboard, string backupFolder, UnfinishedSaves unfinished, Func<IReadOnlyList<string>> findOtherPrograms, TimeProvider? time = null)
+{
+    public const int MaxProfiles = ProfileList.MaxProfiles;
+
+    /// <summary>Tests replace this to save time.</summary>
+    internal Action<TimeSpan>? Wait { get; init; }
+
+    internal VerifiedBackup? ReadyBackup { get; init; }
+
+    /// <summary>Why profiles can't be created or deleted on this keyboard yet, or null.</summary>
+    public string? Problem => keyboard.IsSimulated ? null : NewKinds.ListProblem;
+
+    /// <summary>Why the profile at this position can't be deleted now, or null. Writing the list makes the keyboard load the profile in use by its position.</summary>
+    public static string? DeleteProblem(int index, int count, int? active) =>
+        count < 2 ? "The last profile can't be deleted."
+        : active is null ? "It isn't known which profile the keyboard is using."
+        : active >= index ? "The keyboard is using this profile or one below it. Change it to a profile above this one with Fn and Q, W, E, R or T, then refresh."
+        : null;
+
+    public ListResult Save(ListApproval approval, IProgress<BackupProgress>? progress = null)
+    {
+        if (Problem is { } refusal)
+        {
+            return new ListResult(ListOutcome.NotChanged, refusal, null, false, false);
+        }
+
+        if (findOtherPrograms() is { Count: > 0 } others)
+        {
+            return new ListResult(ListOutcome.NotChanged, $"Another program may be using the keyboard: {string.Join(", ", others)}. Close it, then try again.", null, false, false);
+        }
+
+        VerifiedBackup? backup = ReadyBackup;
+        WriteSession? open = null;
+        ListRun? run = null;
+        ListOutcome? done = null;
+        try
+        {
+            using WriteSession session = open = WriteSession.StartForList(keyboard, approval, Wait);
+            backup ??= VerifiedBackup.Create(session.Reader, backupFolder, progress, read =>
+                read.Files.GetValueOrDefault(FileReferences.ProfileListId)?.SequenceEqual(approval.Change.List) == true ? null : ListRun.ChangedProblem);
+            run = new ListRun(session, backup, approval.Change, (time ?? TimeProvider.System).GetUtcNow());
+            run.Execute();
+            done = run.HasLeftovers ? ListOutcome.DoneWithLeftovers : ListOutcome.Done;
+            session.End(); // here a missing answer matters, even to the last request
+            return Result(done.Value, null);
+        }
+        catch (Exception e) when (e is KeyboardException or IOException or UnauthorizedAccessException or InvalidDataException or CommandNotAllowedException or ArgumentException)
+        {
+            return Result(done ?? run?.FailedOutcome ?? ListOutcome.NotChanged, e.Message);
+        }
+
+        ListResult Result(ListOutcome outcome, string? problem)
+        {
+            var result = new ListResult(outcome, problem, backup?.Path, run?.IsModeUncertain ?? false, open?.IsFrozen ?? false);
+            if (result.IsDone && (approval.Change.DeletedId ?? run?.NewId) is { } id)
+            {
+                TryForget(id);
+            }
+
+            return result;
+        }
+    }
+
+    // Its number can be given to a new profile later.
+    private void TryForget(ushort id)
+    {
+        try
+        {
+            unfinished.Clear(id);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Then the old version is offered once too often.
+        }
+    }
+}

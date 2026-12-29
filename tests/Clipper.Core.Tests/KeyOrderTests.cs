@@ -1,0 +1,43 @@
+using System.Security.Cryptography;
+using System.Text;
+using Clipper.Core.Simulation;
+using Clipper.Formats;
+
+namespace Clipper.Core.Tests;
+
+/// <summary>Fn and the right Alt key were once drawn in each other's place. Moving them in the picture must not change what is written.</summary>
+public class KeyOrderTests
+{
+    private const byte Fn = 122, RightAlt = 111, Space = 44, Menu = 101;
+
+    [Theory]
+    [InlineData(true, "b6aca902904e76a0435ea8aa2c60256ffce346cd")]
+    [InlineData(false, "37ee5c424ad1c2784910b50af681f73de88353a7")]
+    public void EditsGiveTheSameBytesAsBeforeTheKeysWereMoved(bool isIso, string expected)
+    {
+        StoredProfile original = StoredProfile.ReadAll(SimulatedKeyboard.WithSampleProfiles().Files, isIso).Single(profile => profile.Id == 28100).Profile!;
+        var result = new StringBuilder(original.Document.ToJson());
+        foreach (Action<ProfileEdits> edit in (Action<ProfileEdits>[])
+        [
+            e => e.SetColour([Fn], "#ff0000"),
+            e => e.SetColour([RightAlt], "#00ff00"),
+            e => e.SetColour([Space, RightAlt, Fn, Menu], "#0000ff"),
+            e => e.SetColour(Keys.SortForFile([.. Keys.Rows(isIso).SelectMany(row => row).Select(key => key.Code)]), "#123456"), // Ctrl+A,
+            e => e.SetPress([RightAlt], 1.2),
+            e => e.SetPress([Space, RightAlt, Menu], 0.8),
+            e => e.SetWithFn(RightAlt, "F5"),
+        ])
+        {
+            var edits = new ProfileEdits(original);
+            edit(edits);
+            StoredProfile built = edits.Build();
+            result.Append(edits.ToFile()).Append(Convert.ToHexString(built.Raw));
+            foreach (StoredPart part in built.Parts)
+            {
+                result.Append(part.At).Append(Convert.ToHexString(part.Bytes)).AppendJoin(' ', part.Files.Select(file => Convert.ToHexString(file.Bytes)));
+            }
+        }
+
+        Assert.Equal(expected, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(result.ToString())))[..40]);
+    }
+}

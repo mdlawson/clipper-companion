@@ -1,0 +1,300 @@
+using Clipper.Core;
+using Clipper.Formats;
+using ClipperCompanion.ViewModels;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.Windows.Storage.Pickers;
+using Windows.System;
+
+namespace ClipperCompanion;
+
+public sealed partial class MainPage : Page
+{
+    private bool _isDialogOpen;
+
+    public MainPage(MainViewModel viewModel)
+    {
+        ViewModel = viewModel;
+        InitializeComponent();
+    }
+
+    public MainViewModel ViewModel { get; }
+
+    public ProfileViewModel Viewer => ViewModel.Viewer;
+
+    public SettingsViewModel Settings => ViewModel.Settings;
+
+    public static string StateGlyph(ConnectionState state) => state switch
+    {
+        ConnectionState.Connected => "\uE765", // keyboard
+        ConnectionState.Connecting => "\uE895", // sync
+        _ => "\uE7BA", // warning
+    };
+
+    public static bool Not(bool value) => !value;
+
+    /// <summary>A toggle button wants a value that can also be null.</summary>
+    public static bool? Checked(bool value) => value;
+
+    public static bool HasText(string text) => text.Length > 0;
+
+    public static Visibility TextVisibility(string text) => HasText(text) ? Visibility.Visible : Visibility.Collapsed;
+
+    public static Visibility SelectedVisibility(int index, bool isSettingsShown) => index >= 0 && !isSettingsShown ? Visibility.Visible : Visibility.Collapsed;
+
+    public static Visibility EmptyVisibility(int index, bool isSettingsShown) => index < 0 && !isSettingsShown ? Visibility.Visible : Visibility.Collapsed;
+
+    public static Visibility IsView(ProfileView view, int index) => (int)view == index ? Visibility.Visible : Visibility.Collapsed;
+
+    public static Visibility EitherVisibility(bool first, bool second) => first || second ? Visibility.Visible : Visibility.Collapsed;
+
+    public static bool HasOutcome(BackupOutcome outcome) => outcome != BackupOutcome.None;
+
+    public static Visibility OutcomeVisibility(BackupOutcome outcome) =>
+        HasOutcome(outcome) ? Visibility.Visible : Visibility.Collapsed;
+
+    public static InfoBarSeverity OutcomeSeverity(BackupOutcome outcome) => outcome switch
+    {
+        BackupOutcome.Failed => InfoBarSeverity.Error,
+        BackupOutcome.SavedWithProblems => InfoBarSeverity.Warning,
+        _ => InfoBarSeverity.Success,
+    };
+
+    private void OnViewSelected(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    {
+        if (sender.SelectedItem is { } item)
+        {
+            Viewer.View = (ProfileView)sender.Items.IndexOf(item);
+        }
+    }
+
+    /// <summary>Asks before unsaved changes are lost. True when it is fine to go on.</summary>
+    public async Task<bool> ConfirmLosingChangesAsync(string title, string action)
+    {
+        var dialog = new ContentDialog
+        {
+            Title = title,
+            Content = "Some changes are not saved to the keyboard or to a file.",
+            PrimaryButtonText = action,
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close,
+        };
+        return await ShowAsync(dialog) == ContentDialogResult.Primary;
+    }
+
+    // Only one dialog can be open at a time. Asking for another counts as Cancel.
+    private async Task<ContentDialogResult> ShowAsync(ContentDialog dialog)
+    {
+        if (_isDialogOpen)
+        {
+            return ContentDialogResult.None;
+        }
+
+        _isDialogOpen = true;
+        try
+        {
+            dialog.XamlRoot = XamlRoot;
+            dialog.RequestedTheme = ActualTheme;
+            return await dialog.ShowAsync();
+        }
+        finally
+        {
+            _isDialogOpen = false;
+        }
+    }
+
+    private async void OnSaveToKeyboard(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.PlanSave() is { } plan)
+        {
+            await AskAndSaveAsync(plan, Viewer.Changes);
+        }
+    }
+
+    private async void OnLoadOldVersion(object sender, RoutedEventArgs e)
+    {
+        if (await ViewModel.PlanOldVersionAsync() is { } plan)
+        {
+            await AskAndSaveAsync(plan, plan.Before is null ? [new Detail("Whole profile", "The version from before the save that was cut off")] : Viewer.Changes);
+        }
+    }
+
+    /// <summary>The only place that approves a save: right after the person has seen what will change and pressed the button for it.</summary>
+    private async Task AskAndSaveAsync(PlannedSave plan, IReadOnlyList<Detail> changes)
+    {
+        bool isDamaged = plan.Before is null; // then it isn't known how many lighting layers it has
+        bool mayFreeze = ViewModel.MayFreeze || isDamaged;
+        IReadOnlyList<string> untried = plan.Before is null ? [] : UntriedChanges.Find(plan.Before, plan.Wanted);
+        if (await ShowAsync(new ChangesDialog($"Save “{plan.Wanted.Name}” to the keyboard?", changes, untried, mayFreeze, isDamaged)) == ContentDialogResult.Primary)
+        {
+            await ViewModel.SaveToKeyboardAsync(new SaveApproval(plan.ProfileId, plan.Stored, plan.Before, plan.Wanted, mayFreeze));
+        }
+    }
+
+    private async void OnNewProfile(object sender, RoutedEventArgs e) => await AskAndChangeListAsync(ViewModel.PlanListChange(ListChangeKind.New), "Create");
+
+    private async void OnCopyProfile(object sender, RoutedEventArgs e) => await AskAndChangeListAsync(ViewModel.PlanListChange(ListChangeKind.Copy), "Copy");
+
+    private async void OnDeleteProfile(object sender, RoutedEventArgs e) => await AskAndChangeListAsync(ViewModel.PlanListChange(ListChangeKind.Delete), "Delete");
+
+    /// <summary>The only place that approves creating or deleting a profile: right after the person has seen what will happen and pressed the button for it.</summary>
+    private async Task AskAndChangeListAsync(PlannedListChange plan, string button)
+    {
+        if (plan.Change is null)
+        {
+            await ShowAsync(new ContentDialog { Title = "Not possible now", Content = new TextBlock { Text = plan.Problem, TextWrapping = TextWrapping.Wrap }, CloseButtonText = "OK" });
+            return;
+        }
+
+        if (await ShowAsync(new ChangesDialog(plan.Title, plan.Details, UntriedChanges.ForList, mayFreeze: false, isDamaged: false, button)) == ContentDialogResult.Primary)
+        {
+            await ViewModel.SaveListAsync(new ListApproval(plan.Change), plan.Name);
+        }
+    }
+
+    private void OnSettingsChecked(bool? value) => ViewModel.IsSettingsShown = value == true;
+
+    private async void OnSaveSettings(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.CanSaveSettings && ViewModel.Settings.Edits is { } edits)
+        {
+            await AskAndSaveSettingsAsync(edits);
+        }
+    }
+
+    /// <summary>The only place that approves a save of settings: right after the person has seen what will change and pressed the button for it.</summary>
+    private async Task AskAndSaveSettingsAsync(SettingsEdits edits)
+    {
+        (BoardSettings? board, GameMode? game) = (edits.Board, edits.Game);
+        if (await ShowAsync(new ChangesDialog("Save the settings to the keyboard?", edits.Changes(), UntriedChanges.Find(edits.Plan()), mayFreeze: false, isDamaged: false)) == ContentDialogResult.Primary)
+        {
+            await ViewModel.SaveSettingsAsync(new SettingsApproval(edits.Original, board, game));
+        }
+    }
+
+    private async void OnOpenSettingsFile(object sender, RoutedEventArgs e)
+    {
+        if (await PickFileAsync() is { } path)
+        {
+            await ViewModel.OpenSettingsFileAsync(path);
+        }
+    }
+
+    private async void OnSaveSettingsFile(object sender, RoutedEventArgs e) => await SaveSettingsFileAsync("Keyboard settings", "clipper-keyboard.json", isGameMode: false);
+
+    private async void OnSaveGameFile(object sender, RoutedEventArgs e) => await SaveSettingsFileAsync("Game Mode", "clipper-game-mode.json", isGameMode: true);
+
+    private async Task SaveSettingsFileAsync(string kind, string name, bool isGameMode)
+    {
+        if (await PickNewFileAsync(kind, name) is { } path)
+        {
+            await ViewModel.SaveSettingsFileAsync(path, isGameMode);
+        }
+    }
+
+    private async Task<string?> PickNewFileAsync(string kind, string name, string extension = ".json")
+    {
+        var picker = new FileSavePicker(XamlRoot.ContentIslandEnvironment.AppWindowId)
+        {
+            SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
+            SuggestedFileName = name,
+            DefaultFileExtension = extension,
+        };
+        picker.FileTypeChoices.Add(kind, [extension]);
+        return (await picker.PickSaveFileAsync())?.Path;
+    }
+
+    private async void OnOpenProfileFile(object sender, RoutedEventArgs e)
+    {
+        if (await PickFileAsync(".cprofile") is { } path)
+        {
+            await ViewModel.OpenProfileFileAsync(path);
+        }
+    }
+
+    private async void OnSaveProfileFile(object sender, RoutedEventArgs e)
+    {
+        if (await PickNewFileAsync("Clipper profile", Viewer.Edits?.Document.SuggestedFileName ?? "") is { } path)
+        {
+            await ViewModel.SaveProfileFileAsync(path);
+        }
+    }
+
+    private async void OnSaveCorsairFile(object sender, RoutedEventArgs e)
+    {
+        if (await PickNewFileAsync("Corsair profile", CorsairProfile.SuggestedFileName(Viewer.Edits?.Document.Name ?? ""), ".cprofile") is { } path)
+        {
+            await ViewModel.SaveProfileFileAsync(path);
+        }
+    }
+
+    private async void OnCloseBackup(object sender, RoutedEventArgs e)
+    {
+        if (!ViewModel.HasUnsavedBackupChanges || await ConfirmLosingChangesAsync("Close the backup without saving?", "Close it"))
+        {
+            ViewModel.CloseBackupCommand.Execute(null);
+        }
+    }
+
+    private void OnRenameOpened(object sender, object e)
+    {
+        NameBox.Text = Viewer.Title;
+        NameBox.SelectAll();
+        NameBox.Focus(FocusState.Programmatic);
+    }
+
+    private void OnNameKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Enter)
+        {
+            e.Handled = true;
+            Rename();
+        }
+    }
+
+    private void OnUseName(object sender, RoutedEventArgs e) => Rename();
+
+    private void Rename()
+    {
+        RenameFlyout.Hide();
+        string name = NameBox.Text;
+        Viewer.Change(edits => edits.SetName(name));
+    }
+
+    private async Task<string?> PickFileAsync(params string[] otherTypes)
+    {
+        var picker = new FileOpenPicker(XamlRoot.ContentIslandEnvironment.AppWindowId)
+        {
+            SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
+            FileTypeFilter = { ".json" },
+        };
+        foreach (string type in otherTypes)
+        {
+            picker.FileTypeFilter.Add(type);
+        }
+
+        return (await picker.PickSingleFileAsync())?.Path;
+    }
+
+    private async void OnBackups(object sender, RoutedEventArgs e)
+    {
+        await ViewModel.Backups.LoadAsync();
+        var dialog = new BackupsDialog(ViewModel.Backups);
+        await ShowAsync(dialog);
+        if (dialog.PathToOpen is null && !dialog.WantsFile)
+        {
+            return;
+        }
+
+        if (ViewModel.HasUnsavedBackupChanges && !await ConfirmLosingChangesAsync("Open another backup without saving?", "Open another"))
+        {
+            return;
+        }
+
+        if ((dialog.PathToOpen ?? await PickFileAsync()) is { } path)
+        {
+            await ViewModel.OpenBackupAsync(path);
+        }
+    }
+}

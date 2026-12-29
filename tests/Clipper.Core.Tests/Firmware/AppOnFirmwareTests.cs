@@ -1,0 +1,154 @@
+using Clipper.Formats;
+
+namespace Clipper.Core.Tests.Firmware;
+
+/// <summary>The app's own reading and saving, done to the keyboard's firmware in an emulator.</summary>
+[Trait("Category", "Firmware")]
+public sealed class AppOnFirmwareTests : IDisposable
+{
+    private readonly string _folder = Directory.CreateTempSubdirectory("clipper-tests-").FullName;
+
+    /// <summary>Changes, the layers they need, and what a key sends afterwards (its code on the keyboard, and what the computer gets).</summary>
+    public static TheoryData<string, int, int, int> Changes => new()
+    {
+        { """ "lighting":{"keys":{"Q":"#ff0000","W":"#00ff00","E":"#0000ff","R":"#ffffff","T":"#123456"}} """, 5, 20, 20 },
+        { """ "remap":{"Q":"Z","Fn+2":"A"} """, 1, 20, 29 },
+        { """ "remap":{"Q":"Nothing"} """, 1, 20, 0 },
+        { """ "pressDistance":{"default":1.2,"keys":{"A":3.8,"D":0.2}},"rapidTrigger":{"S":{"press":0.1,"release":3.8,"continuous":true}} """, 1, 4, 4 },
+        { """ "macros":{"Q":{"steps":["A down","50 ms","A up"]},"Z":{"text":"Hello"}} """, 1, 4, 4 },
+        { """ "tapHold":{"Caps":{"tap":"Esc","hold":"L Ctrl","holdMs":180}},"tapLock":["R Shift"] """, 1, 4, 4 },
+        { """ "multiAction":{"W":{"deepAt":3.0,"actions":[{"key":"W","when":"press to release"},{"key":"L Shift","when":"deep press"}]}} """, 1, 4, 4 },
+        { """ "flashTap":{"on":true,"keys":["A","D"],"mode":"last","colour":"#00a0ff"} """, 1, 20, 20 },
+        { """ "name":"Shooters","remap":{"Q":"Z"} """, 1, 20, 29 }, // the end of this name is the number 29554
+    };
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    [FirmwareFact]
+    public void AFactoryKeyboardIsUnderstoodCompletely()
+    {
+        using var keyboard = FirmwareKeyboard.Start();
+        Backup backup = Read(keyboard);
+        Assert.Empty(backup.Problems);
+        var profiles = StoredProfile.ReadAll(backup.Files, isIso: true);
+        Assert.Equal(5, profiles.Count);
+        Assert.All(profiles, profile => Assert.Empty(ProfileEditor.Apply(profile.Profile!, profile.Profile!.Document).DifferencesFrom(profile.Profile)));
+        AssertHealthy(keyboard, layers: 1);
+    }
+
+    [FirmwareTheory]
+    [MemberData(nameof(Changes))]
+    public void ASavedProfileRuns(string change, int layers, int key, int sends)
+    {
+        using var keyboard = FirmwareKeyboard.Start();
+        Backup before = Read(keyboard);
+        ushort id = FileReferences.ProfileIds(before.Files[15])[0]; // the one in use
+        StoredProfile old = Profile(before, id);
+        StoredProfile wanted = ProfileEditor.Apply(old, ProfileDocument.Parse($$"""{"format":"clipper-profile","version":1,{{change}}}"""));
+        Assert.NotEmpty(wanted.DifferencesFrom(old));
+
+        SaveResult result = Saver(keyboard).Save(id, old, wanted);
+        Assert.Equal((SaveOutcome.Saved, null, false), (result.Outcome, result.Problem, result.IsModeUncertain));
+        Assert.Empty(Profile(Read(keyboard), id).DifferencesFrom(wanted));
+        AssertHealthy(keyboard, layers);
+        Assert.Equal(sends == 0 ? [] : [sends], keyboard.Emulator.Press(key));
+
+        // And back again.
+        result = Saver(keyboard).Save(id, wanted, ProfileEditor.Apply(wanted, old.Document));
+        Assert.Equal((SaveOutcome.Saved, null), (result.Outcome, result.Problem));
+        AssertHealthy(keyboard, layers: 1);
+    }
+
+    [FirmwareFact]
+    public void EveryAnimatedEffectIsShown()
+    {
+        using var keyboard = FirmwareKeyboard.Start();
+        Backup before = Read(keyboard);
+        ushort id = FileReferences.ProfileIds(before.Files[15])[0];
+        StoredProfile profile = Profile(before, id);
+        foreach (AnimatedEffect effect in AnimatedEffect.All)
+        {
+            foreach (int direction in effect.Directions.DefaultIfEmpty())
+            {
+                foreach (bool isRandom in (bool[])[false, effect.RandomColours is not null])
+                {
+                    ProfileDocument document = profile.Document.Copy();
+                    document.Lighting = new LightingSettings(null, [effect.With(direction: direction, isRandom: isRandom)]);
+                    StoredProfile wanted = ProfileEditor.Apply(profile, document);
+                    SaveResult result = Saver(keyboard).Save(id, profile, wanted);
+                    Assert.True(result.IsSaved || wanted.DifferencesFrom(profile).Count == 0, $"{effect.Name}: {result.Problem}");
+                    AssertHealthy(keyboard, layers: 1);
+                    profile = Profile(Read(keyboard), id);
+                }
+            }
+        }
+    }
+
+    [FirmwareFact]
+    public void SettingsAreSaved()
+    {
+        using var keyboard = FirmwareKeyboard.Start();
+        Backup backup = Read(keyboard);
+        var edits = new SettingsEdits(StoredSettings.Read(backup.Properties, backup.Files));
+        edits.Change((BoardSettings board) => board with { Brightness = 40, WinLock = true });
+        edits.Change((GameMode game) => game with { WinLock = false, FlashTap = new GameFlashTap(true, ["Q", "E"], "first", "#010203") });
+        SettingsResult result = new SettingsSaver(keyboard, _folder, () => []) { Wait = _ => { } }.Save(new SettingsApproval(edits.Original, edits.Board, edits.Game));
+        Assert.Equal((SettingsOutcome.Saved, null), (result.Outcome, result.Problem));
+        backup = Read(keyboard);
+        var after = StoredSettings.Read(backup.Properties, backup.Files);
+        Assert.Equal((edits.Board!.ToJson(), edits.Game!.ToJson()), (after.Board!.ToJson(), after.Game!.ToJson()));
+        AssertHealthy(keyboard, layers: 1);
+    }
+
+    [FirmwareFact]
+    public void AProfileIsDeletedAndCreatedAgain()
+    {
+        using var keyboard = FirmwareKeyboard.Start();
+        Backup before = Read(keyboard);
+        ushort last = FileReferences.ProfileIds(before.Files[15])[^1];
+        StoredProfile profile = Profile(before, last);
+        Change(keyboard, ProfileListChange.Delete(before.Files[15], last, before.Files[last]));
+        Backup without = Read(keyboard);
+        Assert.Equal(4, FileReferences.ProfileIds(without.Files[15]).Count);
+
+        Change(keyboard, ProfileListChange.Create(without.Files[15], NewProfiles.Copy(profile, "Copy")));
+        Backup after = Read(keyboard);
+        Assert.Equal(5, FileReferences.ProfileIds(after.Files[15]).Count);
+        Assert.Equal("Copy", Profile(after, FileReferences.ProfileIds(after.Files[15])[^1]).Name);
+    }
+
+    private void Change(FirmwareKeyboard keyboard, ProfileListChange change)
+    {
+        var saver = new ProfileListSaver(keyboard, _folder, new UnfinishedSaves(Path.Combine(_folder, "state")), () => []) { Wait = _ => { } };
+        ListResult result = saver.Save(new ListApproval(change));
+        Assert.Equal((ListOutcome.Done, null), (result.Outcome, result.Problem));
+        AssertHealthy(keyboard, layers: 1);
+    }
+
+    private ProfileSaver Saver(FirmwareKeyboard keyboard) => new(keyboard, _folder, Path.Combine(_folder, "state"), () => []) { Wait = _ => { } };
+
+    private static Backup Read(FirmwareKeyboard keyboard)
+    {
+        using KeyboardSession session = KeyboardSession.Start(keyboard);
+        return BackupReader.ReadInUse(session);
+    }
+
+    private static StoredProfile Profile(Backup backup, ushort id) => StoredProfile.ReadAll(backup.Files, isIso: true).Single(profile => profile.Id == id).Profile!;
+
+    /// <summary>Everything the firmware can say about a save: right away, while it draws, and after it was unplugged.</summary>
+    private static void AssertHealthy(FirmwareKeyboard keyboard, int layers)
+    {
+        AssertState();
+        keyboard.Emulator.Draw(frames: 60);
+        keyboard.Emulator.Replug();
+        AssertState();
+        keyboard.Emulator.Draw(frames: 60);
+
+        void AssertState()
+        {
+            FirmwareState state = keyboard.Emulator.State();
+            Assert.Equal((1, layers, false), (state.Mode, state.Layers, state.IsFileOpen));
+            Assert.Empty(state.Warnings);
+        }
+    }
+}

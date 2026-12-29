@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Clipper.App/Clipper.App.csproj" />
+    <Project Path="src/Clipper.Core/Clipper.Core.csproj" />
+    <Project Path="src/Clipper.Formats/Clipper.Formats.csproj" />
+    <Project Path="src/Clipper.Hid/Clipper.Hid.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Clipper.Core.Tests/Clipper.Core.Tests.csproj" />
+    <Project Path="tests/Clipper.Formats.Tests/Clipper.Formats.Tests.csproj" />
+  </Folder>
+</Solution>

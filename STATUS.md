@@ -11,12 +11,13 @@ The app matches Corsair's Web Hub for this keyboard, apart from calibration and 
 | Lighting, key assignments, press distances, names | yes | yes | works, see "What worked on the real keyboard" in `docs/formats.md` |
 | The view of keys with Fn | yes | yes | one letter with its own action works |
 | Macros, typed text, several actions on one key | yes | yes | works |
-| Macros that repeat while the key is held | yes | yes | works, but not yet in the installed app |
+| Macros that repeat while the key is held | yes | yes | works |
 | Settings of the keyboard and of Game Mode | yes | yes | works |
 | Creating, copying and deleting profiles | yes | copying and deleting | deleting, and creating one from a backup, work |
 | Corsair's .cprofile files | yes | yes | not needed, but never tried with Web Hub |
 
-The installed app of the owner was updated on 29 December 2026 and has all of this, apart from later fixes. The owner opened it, and it seems to work.
+The installed app of the owner was updated again on 29 December 2026 and has all of this. The owner has not yet said that this version opens.
+Macros that repeat and were saved with the version before play once until they are saved again. Update it only when the owner asks.
 
 The last full run of the UI tests, in Windows Sandbox on 29 December 2026, passed all 75 in about 13 minutes, and all screenshots were looked at. In the run before,
 "Ctrl+click adds a key" failed once: its first plain click, on W, selected nothing. The cause is not known. If it comes back, look for a click that the app
@@ -25,9 +26,7 @@ loses in `KeyboardView`; don't add a retry to the test, which would hide it. Tel
 ## Next, in this order
 
 1. **.cprofile files**: open one from Web Hub in the app, and one from the app in Web Hub.
-2. **Update the installed app** again only when the owner asks. It still stores macros that repeat the old way, so they play once, refuses to create or delete profiles, and still warns about
-   kinds that work now. The backups are in the app's own folder, and uninstalling deletes them, so copy that folder first.
-3. **After that: animated effects on chosen keys**, mixed with painted keys, with a count of the five layers. Then maybe layers for Ctrl, Alt and Shift.
+2. **After that: animated effects on chosen keys**, mixed with painted keys, with a count of the five layers. Then maybe layers for Ctrl, Alt and Shift.
    See `docs/ideas.md`.
 
 ## Open decisions, for the owner

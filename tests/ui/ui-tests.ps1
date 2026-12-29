@@ -985,8 +985,9 @@ try {
     $results.Add([ordered]@{ name = 'Running the tests'; status = 'FAIL'; detail = "$_ $($_.ScriptStackTrace)" })
 } finally {
     if ($script:appPid -gt 0) { Stop-App }
-    & winapp ui yield @scope | Out-Null
+    # With --on sandbox any command starts a sandbox when there is none, so nothing may be sent there after a refusal.
     if ($script:startedSandbox) { Get-Sandboxes | ForEach-Object { & wsb stop --id $_ | Out-Null } }
+    elseif (-not $Sandbox) { & winapp ui yield | Out-Null }
     $only.Dispose()
 }
 

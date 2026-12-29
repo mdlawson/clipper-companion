@@ -18,18 +18,19 @@ public sealed class NewKindsTests : IDisposable
 
     /// <summary>One effect on all keys is an old kind. A profile that has the new kind already can still be changed in other ways.</summary>
     [Fact]
-    public void EffectsOnChosenKeysAreAllowedWithAWarning()
+    public void EffectsOnChosenKeysAreAllowed()
     {
         SimulatedKeyboard simulated = SimulatedKeyboard.WithSampleProfiles();
         StoredProfile before = StoredProfile.ReadAll(simulated.Files, isIso: true)[0].Profile!;
         var edits = new ProfileEdits(before);
         edits.SetEffect(AnimatedEffect.All[0]);
-        Assert.Empty(UntriedChanges.Of(before.Document, edits.Document));
+        Assert.Empty(NewKinds.KindsOf(before.Document, edits.Document));
         edits.SetColour([Q], "#ff0000");
-        Assert.Equal(["animated effects on chosen keys"], UntriedChanges.Of(before.Document, edits.Document));
+        Assert.Equal(["animated effects on chosen keys"], NewKinds.KindsOf(before.Document, edits.Document));
+        Assert.Empty(UntriedChanges.Of(before.Document, edits.Document));
         ProfileDocument renamed = edits.Document.Copy();
         renamed.Name = "Other";
-        Assert.Empty(UntriedChanges.Of(edits.Document, renamed));
+        Assert.Empty(NewKinds.KindsOf(edits.Document, renamed));
 
         StoredProfile wanted = edits.Build();
         var real = new NotSimulated();

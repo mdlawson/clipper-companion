@@ -174,6 +174,7 @@ times, on the keys named here. The other ones of a kind are stored in the same w
 | Kind | What was tried |
 |---|---|
 | Lighting | The colour of one key, and a rainbow |
+| Effects on chosen keys | A rainbow wave on W, A, S and D, a colour pulse on 1 to 5, type gradient on H, J, K and L, and blue on all others: four layers. Pressing H, J, K and L lights them, and F and G stay blue when pressed |
 | Key actions | One key that sends another, one mouse button (Forward), one media key (Mute), one combination (L Shift + 1), one key that does nothing |
 | With Fn | One letter that sends a digit |
 | Tap and hold | One letter: itself when tapped, a digit after 300 ms |

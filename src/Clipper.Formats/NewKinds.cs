@@ -28,7 +28,7 @@ public static class NewKinds
     public static string? ProblemOf(ProfileDocument before, ProfileDocument after) => Problem(KindsOf(before, after));
 
     /// <summary>The kinds in this list that a change of a profile has.</summary>
-    internal static IReadOnlyList<string> KindsOf(ProfileDocument before, ProfileDocument after) =>
+    public static IReadOnlyList<string> KindsOf(ProfileDocument before, ProfileDocument after) =>
     [
         .. before.HasSame("lighting", after) || !HasKeyEffects(after) ? (string[])[] : [KeyEffects],
         .. before.HasSame("macros", after) ? (string[])[] : [Macros],

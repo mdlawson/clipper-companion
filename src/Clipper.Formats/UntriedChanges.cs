@@ -6,7 +6,8 @@ namespace Clipper.Formats;
 /// </summary>
 public static class UntriedChanges
 {
-    private static readonly string[] ForProfiles = [NewKinds.KeyEffects];
+    // Empty: the last kind, effects on chosen keys, worked on 29 December 2026.
+    private static readonly string[] ForProfiles = [];
 
     /// <summary>What a change of a profile has that was never tried.</summary>
     public static IReadOnlyList<string> Of(ProfileDocument before, ProfileDocument after) => [.. NewKinds.KindsOf(before, after).Intersect(ForProfiles)];

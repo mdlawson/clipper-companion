@@ -18,7 +18,7 @@ Corsair's firmware, parts of it and recorded answers from it are never committed
 - An effect changes only the keys of its own layer. Keys in no layer stay dark. (emulated, for every effect that needs no typing)
 - A key that is in several layers shows the first of them in the list. (emulated)
 - Up to five layers of any mix of effects and still colours, with different keys, loaded one set after the other without a crash. (emulated)
-- Type ripple and type gradient stay dark in the emulator, because it has no key scanning. So it is not known whether typing on other keys lights them.
+- Type ripple and type gradient stay dark in the emulator, because it has no key scanning. On the real keyboard, type gradient lit its own keys when they were pressed, and other keys kept their colour. (Real)
 
 | Effect | Flags and colours | Directions |
 |---|---|---|

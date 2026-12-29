@@ -155,7 +155,8 @@ still give the old value, and one 0.3 s later the new one (R).
   (`clipper-game-mode`): this project's own JSON formats, all version 1. The app opens files of version 1 whoever made them.
 - **Corsair's .cprofile**: all W. A file that Web Hub made of a profile with two still colours and a few simple key actions opens in the app with every part as the
   keyboard stores it, and the app writes the same file, letter for letter. For one made-up profile with macros, text, Tap Lock and several actions, a file
-  written this way was the same as Web Hub's own, and Web Hub opened it. Whether Web Hub opens a file from this app's own code was not tried yet. JSON with `schemaVersion` 1, `pid` "2b31",
+  written this way was the same as Web Hub's own, and Web Hub opened it. Web Hub also opened a file from this app's own code on 29 December 2026, and showed all that was
+  looked at: the colour of a key, a key that sends another, tap and hold, a macro, a macro that repeats while held, typed text, Tap Lock, a press distance and FlashTap. JSON with `schemaVersion` 1, `pid` "2b31",
   `deviceType`, `firmwareVersion`, `profileName`, `color`, `features` "111001110000", the parts in `m8z1` and a checksum in `z3x9`.
   - Bytes are disguised as (b + 3) × 3 and written in base64.
   - Parts: `x7f2` colours and options, `p3k9` lighting list with its layers in `r8w4`, `q5j1` key actions with their files in `b2h6` and an
@@ -202,7 +203,7 @@ At first, a macro that should repeat while its key is held played only once: it 
 
 | What | How it is checked now | Still needed |
 |---|---|---|
-| .cprofile files | Own tests from the description above, and one file from Web Hub, read and written the same | Open one from here in Web Hub |
+| .cprofile files | Own tests from the description above, one file from Web Hub, read and written the same, and one from here opened in Web Hub | Several actions on one key, animated effects |
 | How Web Hub shows a profile that this app saved | Not | Look at one in Web Hub |
 | The app's own JSON files | Own tests | |
 | The window | `tests/ui/ui-tests.ps1` with the simulated keyboard | |

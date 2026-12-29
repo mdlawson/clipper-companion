@@ -1,7 +1,7 @@
 # Clipper Companion
 
 A Windows app for the Corsair Clipper Pro Mini 60 keyboard (USB 1b1c:2b31), meant to replace Corsair's Web Hub.
-It reads and edits profiles (lighting, key assignments, press distances), saves them to the keyboard, backs up, and opens backups, clipper-profile files and Corsair's .cprofile files (`CorsairProfile`; one from Web Hub opens correctly, but none from the app was opened in Web Hub yet).
+It reads and edits profiles (lighting, key assignments, press distances), saves them to the keyboard, backs up, and opens backups, clipper-profile files and Corsair's .cprofile files (`CorsairProfile`; tried both ways with Web Hub).
 
 Start with `STATUS.md`: what is done, what comes next, and what the owner decided. Keep it true.
 

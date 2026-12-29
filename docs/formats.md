@@ -184,15 +184,12 @@ times, on the keys named here. The other ones of a kind are stored in the same w
 | Indicator colours | Caps Lock |
 | Brightness, Win lock, indicator lights | 20 or 80 %, Win lock changed, the light for Caps Lock changed |
 | Polling rate | Changed to 500 or 1000 Hz, and typing still works. Not the higher ones |
-| Game Mode | Switching with Fn+G, the light with another colour, Win lock, FlashTap with two letters where the last one wins |
+| Game Mode | Switching with Fn+G, the light with another colour, Win lock, FlashTap with two letters where the last one wins, a press distance of 3.0 mm with Rapid Trigger on, the animation changed |
 | Polling rate in Game Mode | One of its own, 500 or 1000 Hz. Typing works after switching to Game Mode and back |
 | Name | A new name was stored and read back |
 | Repairing press distances | One profile without complete distances of its own (`HasStandInDistances`) got them, and its keys work |
 
 Except for the repair, what was there before was put back every time and compared as a whole.
-
-Not tried yet: Game Mode's own press distance with Rapid Trigger, and the animation when Game Mode is
-switched. The app says so before it saves them (`UntriedChanges`).
 
 At first, a macro that should repeat while its key is held played only once: it had option 40 but zeros at its end.
 

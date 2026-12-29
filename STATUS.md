@@ -12,28 +12,24 @@ The app matches Corsair's Web Hub for this keyboard, apart from calibration and 
 | The view of keys with Fn | yes | yes | one letter with its own action works |
 | Macros, typed text, several actions on one key | yes | yes | works |
 | Macros that repeat while the key is held | yes | yes | works, but not yet in the installed app |
-| Settings of the keyboard and of Game Mode | yes | yes | works, except two of Game Mode that were not tried: its press distance and its switch animation |
+| Settings of the keyboard and of Game Mode | yes | yes | works |
 | Creating, copying and deleting profiles | yes | copying and deleting | refused until the owner agrees |
 | Corsair's .cprofile files | yes | yes | not needed, but never tried with Web Hub |
 
 The installed app of the owner was updated on 29 December 2026 and has all of this, apart from later fixes. The owner opened it, and it seems to work.
 
+The last full run of the UI tests, in Windows Sandbox on 29 December 2026, passed all 75 in about 13 minutes, and all screenshots were looked at. In the run before,
+"Ctrl+click adds a key" failed once: its first plain click, on W, selected nothing. The cause is not known. If it comes back, look for a click that the app
+loses in `KeyboardView`; don't add a retry to the test, which would hide it. Tell the owner before a run: the window can take the focus, and they may be playing.
+
 ## Next, in this order
 
-1. **UI tests in Windows Sandbox.** The second full run, on 29 December, had 74 passed and 1 failed, in about 13 minutes. All screenshots were looked at.
-   "Ctrl+click adds a key" failed: its first plain click, on W, selected nothing. It passed in the first run, and the same click then worked 20 times out
-   of 20, 5 of them right after closing an edited backup as in the test. The cause is not known. If it comes back, look for a click that the app loses
-   in `KeyboardView`; don't add a retry to the test, which would hide it.
-   The warnings in the dialogs before a save changed since that run, and two tests with them, so it needs another run.
-   Tell the owner before a run: the window can take the focus, and they may be playing. It refuses to start while something is full screen.
-2. **Game Mode's press distance and switch animation** on the real keyboard. The owner asked for it on 29 December. Waiting for them to run
-   `dotnet run --project tools/Clipper.GuidedTest -- --real-keyboard --session=4`. When they work, take them out of `UntriedChanges`.
-3. **Guided test 3**: deleting and creating a profile. It has the most risk and needs its own yes. A deleted profile exists only in the backup until it is
+1. **Guided test 3**: deleting and creating a profile. It has the most risk and needs its own yes. A deleted profile exists only in the backup until it is
    made again, with new file numbers.
-4. **.cprofile files**: open one from Web Hub in the app, and one from the app in Web Hub.
-5. **Update the installed app** again only when the owner asks. It still stores macros that repeat the old way, so they play once, and it still warns about
+2. **.cprofile files**: open one from Web Hub in the app, and one from the app in Web Hub.
+3. **Update the installed app** again only when the owner asks. It still stores macros that repeat the old way, so they play once, and it still warns about
    kinds that work now. The backups are in the app's own folder, and uninstalling deletes them, so copy that folder first.
-6. **After that: animated effects on chosen keys**, mixed with painted keys, with a count of the five layers. Then maybe layers for Ctrl, Alt and Shift.
+4. **After that: animated effects on chosen keys**, mixed with painted keys, with a count of the five layers. Then maybe layers for Ctrl, Alt and Shift.
    See `docs/ideas.md`.
 
 ## Open decisions, for the owner

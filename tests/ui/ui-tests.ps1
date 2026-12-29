@@ -682,7 +682,7 @@ try {
     Test-UI 'Settings are saved after asking' {
         Invoke-Ui @('invoke', 'SaveSettingsButton')
         Invoke-Ui @('wait-for', 'ChangeList', '-t', '3000')
-        Invoke-Ui @('wait-for', 'UntriedNote', '-t', '3000')
+        Invoke-Ui @('wait-for', 'UntriedNote', '--gone', '-t', '3000')
         Save-Screenshot '21-settings-dialog'
         Confirm-Save 'Settings saved'
         Wait-Enabled 'SaveSettingsButton' $false

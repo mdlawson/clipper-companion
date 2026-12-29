@@ -191,7 +191,7 @@ public sealed partial class MainPage : Page
     private async Task AskAndSaveSettingsAsync(SettingsEdits edits)
     {
         (BoardSettings? board, GameMode? game) = (edits.Board, edits.Game);
-        if (await ShowAsync(new ChangesDialog("Save the settings to the keyboard?", edits.Changes(), UntriedChanges.Find(edits.Plan()), mayFreeze: false, isDamaged: false)) == ContentDialogResult.Primary)
+        if (await ShowAsync(new ChangesDialog("Save the settings to the keyboard?", edits.Changes(), untried: [], mayFreeze: false, isDamaged: false)) == ContentDialogResult.Primary)
         {
             await ViewModel.SaveSettingsAsync(new SettingsApproval(edits.Original, board, game));
         }

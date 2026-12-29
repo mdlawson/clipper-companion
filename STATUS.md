@@ -26,7 +26,7 @@ The installed app of the owner is an older version without the last four rows, t
 2. **Guided test 2** on the real keyboard: macros, typed text, several actions, then the settings, with the polling rate last. The owner chose "Yes, all of
    test 2" on 29 December, but nothing was unlocked. Ask once more, for exactly these kinds. After a yes, remove `Macros`, `SeveralActions`, `Board`, `GameMode`, `GamePollingRate`
    and `PollingRate` from `NewKinds.Refused`, change the tests that guard them, run all tests, and give the owner the command. Only the owner starts it.
-   What works leaves `UntriedChanges`. The notices for settings are in `SettingsPanel.xaml`. Game Mode's press distance is not in the test, because the value on the keyboard can't be
+   What works leaves `UntriedChanges`, which has the settings too (`Find(SettingsPlan)`). `SettingsPanel.xaml` has notices of its own. Game Mode's press distance is not in the test, because the value on the keyboard can't be
    put back exactly.
 3. **Guided test 3**: deleting and creating a profile. It has the most risk and needs its own yes. A deleted profile exists only in the backup until it is
    made again, with new file numbers.

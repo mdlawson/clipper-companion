@@ -311,7 +311,7 @@ function Start-Sandbox {
 
 # Shared with the guided test, where someone types answers: these windows could take the focus. Each refuses to start while the other runs.
 $reports = (New-Item -ItemType Directory -Force (Join-Path $PSScriptRoot '..\..\reports')).FullName
-try { $only = [IO.FileStream]::new((Join-Path $reports 'running'), 'Create', 'Write', 'None', 1, 'DeleteOnClose') }
+try { $only = [IO.FileStream]::new((Join-Path $reports 'running'), [IO.FileMode]::Create, [IO.FileAccess]::Write, [IO.FileShare]::None, 1, [IO.FileOptions]::DeleteOnClose) }
 catch [IO.IOException] { Write-Error 'The guided test or another run of these tests is open. Wait until it is done.' -ErrorAction Continue; exit 2 }
 
 try {

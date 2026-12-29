@@ -16,7 +16,7 @@ The app matches Corsair's Web Hub for this keyboard, apart from calibration and 
 | Creating, copying and deleting profiles | yes | copying and deleting | deleting, and creating one from a backup, work |
 | Corsair's .cprofile files | yes | yes | not needed, but never tried with Web Hub |
 
-The installed app of the owner was updated again on 29 December 2026 and has all of this. The owner has not yet said that this version opens.
+The installed app of the owner was updated again on 29 December 2026 and has all of this. The owner opened it, and it shows the profiles and backups.
 Macros that repeat and were saved with the version before play once until they are saved again. Update it only when the owner asks.
 
 The last full run of the UI tests, in Windows Sandbox on 29 December 2026, passed all 75 in about 13 minutes, and all screenshots were looked at. In the run before,

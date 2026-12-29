@@ -26,9 +26,9 @@ The other one still expected the old number of the top layer. Its screenshot sho
 "Ctrl+click adds a key" failed once: its first plain click, on W, selected nothing. The cause is not known. If it comes back, look for a click that the app
 loses in `KeyboardView`; don't add a retry to the test, which would hide it. Tell the owner before a run: the window can take the focus, and they may be playing.
 
-## Next, in this order
+## Next
 
-1. Maybe layers for Ctrl, Alt and Shift. See `docs/ideas.md`.
+Nothing is planned. At the next full run of the UI tests, look at the ones for quitting before an update and at the corrected one for the top layer.
 
 ## Open decisions, for the owner
 
@@ -47,6 +47,7 @@ and the notification after a backup from it, a release build, an installer. The 
 - The goal is a native Windows app that replaces Corsair's web app for owners of this keyboard, maybe later for similar ones. C# with WinUI, following Microsoft's
   practices and skills for WinUI. Open source seems fine to them.
 - First match Web Hub, with the extra lighting control there already is. On hold: more FlashTap pairs, a stronger Win lock and a Caps Lock layer.
+- No actions of their own for keys while Ctrl, Alt or Shift is held (29 December 2026): the PC would still see Ctrl, Alt or Shift.
 - Everything needed to build and test is in this repository, and anyone can set it up from a checkout. The app doesn't rely on the earlier web page.
 - Firmware comes from Corsair when the tests run. Nothing recorded from it is committed. The emulator is used from C#, without Python, with version 2.1.0 of
   Unicorn's package: 2.1.2, 2.1.3 and the preview of 2.1.4 have no Windows files.

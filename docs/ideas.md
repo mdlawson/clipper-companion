@@ -5,6 +5,8 @@ an emulator, "read" that it was only seen in the code. Limits are in [firmware.m
 
 ## Actions while Ctrl, Alt or Shift is held
 
+The owner decided to leave this out on 29 December 2026.
+
 - An action has flags 4 for Ctrl, 8 for Alt and 10 for Shift (hexadecimal). Bit 3, 4 or 5 in that key's switches must be cleared. (emulated for Ctrl)
 - The PC still sees that Ctrl, Alt or Shift is held. With two of them held, the key does its normal action.
 - Only the physical Ctrl, Alt and Shift keys open these layers, and only while they still have their own function. Another key that sends Ctrl

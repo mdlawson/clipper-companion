@@ -120,15 +120,16 @@ public sealed class ProfileListTests : IDisposable
         Assert.Empty(Writes(_keyboard));
     }
 
+    /// <summary>The owner agreed to it on 29 December 2026.</summary>
     [Fact]
-    public void ARealKeyboardKeepsItsProfiles()
+    public void ARealKeyboardIsOpenedForAnApprovedChange()
     {
         var real = new NotSimulated(_keyboard);
         ProfileListChange change = ProfileListChange.Delete([.. _keyboard.Files[15]], Café, [.. _keyboard.Files[Café]]);
         ListResult result = Save(real, change);
-        Assert.Equal((ListOutcome.NotChanged, NewKinds.ListProblem, 0), (result.Outcome, result.Problem, real.TimesOpened));
-        Assert.Throws<CommandNotAllowedException>(() => WriteSession.StartForList(real, new ListApproval(change)));
-        Assert.Equal((1, 0), (real.TimesOpened, real.Requests));
+        Assert.Null(NewKinds.ListProblem);
+        Assert.Equal((ListOutcome.Done, null, 1), (result.Outcome, result.Problem, real.TimesOpened));
+        Assert.DoesNotContain(Café, FileReferences.ProfileIds(_keyboard.Files[15]));
     }
 
     [Fact]

@@ -4,7 +4,7 @@ using Clipper.GuidedTest;
 
 namespace Clipper.Core.Tests;
 
-/// <summary>Sessions 2 and 3 of the guided test. A real keyboard still refuses session 3.</summary>
+/// <summary>Sessions 2 to 4 of the guided test.</summary>
 public sealed class GuidedSessionsTests : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("clipper-tests-").FullName;
@@ -312,24 +312,17 @@ public sealed class GuidedSessionsTests : IDisposable
         Assert.Contains("skipped", screen.Text);
     }
 
-    /// <summary>Until the owner has agreed to a kind, a real keyboard isn't even opened for it.</summary>
-    [Fact]
-    public void ARealKeyboardIsNotOpenedForWhatItRefuses()
+    /// <summary>The owner agreed to everything in the guided test, so none of it is left out.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void ARealKeyboardIsOpenedForEverySession(int session)
     {
         var real = new RealKeyboard();
-        var screen = new Person();
-        Assert.True(GuidedRuns.Make(3, real, _folder, screen).Run());
-        Assert.Equal((0, 0), (real.TimesOpened, screen.Count));
-        Assert.Contains("still refuses everything in this session", screen.Text);
-    }
-
-    /// <summary>The owner agreed to everything in session 2, so none of it is left out.</summary>
-    [Fact]
-    public void ARealKeyboardIsOpenedForSession2()
-    {
-        var real = new RealKeyboard();
-        Assert.All(Sessions.Second, set => Assert.DoesNotContain(set.Kind, real.RefusedKinds));
-        Assert.Throws<InvalidOperationException>(() => GuidedRuns.Make(2, real, _folder, new Person()).Run());
+        Assert.Empty(real.RefusedKinds);
+        Assert.Throws<InvalidOperationException>(() => GuidedRuns.Make(session, real, _folder, new Person()).Run());
         Assert.Equal(1, real.TimesOpened);
         AssertNoMarks();
     }

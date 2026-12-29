@@ -12,13 +12,9 @@ public sealed class NewKindsTests : IDisposable
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
-    /// <summary>Remove a line only after the owner's yes to exactly that kind. On 29 December 2026 they agreed to the other six.</summary>
+    /// <summary>Remove a line only after the owner's yes to exactly that kind. On 29 December 2026 they agreed to all seven.</summary>
     [Fact]
-    public void ARealKeyboardRefusesTheseKinds() => Assert.Equal(
-        [
-            "creating and deleting profiles",
-        ],
-        NewKinds.Refused);
+    public void ARealKeyboardRefusesTheseKinds() => Assert.Equal([], NewKinds.Refused);
 
     /// <summary>A real keyboard is opened for each kind of setting. It gets no connection without a change.</summary>
     [Fact]
@@ -49,7 +45,7 @@ public sealed class NewKindsTests : IDisposable
         }
 
         Assert.Throws<CommandNotAllowedException>(() => ProtocolChannel.ForSettings(new RealTransport(), new SettingsApproval(stored, board, game)));
-        Assert.Throws<CommandNotAllowedException>(() => ProtocolChannel.ForList(new RealTransport(), new ListApproval(ProfileListChange.Delete([], 1, []))));
+        Assert.NotNull(ProtocolChannel.ForList(new RealTransport(), new ListApproval(ProfileListChange.Delete([], 1, []))));
     }
 
     [Theory]

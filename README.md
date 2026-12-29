@@ -3,7 +3,7 @@
 An unofficial Windows app for the Corsair Clipper Pro Mini 60 keyboard (USB 1b1c:2b31). It changes the keyboard's profiles without Corsair's Web
 Hub: a colour for every key, effects, key assignments, tap and hold, press distances, Rapid Trigger and FlashTap. It also makes backups.
 
-Not affiliated with Corsair. Only firmware 2.0.70 is supported. It is early: what was never tried on a real keyboard is refused there or comes with
+Not affiliated with Corsair. Only firmware 2.0.70 is supported. It is early: what was never tried on a real keyboard comes with
 a warning.
 
 ## What you need
@@ -46,7 +46,7 @@ With `-Sandbox` instead, it runs in Windows Sandbox. That has to be turned on in
 
 `dotnet run --project tools/Clipper.GuidedTest -- --simulate` shows how it goes without a keyboard. With `--real-keyboard` it changes one profile
 of your keyboard, asks you to try some keys, and puts the profile back. It asks before every save. `--session=2` (macros and settings) and `--session=3`
-(creating and deleting a profile) follow the same steps, but a real keyboard still refuses the changes of `--session=3`.
+(creating and deleting a profile) follow the same steps.
 
 ## More
 

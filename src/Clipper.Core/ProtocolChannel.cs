@@ -60,13 +60,13 @@ internal sealed class ProtocolChannel(IHidTransport transport, TimeSpan? replyTi
     }
 
     /// <summary>
-    /// The only kind of connection that can create or delete a profile, and only within a <see cref="ListGuard"/>. Only the simulated
-    /// keyboard gets one, until the owner has agreed to try <see cref="Formats.NewKinds.Profiles"/> on a real one.
+    /// The only kind of connection that can create or delete a profile, and only within a <see cref="ListGuard"/>. A real keyboard
+    /// gets one only while <see cref="Formats.NewKinds"/> does not refuse it.
     /// </summary>
     public static ProtocolChannel ForList(IHidTransport transport, ListApproval approval)
     {
         ArgumentNullException.ThrowIfNull(approval);
-        return !transport.IsSimulated && Formats.NewKinds.ListProblem is { } problem
+        return !transport.IsSimulated && (approval.Change is null ? "There is nothing to change." : Formats.NewKinds.ListProblem) is { } problem
             ? throw new CommandNotAllowedException(problem)
             : new(transport, maxMissedReplies: 1) { _guard = typeof(ListGuard), StopsAtForeignReplies = true };
     }

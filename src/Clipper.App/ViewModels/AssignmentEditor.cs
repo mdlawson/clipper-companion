@@ -71,7 +71,7 @@ public sealed partial class AssignmentEditor : EditorViewModel
     public bool CanTurnOffFn => CanEditWithFn && FnLayer.BuiltIn(Key) is not null && Edits!.WithFn(Key) != ProfileDocument.Nothing;
 
     /// <summary>What to do first, or why nothing can be changed.</summary>
-    public string Help => Edits is null ? ""
+    public string Help => Edits is null ? "This profile can only be looked at."
         : !Edits.Document.CanChangeActions ? "This profile has key actions this app does not know. They are all kept as they are."
         : Selected.Count == 0 ? IsFnLayer ? "Select a key to change what it does with Fn held." : "Select a key to change what it does."
         : Selected.Count > 1 ? "Select a single key to change what it does."

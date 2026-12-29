@@ -222,6 +222,20 @@ function Wait-Enabled { param([string]$Id, [bool]$IsEnabled) Invoke-Ui @('wait-f
 
 function Send-Keys { param([string]$Keys, [string]$Target) Invoke-Ui (@('send-keys', $Keys, '--via', 'send-input') + @(if ($Target) { '--target', $Target })) }
 
+# Presses X and then Space as a keyboard does, with scan codes. The recorder goes by those, and winapp sends none.
+function Send-XAndSpace {
+    Invoke-There {
+        param($handle)
+        if (-not ('ClipperTests.Keys' -as [type])) {
+            Add-Type -Namespace ClipperTests -Name Keys -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();'
+        }
+        if ([ClipperTests.Keys]::GetForegroundWindow() -ne [IntPtr][long]$handle) { throw 'The app is not in front, so no key was pressed.' }
+        foreach ($key in @(0x58, 0x2d), @(0x20, 0x39)) {
+            foreach ($flags in 0, 2) { [ClipperTests.Keys]::keybd_event($key[0], $key[1], $flags, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60 }
+        }
+    } $script:hwnd
+}
+
 # Picks from a combo box.
 function Select-Choice {
     param([string]$Id, [string]$Item)
@@ -280,7 +294,12 @@ function Complete-FileDialog {
             Where-Object { [string]$_.ownerHwnd -eq $script:hwnd -and $_.title -match $Title } | Select-Object -First 1
     }
     if (-not $dialog) { throw 'The file dialog did not open.' }
-    Invoke-WinApp @('ui', 'set-value', $Box, $Path, '--type', 'Edit', '-w', "$($dialog.hwnd)")
+    if ($Title -eq 'Save') {
+        # This dialog shows a name set with set-value, but saves under its own suggestion. Typed letters count, and these go only to its box.
+        Invoke-WinApp @('ui', 'send-keys', $Path, '--verbatim', '--target', $Box, '-w', "$($dialog.hwnd)")
+        Invoke-WinApp @('ui', 'wait-for', $Box, '--type', 'Edit', '--value', $Path, '-t', '5000', '-w', "$($dialog.hwnd)")
+    }
+    else { Invoke-WinApp @('ui', 'set-value', $Box, $Path, '--type', 'Edit', '-w', "$($dialog.hwnd)") }
     Invoke-WinApp @('ui', 'invoke', '1', '--type', 'Button', '-w', "$($dialog.hwnd)") # its Open or Save button
 }
 
@@ -388,6 +407,9 @@ try {
         Open-View 'LightingView'
         Wait-Name 'Key26' 'W, Unknown 1234'
         Wait-Name 'Key20' 'Q, #8000FF'
+        Open-View 'AssignmentsView'
+        Wait-Value 'AssignmentHelp' 'This profile can only be looked at.'
+        Open-View 'LightingView'
     }
     Test-UI 'Long effect names' {
         Select-Profile 'Café 日本'
@@ -603,7 +625,7 @@ try {
     Test-UI -RealInput 'A macro can be recorded' {
         Invoke-Ui @('invoke', 'RecordMacro')
         Wait-Name 'RecordMacro' 'Stop recording'
-        Send-Keys 'x space'
+        Send-XAndSpace
         Wait-Value 'MacroSteps' 'X down' -Contains
         Wait-Value 'MacroSteps' 'Space up' -Contains
         Save-Screenshot '13-recording'
@@ -686,7 +708,7 @@ try {
     Test-UI 'The profile in use is not deleted' {
         Select-Profile 'Everyday, Active'
         Invoke-MoreMenu 'DeleteProfileButton'
-        Invoke-Ui @('wait-for', 'Not possible now', '-t', '3000')
+        Invoke-Ui @('wait-for', 'Not possible now', '--type', 'Text', '-t', '3000')
         Save-Screenshot '22-delete-refused'
         Invoke-Ui @('invoke', 'CloseButton')
     }
@@ -792,8 +814,7 @@ try {
         Invoke-Ui @('invoke', 'SaveButton')
         Invoke-Ui @('wait-for', 'ChangeList', '-t', '3000')
         Invoke-Ui @('invoke', 'PrimaryButton')
-        Invoke-Ui @('wait-for', 'BackupProgress', '-t', '3000')
-        Wait-Enabled 'BackUpButton' $false
+        # The save only takes a few seconds, and each of these takes about one in the sandbox.
         Wait-Enabled 'RefreshButton' $false
         Save-Screenshot '16-saving'
         Invoke-Ui @('wait-for', 'Profile saved', '-t', '60000')
@@ -819,6 +840,7 @@ try {
         Save-Screenshot '17-put-back'
         Invoke-Ui @('invoke', 'PrimaryButton')
         Invoke-Ui @('wait-for', 'BackupProgress', '-t', '3000')
+        Wait-Enabled 'BackUpButton' $false
         Invoke-Ui @('wait-for', 'Profile saved', '-t', '60000')
         Wait-Value 'ProfileTitle' 'Café 日本'
         Invoke-Ui @('wait-for', 'LoadOldButton', '--gone', '-t', '3000')

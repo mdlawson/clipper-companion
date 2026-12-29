@@ -8,21 +8,21 @@ The app matches Corsair's Web Hub for this keyboard, apart from calibration and 
 
 | Part | Built | Seen on screen | On the real keyboard |
 |---|---|---|---|
-| Lighting, key assignments, press distances, names | yes | partly | works, see "What worked on the real keyboard" in `docs/formats.md` |
-| The view of keys with Fn | yes | yes, but not changing a key | one letter with its own action works |
-| Macros, typed text, several actions on one key | yes | no | allowed, not tried yet |
+| Lighting, key assignments, press distances, names | yes | yes | works, see "What worked on the real keyboard" in `docs/formats.md` |
+| The view of keys with Fn | yes | yes | one letter with its own action works |
+| Macros, typed text, several actions on one key | yes | yes, but not recording a macro in a full run | allowed, not tried yet |
 | Settings of the keyboard and of Game Mode | yes | yes | allowed, not tried yet |
-| Creating, copying and deleting profiles | yes | no | refused until the owner agrees |
-| Corsair's .cprofile files | yes | no | not needed, but never tried with Web Hub |
+| Creating, copying and deleting profiles | yes | copying and deleting | refused until the owner agrees |
+| Corsair's .cprofile files | yes | saving, not opening | not needed, but never tried with Web Hub |
 
-The installed app of the owner was updated on 29 December 2026 and has all of this. It was not opened yet, so that is still to be checked.
+The installed app of the owner was updated on 29 December 2026 and has all of this, apart from later fixes. The owner opened it, and it seems to work.
 
 ## Next, in this order
 
-1. **UI tests in Windows Sandbox.** `tests/ui/ui-tests.ps1 -Sandbox` is written but never ran in there: only the refusal, the lock and the helpers
-   for copying were checked. Expect to fix things in the first run. The last run on the desktop had 47 passed and 22 failed, from two mistakes in the
-   script and one fault in the app. All three are changed and not yet seen working. The screens marked "no" and "partly" above come next, with
-   putting back the old version after a cut-off save, the backup list, and the small window. Tell the owner before a run: the window can take the focus, and they may be playing.
+1. **UI tests in Windows Sandbox.** The first run there, on 29 December, had 70 passed and 5 failed, in 13 minutes. All five were mistakes in the script:
+   how it types into the Save dialog and the recorder, a name that matched twice, and checks slower than the save. They are changed. The new ways to
+   type were tried in the sandbox on their own, but the whole script was not run again yet: do that next. All screenshots of the first run were looked at.
+   Tell the owner before a run: the window can take the focus, and they may be playing. It refuses to start while something is full screen.
 2. **Guided test 2** on the real keyboard: macros, typed text, several actions, then the settings, with the polling rate last. The owner agreed to all of
    it on 29 December, and it is unlocked. That also lets the app save these kinds, with its warning that they are untried. Waiting for the owner to run
    `dotnet run --project tools/Clipper.GuidedTest -- --real-keyboard --session=2`. Only the owner starts it.
@@ -31,8 +31,7 @@ The installed app of the owner was updated on 29 December 2026 and has all of th
 3. **Guided test 3**: deleting and creating a profile. It has the most risk and needs its own yes. A deleted profile exists only in the backup until it is
    made again, with new file numbers.
 4. **.cprofile files**: open one from Web Hub in the app, and one from the app in Web Hub.
-5. **Open the installed app** with the owner, and check that it lists the older backups. Update it again only when they ask. The backups are in the app's own
-   folder, and uninstalling deletes them, so copy that folder first.
+5. **Update the installed app** again only when the owner asks. The backups are in the app's own folder, and uninstalling deletes them, so copy that folder first.
 6. **After that: animated effects on chosen keys**, mixed with painted keys, with a count of the five layers. Then maybe layers for Ctrl, Alt and Shift.
    See `docs/ideas.md`.
 

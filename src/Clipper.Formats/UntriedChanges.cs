@@ -6,6 +6,6 @@ namespace Clipper.Formats;
 /// </summary>
 public static class UntriedChanges
 {
-    /// <summary>No profile was ever created or deleted on a real keyboard by this app.</summary>
-    public static IReadOnlyList<string> ForList { get; } = ["a change to the list of profiles"];
+    /// <summary>For creating and deleting profiles. Empty: both worked on 29 December 2026.</summary>
+    public static IReadOnlyList<string> ForList { get; } = [];
 }

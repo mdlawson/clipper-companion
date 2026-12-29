@@ -700,7 +700,7 @@ try {
         Select-Profile 'Everyday'
         Invoke-MoreMenu 'CopyProfileButton'
         Invoke-Ui @('wait-for', 'ChangeList', '-t', '3000')
-        Invoke-Ui @('wait-for', 'UntriedNote', '-t', '3000')
+        Invoke-Ui @('wait-for', 'UntriedNote', '--gone', '-t', '3000')
         Save-Screenshot '22-copy-dialog'
         Confirm-Save 'Profile created'
         Wait-Value 'ProfileTitle' 'Everyday 2'

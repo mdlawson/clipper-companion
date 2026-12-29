@@ -93,7 +93,7 @@ public sealed class AppOnFirmwareTests : IDisposable
         SetGameMode(keyboard);
         Backup backup = Read(keyboard);
         var edits = new SettingsEdits(StoredSettings.Read(backup.Properties, backup.Files));
-        edits.Change((BoardSettings board) => board with { WinLock = true } /* brightness always reads as 0 in the emulator */);
+        edits.Change((BoardSettings board) => board with { WinLock = true });
         edits.Change((GameMode game) => game with { WinLock = false, FlashTap = new GameFlashTap(true, ["Q", "E"], "first", "#010203") });
         SettingsResult result = new SettingsSaver(keyboard, _folder, () => []) { Wait = _ => { } }.Save(new SettingsApproval(edits.Original, edits.Board, edits.Game));
         Assert.Equal((SettingsOutcome.Saved, null), (result.Outcome, result.Problem));
@@ -120,12 +120,12 @@ public sealed class AppOnFirmwareTests : IDisposable
         Assert.Equal("Copy", Profile(after, FileReferences.ProfileIds(after.Files[15])[^1]).Name);
     }
 
-    /// <summary>A real keyboard comes with these settings of Game Mode. The emulator starts with zeros.</summary>
-    private static void SetGameMode(FirmwareKeyboard keyboard)
+    /// <summary>A real keyboard comes with these settings. The emulator starts with zeros.</summary>
+    internal static void SetGameMode(FirmwareKeyboard keyboard)
     {
         IHidTransport transport = keyboard.Open();
         byte session = Send(0, Command.Session, 1, 1, 2, 3, 4, 0)[9];
-        foreach ((byte id, byte high, byte value) in ((byte, byte, byte)[])[(229, 0, 4), (1, 1, 1), (3, 1, 4), (4, 1, 7)])
+        foreach ((byte id, byte high, byte value) in ((byte, byte, byte)[])[(1, 0, 4), (229, 0, 4), (1, 1, 1), (3, 1, 4), (4, 1, 7)])
         {
             Assert.Equal(0, Send(session, Command.Set, id, high, value, 0, 0, 0)[Frame.StatusOffset]);
         }

@@ -16,7 +16,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
-    <Compile Include="..\..\tools\Clipper.GuidedTest\GuidedRun.cs;..\..\tools\Clipper.GuidedTest\TrySet.cs;..\..\tools\Clipper.GuidedTest\IGuideScreen.cs" LinkBase="GuidedTest" />
+    <Compile Include="..\..\tools\Clipper.GuidedTest\*.cs" Exclude="..\..\tools\Clipper.GuidedTest\Program.cs;..\..\tools\Clipper.GuidedTest\TerminalScreen.cs" LinkBase="GuidedTest" />
   </ItemGroup>
 
   <ItemGroup>

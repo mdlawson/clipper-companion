@@ -42,8 +42,7 @@ public sealed class GuidedRunOnFirmwareTests : IDisposable
             }
         });
         Dictionary<ushort, byte[]> before = emulator.Files();
-        var saver = new ProfileSaver(keyboard, Path.Combine(_folder, "Saves"), Path.Combine(_folder, "Unfinished"), () => []) { Wait = _ => { } };
-        bool isPutBack = new GuidedRun(keyboard, saver, _folder, screen, () => [], position => Switch(keyboard, position)).Run();
+        bool isPutBack = Run(1, keyboard, screen);
 
         Assert.True(isPutBack, screen.Text);
         Assert.Equal(10, screen.Watched);
@@ -56,6 +55,90 @@ public sealed class GuidedRunOnFirmwareTests : IDisposable
         emulator.Draw(frames: 60);
         Assert.Equal((1, 1), (emulator.Mode, emulator.Layers));
         Assert.Empty(emulator.TakeWarnings());
+    }
+
+    /// <summary>What macros and several actions send depends on time, so only the rest can be seen here.</summary>
+    [FirmwareFact]
+    public void MacrosAndSettingsAreTriedAndPutBackOnTheFirmware()
+    {
+        using var keyboard = new FirmwareKeyboard();
+        AppOnFirmwareTests.SetGameMode(keyboard);
+        FirmwareEmulator emulator = keyboard.Emulator;
+        Dictionary<ushort, byte[]> before = emulator.Files();
+        StoredSettings settings = Settings(keyboard);
+        var screen = new Person(_ => AssertHealthy(emulator));
+        Assert.True(Run(2, keyboard, screen), screen.Text);
+        Assert.True(screen.Watched == 15, screen.Text);
+        Assert.DoesNotContain("FAILED", screen.Text);
+        Assert.Contains("press distance in Game Mode: not possible", screen.Text); // the factory's file isn't one this app can write exactly
+        Assert.True(Settings(keyboard).HasSameContents(settings));
+        ushort mine = FileReferences.ProfileIds(before[15])[3];
+        Dictionary<ushort, byte[]> after = emulator.Files();
+        Assert.All(FileReferences.ProfileIds(before[15]).Where(id => id != mine).Append((ushort)15), id => Assert.Equal(before[id], after[id]));
+        emulator.Replug();
+        emulator.Draw(frames: 60);
+        AssertHealthy(emulator);
+    }
+
+    [FirmwareFact]
+    public void TheLastProfileIsDeletedAndCreatedAgainOnTheFirmware()
+    {
+        using var keyboard = new FirmwareKeyboard();
+        FirmwareEmulator emulator = keyboard.Emulator;
+        var refused = new Person(_ => { });
+        Run(3, keyboard, refused);
+        Assert.Contains("Session 1 offers to repair that", refused.Text); // as it comes from the factory
+        RepairLast(keyboard);
+        Dictionary<ushort, byte[]> before = emulator.Files();
+        IReadOnlyList<ushort> ids = FileReferences.ProfileIds(before[15]);
+        var screen = new Person(_ =>
+        {
+            AssertHealthy(emulator);
+            Assert.Equal(ids.SkipLast(1), FileReferences.ProfileIds(emulator.Files()[15]));
+        });
+        Assert.True(Run(3, keyboard, screen), screen.Text);
+        Assert.True(screen.Watched == 1, screen.Text);
+        Dictionary<ushort, byte[]> after = emulator.Files();
+        IReadOnlyList<ushort> now = FileReferences.ProfileIds(after[15]);
+        Assert.Equal((ids.Count, 5), (now.Count, now.Count));
+        Assert.Equal(ids.SkipLast(1), now.SkipLast(1));
+        Assert.True(Guide.IsSame(Guide.Find(before, true, ids[^1])!, Guide.Find(after, true, now[^1])!));
+        Switch(keyboard, 4);
+        emulator.Draw(frames: 60);
+        AssertHealthy(emulator);
+        Assert.Equal(now[^1], emulator.LoadedProfile);
+    }
+
+    private void RepairLast(FirmwareKeyboard keyboard)
+    {
+        Dictionary<ushort, byte[]> files = keyboard.Emulator.Files();
+        ushort id = FileReferences.ProfileIds(files[15])[^1];
+        StoredProfile profile = Guide.Find(files, isIso: true, id)!;
+        var approval = new SaveApproval(id, files[id], profile, ProfileEditor.Apply(profile, profile.Document), isFreezeAccepted: false);
+        Assert.True(new ProfileSaver(keyboard, _folder, Path.Combine(_folder, "Unfinished"), () => []) { Wait = _ => { } }.Save(approval).IsSaved);
+    }
+
+    private static StoredSettings Settings(FirmwareKeyboard keyboard)
+    {
+        using KeyboardSession session = KeyboardSession.Start(keyboard);
+        return KeyboardInfo.Read(session).Stored;
+    }
+
+    private static void AssertHealthy(FirmwareEmulator emulator)
+    {
+        emulator.Draw(frames: 30);
+        Assert.Equal((1, 1, false), (emulator.Mode, emulator.Layers, emulator.IsFileOpen));
+        Assert.Empty(emulator.TakeWarnings());
+    }
+
+    private bool Run(int session, FirmwareKeyboard keyboard, Person screen)
+    {
+        string saves = Path.Combine(_folder, "Saves");
+        var saver = new ProfileSaver(keyboard, saves, Path.Combine(_folder, "Unfinished"), () => []) { Wait = _ => { } };
+        var settings = new SettingsSaver(keyboard, saves, () => []) { Wait = _ => { } };
+        var list = new ProfileListSaver(keyboard, saves, saver.Unfinished, () => []) { Wait = _ => { } };
+        var guide = new Guide(keyboard, _folder, screen, () => [], position => Switch(keyboard, position), _ => { });
+        return Sessions.Make(session, guide, saver, settings, list).Run();
     }
 
     /// <summary>Fn+R does this on a real keyboard.</summary>

@@ -29,13 +29,13 @@ Builds, unit tests and other work that shows nothing on screen can go ahead with
 
 - Never send a command that is not in `SendPolicy`. Never widen `SendPolicy`, or write to the keyboard, without the owner's explicit decision. Some commands erase files or enter the bootloader, which could brick the keyboard.
 - Only `ProtocolChannel` writes to a transport. Only `Clipper.Hid` opens USB, and tests must never reference it.
-- Every save needs a `SaveApproval`: a person's yes to exactly one save of exactly that content. In the app only `MainPage.AskAndSaveAsync` makes one, right after the person has seen the changes and pressed the button. The one exception outside the app is `GuidedRun.SaveIfApproved`, see "The guided test". Never save at a start, a refresh, a profile switch or by itself, and never add another place that approves (a test checks this). Every write passes `SaveGuard`. There is one path for the simulated and the real keyboard, `ProfileSaver`.
+- Every save needs a `SaveApproval`: a person's yes to exactly one save of exactly that content. In the app only `MainPage.AskAndSaveAsync` makes one, right after the person has seen the changes and pressed the button. The one exception outside the app is the guided test, see there. Never save at a start, a refresh, a profile switch or by itself, and never add another place that approves (a test checks this). Every write passes `SaveGuard`. There is one path for the simulated and the real keyboard, `ProfileSaver`.
 - You never save to the real keyboard yourself, and never press its button: only the owner does.
 - `docs/formats.md` ("What worked on the real keyboard") says exactly what was tried there. Never claim more than that. Logs of trials belong in `reports/`, which git ignores. Don't delete any that are there.
 - Only USB 1b1c:2b31 is supported. Other models need testing by someone who owns one.
 - The real keyboard froze several times before the limit of five lighting layers was known (see "Saving a profile"). Read a real keyboard only when the owner asks for it.
 - What was never saved on a real keyboard is listed in `UntriedChanges`, and the app says so before a save. Remove a kind there once the owner has seen it work. Passing tests don't show that it is safe: the simulated keyboard only knows what we worked out or guessed.
-- `NewKinds` lists changes that a real keyboard must refuse: macros, typed text, several actions on one key, every setting outside the profiles, and creating or deleting a profile. `ProfileSaver`, `SettingsSaver` and `ProfileListSaver` check it before opening the keyboard, and only `SimulatedKeyboard` is exempt. Remove a kind there only after the owner agreed to try exactly that kind.
+- `NewKinds` lists changes that a real keyboard must refuse: macros, typed text, several actions on one key, every setting outside the profiles, and creating or deleting a profile. `ProfileSaver`, `SettingsSaver` and `ProfileListSaver` check it before opening the keyboard, and only `SimulatedKeyboard` is exempt. `ProtocolChannel` follows the same list. Remove a line there only after the owner agreed to try exactly that kind.
 - Never run the app without `--simulate`, or read the real keyboard, unless the owner asked for it.
 - Never commit backups, profiles or reports from a real keyboard: they can hold macros. Tests use made-up data.
 - Never commit Corsair's firmware, parts of it, disassembly, or answers recorded from it. Write rules in your own words.
@@ -53,7 +53,7 @@ Tests of what is written (`ActionBytesTests`, `CorsairProfileTests`, `SettingsTe
 The settings of the whole keyboard (brightness, Win lock, indicator lights, polling rate) and of Game Mode (properties 227 to 260 and file 72) were never saved on a real keyboard by this app.
 
 - `SettingsSaver` writes them. It needs a `SettingsApproval`, which only `MainPage.AskAndSaveSettingsAsync` makes, by the same rules as a `SaveApproval`. `SettingsGuard` allows exactly the writes of one `SettingsPlan`, each once.
-- `ProtocolChannel.ForSettings` also refuses anything but the simulated keyboard. Change that line and `NewKinds` only after the owner agreed to try it.
+- `ProtocolChannel.ForSettings` also refuses a real keyboard while `NewKinds` has any of the kinds that the plan changes.
 - The order: file 72 and most properties in mode 2, then Game Mode's polling rate in mode 1 and only while Game Mode is off, then the keyboard's own polling rate. Web Hub writes them in the same modes.
 - The keyboard may restart when it gets a new polling rate, so a missing answer there is no fault. The app then waits and reads it again.
 - A plan has only what the person changed.
@@ -100,7 +100,7 @@ The order:
 
 Never tried on a real keyboard by this app. These are the only changes that write file 15, the list of profiles.
 
-- `ProfileListSaver` makes them. It needs a `ListApproval`, which only `MainPage.AskAndChangeListAsync` makes. `ProtocolChannel.ForList` refuses anything but the simulated keyboard, like `ForSettings`.
+- `ProfileListSaver` makes them. It needs a `ListApproval`, which only `MainPage.AskAndChangeListAsync` makes. `ProtocolChannel.ForList` refuses a real keyboard while `NewKinds` has this kind.
 - `ListGuard` allows the list to be written once, exactly as planned, and with one profile more or fewer. The order. New: files, profile, check, then the list. Delete: the list first, then the files that nothing else uses.
 - Writing the list makes the keyboard load the profile in use by its position. So a profile can be deleted only when the one in use is above it, and property 110 is never written.
 - While any stored profile has more than five lighting layers, these changes and settings are refused: each makes the keyboard load a profile.
@@ -109,13 +109,20 @@ Never tried on a real keyboard by this app. These are the only changes that writ
 
 ## The guided test
 
-`tools/Clipper.GuidedTest` leads the owner through trying the kinds in `UntriedChanges` on the real keyboard: it saves a set of changes in one profile, says which keys to press, and puts the original back.
+`tools/Clipper.GuidedTest` leads the owner through trying kinds of change on the real keyboard: it saves a set of changes, says what to try, and puts back what was there. `Sessions` has what each start tries:
+
+- `--session=1` (`ProfilePart`): names, keys, tap and hold and the like, which worked on the real keyboard.
+- `--session=2` (`ProfilePart`, then `SettingsPart`): macros, typed text, several actions on one key; then the settings of the keyboard and of Game Mode, each put back before the next, the polling rate last. So far only simulated.
+- `--session=3` (`ListPart`): creates and deletes a copy of a profile. With five profiles it deletes the last one and creates it again from the backup, after doing that on a simulated copy (`Rehearsal`). So far only simulated.
+
+Rules:
 
 - Only the owner starts it with `--real-keyboard`. `--simulate` goes through the same questions without a keyboard.
-- It is the only place outside the app that makes a `SaveApproval`: `GuidedRun.SaveIfApproved` shows the changes and needs a typed "yes" for each save, also for putting the original back. A test checks this. It uses the public `ProfileSaver`, isn't a friend of `Clipper.Core`, and has the same guards and limits as the app. Keep it so.
-- `NewKinds` stays refused there too. Add later sessions as sets in `TrySet`, after the owner has agreed to that kind.
+- It is the only place outside the app that makes approvals. Each part has one method for it, `SaveIfApproved`, which shows the changes and needs a typed "yes" for each save, also for putting things back. A test checks this. It uses the public savers, isn't a friend of `Clipper.Core`, and has the same guards and limits as the app. Keep it so.
+- On a real keyboard it leaves out every kind that `NewKinds` refuses, and says so. Removing a line there is all it takes to offer that kind.
+- Settings are only tried when what was there can be put back exactly. Brightness goes back to what was read at the start, never to a value from an older backup.
 - The changed keys are never ones that answer its questions, and what they send must be harmless.
-- Its backups, logs and results are in `reports/guided-test`. `to-put-back.json` there says that a profile still has to be put back: never delete it.
+- Its backups, logs and results are in `reports/guided-test`. A `*to-put-back.json` there says that something still has to be put back, and every session does that first: never delete one.
 - Tests compile its files except `Program.cs` and `TerminalScreen.cs`, because they must not reference `Clipper.Hid`.
 
 ## Two copies of the app

@@ -22,10 +22,6 @@ public sealed record TrySet(string Title, ProfileDocument Document, IReadOnlyLis
     // These do nothing with Fn before.
     private static readonly string[] FnLetters = ["V", "B", "F", "X", "C", "D", "A"];
 
-    /// <summary>Every set of this session, made from the profile as it was. More sessions can add theirs here.</summary>
-    public static IReadOnlyList<Func<StoredProfile, TrySet>> Session1 { get; } = [Simple, Timing];
-
-    /// <summary>The kinds this session is about, apart from the repair.</summary>
     public static TrySet Simple(StoredProfile original)
     {
         ProfileDocument document = original.Document.Copy();
@@ -121,7 +117,49 @@ public sealed record TrySet(string Title, ProfileDocument Document, IReadOnlyLis
         return new TrySet("Part 2: tap and hold, Tap Lock, Rapid Trigger, FlashTap", document, steps, missing);
     }
 
-    private static Queue<string> FreeLetters(ProfileDocument document, bool fn) => new((fn ? FnLetters : Letters).Where(key => !HasAction(document, key, fn)));
+    /// <summary>Nothing here can press Enter or a letter that answers one of the questions, apart from the letters of "Clipper".</summary>
+    public static TrySet Macros(StoredProfile original)
+    {
+        ProfileDocument document = original.Document.Copy();
+        var steps = new List<TryStep>();
+        var missing = new List<(string, string)>();
+        Queue<string> free = FreeLetters(document, fn: false);
+        Add("macro", new MacroSettings(["1 down", "50 ms", "1 up", "600 ms", "2 down", "50 ms", "2 up"], null, false), key => new(
+            "macro", $"Press {key} once and let go.", "A 1, a short pause, and a 2 show here."));
+        Add("macro while the key is held", new MacroSettings(["3 down", "50 ms", "3 up", "200 ms"], null, true), key => new(
+            "macro while the key is held", $"Hold {key} for about two seconds, then let go.", "Several 3 show here, one after the other. They stop when you let go."));
+        Add("typed text", new MacroSettings(null, "Clipper 123", false), key => new("typed text", $"Press {key} once.", "The text Clipper 123 shows here."));
+        return new TrySet("Macros and typed text", document, steps, missing);
+
+        void Add(string kind, MacroSettings macro, Func<string, TryStep> step)
+        {
+            if (document.CanChangeActions && document.Macros is not null && free.TryDequeue(out string? key))
+            {
+                document.Macros[key] = macro;
+                steps.Add(step(key));
+            }
+            else
+            {
+                missing.Add((kind, NoFreeKey));
+            }
+        }
+    }
+
+    public static TrySet SeveralActions(StoredProfile original)
+    {
+        const string Kind = "several actions on one key";
+        ProfileDocument document = original.Document.Copy();
+        if (!document.CanChangeActions || document.MultiAction is null || !FreeLetters(document, fn: false).TryDequeue(out string? key))
+        {
+            return new TrySet("Several actions on one key", document, [], [(Kind, NoFreeKey)]);
+        }
+
+        document.MultiAction[key] = new MultiActionSettings(3, [("5", "press to release"), ("8", "deep press to deep release")]);
+        return new TrySet("Several actions on one key", document,
+            [new(Kind, $"Press {key} lightly, only until something shows, and let go. Then press it all the way down and let go.", "The light press gives a 5. The full press gives a 5 and an 8.")], []);
+    }
+
+    internal static Queue<string> FreeLetters(ProfileDocument document, bool fn) => new((fn ? FnLetters : Letters).Where(key => !HasAction(document, key, fn)));
 
     private static bool HasAction(ProfileDocument document, string key, bool fn)
     {

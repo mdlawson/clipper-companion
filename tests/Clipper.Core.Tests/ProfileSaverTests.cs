@@ -1031,22 +1031,35 @@ public sealed class ProfileSaverTests : IDisposable
         string[] code = [.. ((string[])["src", "tools"]).SelectMany(folder => Directory.GetFiles(Path.Combine(root!.FullName, folder), "*.cs", SearchOption.AllDirectories)).Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))];
         foreach (string approval in (string[])["new SaveApproval(", "new SettingsApproval(", "new ListApproval("])
         {
-            string[] expected = approval == "new SaveApproval(" ? ["GuidedRun.cs", "MainPage.xaml.cs"] : ["MainPage.xaml.cs"];
+            (string part, string describes) = approval switch
+            {
+                "new SaveApproval(" => ("ProfilePart.cs", @"ProfileChanges\.Describe\("),
+                "new SettingsApproval(" => ("SettingsPart.cs", @"SettingsChanges\.Describe\("),
+                _ => ("ListPart.cs", @"Screen\.Say\(\$""\{title\}"),
+            };
+            string[] expected = [.. ((string[])["MainPage.xaml.cs", part, .. approval == "new ListApproval(" ? (string[])["Rehearsal.cs"] : []]).Order()];
             Assert.Equal(expected, code.Where(file => File.ReadAllText(file).Contains(approval)).Select(Path.GetFileName).Order());
             string page = File.ReadAllText(code.Single(file => Path.GetFileName(file) == "MainPage.xaml.cs"));
             Assert.Equal(2, page.Split(approval).Length);
             int made = page.IndexOf(approval, StringComparison.Ordinal);
             int ask = page.LastIndexOf("if (await ShowAsync(new ChangesDialog(", made, StringComparison.Ordinal);
             Assert.InRange(made, ask, ask + 400);
+
+            // Each part of the guided test has one method for it. It shows the changes, asks, and returns without the word.
+            string guide = File.ReadAllText(code.Single(file => Path.GetFileName(file) == part));
+            string[] around = guide.Split(approval);
+            Assert.Equal(2, around.Length);
+            string before = around[0][around[0].LastIndexOf("Result? SaveIfApproved(", StringComparison.Ordinal)..];
+            Assert.Matches($@"(?s){describes}.*if \(Screen\.Ask\([^\n]*\) != (word|""yes"")\)\s*\{{\s*return null;\s*\}}\s*var approval = $", before);
+            Assert.Equal(2, guide.Split("saver.Save(").Length);
         }
 
-        // The guided test has one method for it. It shows the changes, asks, and returns without the word.
-        string guide = File.ReadAllText(code.Single(file => Path.GetFileName(file) == "GuidedRun.cs"));
-        string[] around = guide.Split("new SaveApproval(");
-        Assert.Equal(2, around.Length);
-        string before = around[0][around[0].LastIndexOf("private SaveResult? SaveIfApproved(", StringComparison.Ordinal)..];
-        Assert.Matches(@"(?s)ProfileChanges\.Describe\(.*if \(screen\.Ask\(.*\) != word\)\s*\{\s*return null;\s*\}\s*var approval = $", before);
-        Assert.Equal(2, guide.Split("saver.Save(").Length);
+        // The rehearsal has nobody to ask, so it must only know a simulated keyboard that it made itself.
+        string rehearsal = File.ReadAllText(code.Single(file => Path.GetFileName(file) == "Rehearsal.cs"));
+        Assert.DoesNotContain("KeyboardConnector", rehearsal);
+        Assert.Contains("SimulatedKeyboard copy = SimulatedKeyboard.FromBackup(backup);", rehearsal);
+        Assert.Contains("new ProfileListSaver(copy,", rehearsal);
+        Assert.Equal(2, rehearsal.Split("new ProfileListSaver(").Length);
     }
 
     [Fact]

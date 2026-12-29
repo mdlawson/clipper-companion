@@ -40,9 +40,9 @@ public sealed class GuidedRunTests : IDisposable
         SimulatedKeyboard keyboard = SimulatedKeyboard.WithSampleProfiles();
         StoredProfile original = Profiles(keyboard)[Suitable(keyboard)];
         var all = new List<string>();
-        foreach (Func<StoredProfile, TrySet> make in TrySet.Session1)
+        foreach (PlannedSet planned in Sessions.First)
         {
-            TrySet set = make(original);
+            TrySet set = planned.Make(original);
             StoredProfile wanted = ProfileEditor.Apply(original, set.Document);
             Assert.Empty(UntriedChanges.Find(original, wanted));
             Assert.Null(NewKinds.ProblemOf(original.Document, wanted.Document));
@@ -152,7 +152,7 @@ public sealed class GuidedRunTests : IDisposable
                         keyboard = Replug(keyboard);
                         var second = new Person { IsOnlyPuttingBack = true };
                         Assert.True(Run(keyboard, second), $"{where}: {second.Text}");
-                        Assert.Contains("ended before your profile was put back", second.Text);
+                        Assert.Contains("ended before everything was put back", second.Text);
                     }
 
                     AssertPutBack(keyboard, before);
@@ -216,7 +216,7 @@ public sealed class GuidedRunTests : IDisposable
 
         SimulatedKeyboard mode = SimulatedKeyboard.WithSampleProfiles();
         mode.Properties[3] = [2, 0, 0, 0];
-        AssertRefused(mode, "Nothing was written");
+        AssertRefused(mode, "normal mode");
 
         void AssertRefused(SimulatedKeyboard keyboard, string reason)
         {
@@ -304,78 +304,6 @@ public sealed class GuidedRunTests : IDisposable
         Directory.CreateDirectory(_folder);
     }
 
-    private bool Run(SimulatedKeyboard keyboard, Person person, Func<IReadOnlyList<string>>? others = null)
-    {
-        var saver = new ProfileSaver(keyboard, Path.Combine(_folder, "Saves"), Path.Combine(_folder, "Unfinished"), () => []) { Wait = _ => { }, SendTimeout = TimeSpan.FromMilliseconds(200) };
-        return new GuidedRun(keyboard, saver, _folder, person, others ?? (() => []), keyboard.SwitchProfile).Run();
-    }
-
-    private sealed class WindowClosedException : Exception;
-
-    /// <summary>Answers like a person who says yes to everything, unless told otherwise.</summary>
-    private sealed class Person : IGuideScreen
-    {
-        private readonly List<string> _said = [];
-
-        public int StopAt { get; init; }
-
-        public int CloseAt { get; init; }
-
-        public char Answer { get; init; } = 'y';
-
-        public bool Repairs { get; init; }
-
-        public bool IsOnlyPuttingBack { get; init; }
-
-        public Func<string, bool> SaysYes { get; init; } = _ => true;
-
-        public List<string> Questions { get; } = [];
-
-        public int Count { get; private set; }
-
-        public int Choices { get; private set; }
-
-        public int Saves { get; private set; }
-
-        public string Text => string.Join("\n", _said);
-
-        public void Say(string line)
-        {
-            _said.Add(line);
-            Saves += line.StartsWith("Saving.", StringComparison.Ordinal) ? 1 : 0;
-        }
-
-        public string Ask(string question)
-        {
-            Next(question);
-            return question.StartsWith("Type repair", StringComparison.Ordinal) ? Repairs ? "repair" : ""
-                : question.Contains("from the beginning") ? IsOnlyPuttingBack ? "" : "yes"
-                : question.StartsWith("Type yes", StringComparison.Ordinal) && SaysYes(question) ? "yes" : "";
-        }
-
-        public char Choose(string question, string letters)
-        {
-            Choices++;
-            Next(question);
-            Assert.Contains(Answer, letters);
-            return Answer;
-        }
-
-        public void Watch(int? virtualKey, string? name) => Next("watch");
-
-        private void Next(string question)
-        {
-            Questions.Add(question);
-            Count++;
-            if (Count == StopAt)
-            {
-                throw new StopRequestedException();
-            }
-
-            if (Count == CloseAt)
-            {
-                throw new WindowClosedException();
-            }
-        }
-    }
+    private bool Run(SimulatedKeyboard keyboard, Person person, Func<IReadOnlyList<string>>? others = null) =>
+        GuidedRuns.Make(1, keyboard, _folder, person, others).Run();
 }

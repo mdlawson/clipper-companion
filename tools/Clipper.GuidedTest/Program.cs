@@ -5,9 +5,13 @@ using Clipper.Formats;
 using Clipper.GuidedTest;
 using Clipper.Hid;
 
-if (args is not (["--real-keyboard"] or ["--simulate"]))
+int session = args is [_, "--session=1"] or [_] ? 1 : args is [_, "--session=2"] ? 2 : args is [_, "--session=3"] ? 3 : 0;
+if (session == 0 || args[0] is not ("--real-keyboard" or "--simulate"))
 {
-    Console.WriteLine("Use --real-keyboard to test your keyboard, or --simulate to see how it goes without one.");
+    Console.WriteLine("Use --real-keyboard to test your keyboard, or --simulate to see how it goes without one. Then, if you like, one of these:");
+    Console.WriteLine("  --session=1  names, keys, tap and hold and other things that worked before (the default)");
+    Console.WriteLine("  --session=2  macros, typed text, several actions on one key, and the settings outside the profiles");
+    Console.WriteLine("  --session=3  creating and deleting a profile");
     return 2;
 }
 
@@ -44,16 +48,22 @@ using (only)
         SimulatedKeyboard simulated = SimulatedKeyboard.WithSampleProfiles();
         keyboard = simulated;
         switchProfile = simulated.SwitchProfile;
-        File.Delete(Path.Combine(folder, "to-put-back.json")); // the simulated keyboard starts new each time
+        foreach (string mark in Directory.GetFiles(folder, "*to-put-back.json"))
+        {
+            File.Delete(mark); // the simulated keyboard starts new each time
+        }
     }
 
     Func<IReadOnlyList<string>> others = isReal ? FindOthers : () => [];
     var saver = new ProfileSaver(keyboard, Path.Combine(folder, "Saves"), Path.Combine(folder, "Unfinished"), others, Path.Combine(folder, "SaveLogs"));
     Console.WriteLine(isReal ? "Guided test on your real keyboard" : "Guided test on a SIMULATED keyboard: your keys do what they always do");
-    Console.WriteLine("It changes one profile, asks you to try some keys, and puts the profile back. Nothing is saved without your yes.");
-    Console.WriteLine("Ctrl+C stops at any question. Closing this window stops too, but then the profile is only put back at the next start.");
+    Console.WriteLine("It changes something, asks you to try it, and puts back what was there. Nothing is saved without your yes.");
+    Console.WriteLine("Ctrl+C stops at any question. Closing this window stops too, but then things are only put back at the next start.");
     Console.WriteLine();
-    return new GuidedRun(keyboard, saver, folder, new TerminalScreen(), others, switchProfile).Run() ? 0 : 1;
+    var settingsSaver = new SettingsSaver(keyboard, Path.Combine(folder, "Saves"), others);
+    var listSaver = new ProfileListSaver(keyboard, Path.Combine(folder, "Saves"), saver.Unfinished, others);
+    var guide = new Guide(keyboard, folder, new TerminalScreen(), others, switchProfile);
+    return Sessions.Make(session, guide, saver, settingsSaver, listSaver).Run() ? 0 : 1;
 }
 
 static IReadOnlyList<string> FindOthers()

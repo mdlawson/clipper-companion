@@ -44,7 +44,8 @@ the colours. It is called "Clipper Companion (dev)" and has its own backups, so 
 ## Guided test on a real keyboard
 
 `dotnet run --project tools/Clipper.GuidedTest -- --simulate` shows how it goes without a keyboard. With `--real-keyboard` it changes one profile
-of your keyboard, asks you to try some keys, and puts the profile back. It asks before every save.
+of your keyboard, asks you to try some keys, and puts the profile back. It asks before every save. `--session=2` (macros and settings) and `--session=3`
+(creating and deleting a profile) follow the same steps, but a real keyboard still refuses those changes.
 
 ## More
 

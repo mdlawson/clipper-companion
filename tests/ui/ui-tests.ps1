@@ -966,13 +966,13 @@ try {
         Invoke-Ui @('wait-for', 'This file is not a Clipper backup.', '-t', '5000')
         Wait-Value 'ProfileTitle' 'Everyday'
     }
-    Test-UI 'An update can make the app quit' {
-        Send-QuitSignal
-        Wait-AppExit
-    }
     Test-UI 'Closing the backup goes back to the keyboard' {
         Invoke-Ui @('invoke', 'CloseBackupButton')
         Invoke-Ui @('wait-for', 'NoProfile', '-t', '3000')
+    }
+    Test-UI 'An update can make the app quit' {
+        Send-QuitSignal
+        Wait-AppExit
     }
     Stop-App
 

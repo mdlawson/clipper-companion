@@ -184,7 +184,7 @@ public sealed class SettingsTests : IDisposable
         var real = new NotSimulated(_keyboard);
         SettingsResult result = Save(real);
         Assert.Equal((SettingsOutcome.NothingWritten, 0), (result.Outcome, real.TimesOpened));
-        Assert.Equal("Changes to brightness, Win lock and indicator lights and Game Mode and the polling rate can't be saved to a real keyboard yet. Changes can be saved to a file.", result.Problem);
+        Assert.Equal("Changes to brightness, Win lock and indicator lights and Game Mode and the polling rate of Game Mode and the polling rate can't be saved to a real keyboard yet. Changes can be saved to a file.", result.Problem);
 
         // Even if that check were gone, no connection to a real keyboard can write settings.
         Assert.Throws<CommandNotAllowedException>(() => WriteSession.StartForSettings(real, Approval()));

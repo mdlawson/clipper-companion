@@ -41,27 +41,34 @@ internal sealed class ProtocolChannel(IHidTransport transport, TimeSpan? replyTi
     }
 
     /// <summary>
-    /// The only kind of connection that can write settings outside the profiles, and only within a <see cref="SettingsGuard"/>. Only the
-    /// simulated keyboard gets one, until the owner has agreed to try it on a real one.
+    /// The only kind of connection that can write settings outside the profiles, and only within a <see cref="SettingsGuard"/>. A real
+    /// keyboard gets one only when the owner has agreed to every kind of setting that the approval changes.
     /// </summary>
     public static ProtocolChannel ForSettings(IHidTransport transport, SettingsApproval approval)
     {
         ArgumentNullException.ThrowIfNull(approval);
-        return transport.IsSimulated
-            ? new(transport, maxMissedReplies: 1) { _guard = typeof(SettingsGuard), StopsAtForeignReplies = true }
-            : throw new CommandNotAllowedException("Keyboard settings can't be saved to a real keyboard yet.");
+        if (!transport.IsSimulated)
+        {
+            Formats.SettingsPlan plan = Formats.SettingsPlan.Make(approval.Before, approval.Board, approval.Game);
+            if ((plan.IsEmpty ? "There is nothing to save." : Formats.NewKinds.ProblemOf(plan)) is { } problem)
+            {
+                throw new CommandNotAllowedException(problem);
+            }
+        }
+
+        return new(transport, maxMissedReplies: 1) { _guard = typeof(SettingsGuard), StopsAtForeignReplies = true };
     }
 
     /// <summary>
     /// The only kind of connection that can create or delete a profile, and only within a <see cref="ListGuard"/>. Only the simulated
-    /// keyboard gets one, until the owner has agreed to try it on a real one.
+    /// keyboard gets one, until the owner has agreed to try <see cref="Formats.NewKinds.Profiles"/> on a real one.
     /// </summary>
     public static ProtocolChannel ForList(IHidTransport transport, ListApproval approval)
     {
         ArgumentNullException.ThrowIfNull(approval);
-        return transport.IsSimulated
-            ? new(transport, maxMissedReplies: 1) { _guard = typeof(ListGuard), StopsAtForeignReplies = true }
-            : throw new CommandNotAllowedException(Formats.NewKinds.ListProblem);
+        return !transport.IsSimulated && Formats.NewKinds.ListProblem is { } problem
+            ? throw new CommandNotAllowedException(problem)
+            : new(transport, maxMissedReplies: 1) { _guard = typeof(ListGuard), StopsAtForeignReplies = true };
     }
 
     /// <summary>Opening can block as well. A connection that opens too late is closed again.</summary>

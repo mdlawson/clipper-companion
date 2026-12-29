@@ -15,9 +15,10 @@ public sealed record SettingsPlan(IReadOnlyList<PropertyChange> Properties, byte
     /// <summary>The kinds of setting it changes, in words.</summary>
     public IReadOnlyList<string> Kinds =>
     [
-        .. Properties.Any(change => StoredSettings.BoardProperties.Contains(change.Id)) ? ["brightness, Win lock and indicator lights"] : (string[])[],
-        .. GameFile is not null || GameRate.Count > 0 || Properties.Any(change => StoredSettings.GameProperties.Contains(change.Id)) ? ["Game Mode"] : (string[])[],
-        .. BoardRate is not null ? ["the polling rate"] : (string[])[],
+        .. Properties.Any(change => StoredSettings.BoardProperties.Contains(change.Id)) ? [NewKinds.Board] : (string[])[],
+        .. GameFile is not null || Properties.Any(change => StoredSettings.GameProperties.Contains(change.Id)) ? [NewKinds.GameMode] : (string[])[],
+        .. GameRate.Count > 0 ? [NewKinds.GamePollingRate] : (string[])[],
+        .. BoardRate is not null ? [NewKinds.PollingRate] : (string[])[],
     ];
 
     public bool IsEmpty => Properties.Count == 0 && GameFile is null && GameRate.Count == 0 && BoardRate is null;

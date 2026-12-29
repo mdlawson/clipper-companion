@@ -27,6 +27,9 @@ public abstract class KeyboardConnector
     /// <summary>Only a simulated keyboard may get the kinds of change in <see cref="Formats.NewKinds"/>.</summary>
     internal virtual bool IsSimulated => false;
 
+    /// <summary>The kinds of change that this keyboard doesn't get yet, in the words of <see cref="Formats.NewKinds"/>.</summary>
+    public IReadOnlyList<string> RefusedKinds => IsSimulated ? [] : Formats.NewKinds.Refused;
+
     /// <summary>Checks for the keyboard without sending it anything.</summary>
     public abstract bool IsPresent();
 

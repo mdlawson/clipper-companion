@@ -11,8 +11,8 @@ public static class UntriedChanges
         bool Differs(string section) => !before.Document.HasSame(section, after.Document);
         return
         [
-            .. Differs("macros") ? (string[])["macros and typed text"] : [],
-            .. Differs("multiAction") ? (string[])["several actions on one key"] : [],
+            .. Differs("macros") ? (string[])[NewKinds.Macros] : [],
+            .. Differs("multiAction") ? (string[])[NewKinds.SeveralActions] : [],
         ];
     }
 

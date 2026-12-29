@@ -47,8 +47,10 @@ function Test-UI {
             if (Get-Process -Id $script:appPid -ErrorAction SilentlyContinue) {
                 Save-Screenshot "failed-$script:failures" | Out-Null
                 # A dialog left open would make every later test fail as well.
-                Invoke-Ui @('wait-for', 'CloseButton', '-t', '500') | Out-Null
-                Invoke-Ui @('invoke', 'CloseButton') | Out-Null
+                try { Invoke-Ui @('wait-for', 'CloseButton', '-t', '500') | Out-Null; Invoke-Ui @('invoke', 'CloseButton') | Out-Null }
+                catch { Send-Keys 'esc' | Out-Null } # a list or a menu
+                # The view with Fn has other controls than the next test expects.
+                Invoke-Ui @('invoke', 'MainLayer') | Out-Null
             }
         } catch { Write-Verbose "$_" }
     }
@@ -177,8 +179,23 @@ function Select-Choice {
     Invoke-Ui @('scroll-into-view', $Id)
     Invoke-Ui @('invoke', $Id)
     Start-Sleep -Milliseconds 300
-    Invoke-Ui @('invoke', $Item, '--type', 'ListItem')
-    Start-Sleep -Milliseconds 300
+    # A long list only has the items near its visible part. Typing a name goes there, and so do these keys.
+    foreach ($keys in '', "text=$($Item.Replace(' ', '\s'))", 'end', 'home') {
+        if ($keys) { Send-Keys $keys | Out-Null; Start-Sleep -Milliseconds 400 }
+        try { Invoke-Ui @('invoke', $Item, '--type', 'ListItem'); Start-Sleep -Milliseconds 300; return } catch { $problem = $_ }
+    }
+    Send-Keys 'esc' | Out-Null
+    throw $problem
+}
+
+# Presses the button of the dialog and waits until the save has started and ended. The message of the save before must not count.
+function Confirm-Save {
+    param([string]$Message)
+    Invoke-Ui @('invoke', 'PrimaryButton')
+    Invoke-Ui @('wait-for', 'BackupProgress', '-t', '5000')
+    Invoke-Ui @('wait-for', $Message, '-t', '60000')
+    Invoke-Ui @('wait-for', 'BackupProgress', '--gone', '-t', '10000')
+    Wait-Enabled 'BackUpButton' $true
 }
 
 function Select-Profile { param([string]$Name) Invoke-Ui @('invoke', $Name, '--type', 'ListItem', '--root', 'ProfileList') }
@@ -550,8 +567,7 @@ try {
         Invoke-Ui @('wait-for', 'ChangeList', '-t', '3000')
         Invoke-Ui @('wait-for', 'UntriedNote', '-t', '3000')
         Save-Screenshot '21-settings-dialog'
-        Invoke-Ui @('invoke', 'PrimaryButton')
-        Invoke-Ui @('wait-for', 'Settings saved', '-t', '60000')
+        Confirm-Save 'Settings saved'
         Wait-Enabled 'SaveSettingsButton' $false
         Save-Screenshot '21-settings-saved'
     }
@@ -559,8 +575,7 @@ try {
         Select-Choice 'PollingRate' '8000 Hz'
         Invoke-Ui @('invoke', 'SaveSettingsButton')
         Invoke-Ui @('wait-for', 'ChangeList', '-t', '3000')
-        Invoke-Ui @('invoke', 'PrimaryButton')
-        Invoke-Ui @('wait-for', 'Settings saved', '-t', '60000')
+        Confirm-Save 'Settings saved'
         Wait-Enabled 'SaveSettingsButton' $false
     }
     Test-UI 'A profile is copied' {
@@ -569,8 +584,7 @@ try {
         Invoke-Ui @('wait-for', 'ChangeList', '-t', '3000')
         Invoke-Ui @('wait-for', 'UntriedNote', '-t', '3000')
         Save-Screenshot '22-copy-dialog'
-        Invoke-Ui @('invoke', 'PrimaryButton')
-        Invoke-Ui @('wait-for', 'Profile created', '-t', '60000')
+        Confirm-Save 'Profile created'
         Wait-Value 'ProfileTitle' 'Everyday 2'
         Save-Screenshot '22-copied'
     }
@@ -586,16 +600,18 @@ try {
         Invoke-MoreMenu 'DeleteProfileButton'
         Invoke-Ui @('wait-for', 'ChangeList', '-t', '3000')
         Save-Screenshot '22-delete-dialog'
-        Invoke-Ui @('invoke', 'PrimaryButton')
-        Invoke-Ui @('wait-for', 'Profile deleted', '-t', '60000')
+        Confirm-Save 'Profile deleted'
         Invoke-Ui @('wait-for', 'Everyday 2', '--type', 'ListItem', '--gone', '-t', '3000')
         Save-Screenshot '22-deleted'
     }
     Test-UI 'Choosing a profile leaves the settings' {
         Invoke-Ui @('invoke', 'SettingsButton')
         Invoke-Ui @('wait-for', 'SettingsTitle', '-t', '3000')
-        Select-Profile 'Everyday'
+        # The one that is already selected, too. That needs a real click.
+        Invoke-Ui @('click', 'Everyday, Active', '--type', 'ListItem', '--root', 'ProfileList')
         Invoke-Ui @('wait-for', 'SettingsTitle', '--gone', '-t', '3000')
+        Invoke-Ui @('invoke', 'SettingsButton')
+        Invoke-Ui @('wait-for', 'SettingsTitle', '-t', '3000')
         Select-Profile 'Café 日本, Edited'
         Wait-Value 'ProfileTitle' 'Café 日本'
     }

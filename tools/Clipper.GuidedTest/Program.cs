@@ -24,14 +24,16 @@ if (Console.IsInputRedirected || Console.IsOutputRedirected)
 bool isReal = args[0] == "--real-keyboard";
 string folder = Path.Combine(FindRepository(), "reports", isReal ? "guided-test" : "guided-test-simulated");
 Directory.CreateDirectory(folder);
+
+// Shared with tests/ui/ui-tests.ps1, whose windows could take the focus while someone answers here. Each refuses to start while the other runs.
 FileStream only;
 try
 {
-    only = new FileStream(Path.Combine(folder, "running"), FileMode.Create, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
+    only = new FileStream(Path.Combine(folder, "..", "running"), FileMode.Create, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
 }
 catch (IOException)
 {
-    Console.WriteLine("This test is already running in another window.");
+    Console.WriteLine("Please wait: the screen tests are running, or this test is already open in another window. Start it again when that is done.");
     return 2;
 }
 

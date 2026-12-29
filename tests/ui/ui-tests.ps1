@@ -1,15 +1,17 @@
-﻿# UI tests against the simulated keyboard. They run on this desktop and use the mouse and the keyboard at times.
+﻿# UI tests against the simulated keyboard. They run in Windows Sandbox, or on this desktop, and use the mouse and the keyboard at times.
 # They never start the app without --simulate, so they cannot reach a real keyboard.
 param(
-    # The owner must have said they are ready for this run. No answer is not a yes.
+    # Runs in Windows Sandbox. Its window opens on this desktop and may take the focus for a moment. Then it must stay open, but can be behind others.
+    [switch]$Sandbox,
+    # For a run on this desktop: the owner must have said they are ready for this run. No answer is not a yes.
     [switch]$DesktopIsFree,
     # Leaves out the tests that move the mouse or type (marked -RealInput). The window still opens and takes the focus.
     [switch]$NoInput,
     [string]$ArtifactDirectory = (Join-Path $PSScriptRoot "artifacts\$(Get-Date -Format 'yyyyMMdd-HHmmss')")
 )
 
-if (-not $DesktopIsFree) {
-    Write-Error 'These tests open windows, take the focus and move the mouse. Say what they do and how long they take, wait until the owner is ready, then add -DesktopIsFree.' -ErrorAction Continue
+if ($Sandbox -eq $DesktopIsFree) {
+    Write-Error 'Use -Sandbox, or run on this desktop: These tests open windows, take the focus and move the mouse. Say what they do and how long they take, wait until the owner is ready, then add -DesktopIsFree.' -ErrorAction Continue
     exit 2
 }
 
@@ -20,6 +22,7 @@ $env:WINAPP_UI_WORKFLOW_ID = [guid]::NewGuid().ToString('N')
 $project = Join-Path $PSScriptRoot '..\..\src\Clipper.App'
 $results = [Collections.Generic.List[object]]::new()
 $script:appPid = 0
+$scope = @(if ($Sandbox) { '--on', 'sandbox' })
 $script:hwnd = ''
 $script:isBuilt = $false
 $script:failures = 0
@@ -27,9 +30,48 @@ New-Item -ItemType Directory -Force $ArtifactDirectory | Out-Null
 
 function Invoke-WinApp {
     param([string[]]$Arguments)
-    $output = @(& winapp @Arguments)
+    # What follows "--" belongs to the app.
+    $at = [Array]::IndexOf($Arguments, '--')
+    $all = if ($at -lt 0) { $Arguments + $scope } else { $Arguments[0..($at - 1)] + $scope + $Arguments[$at..($Arguments.Count - 1)] }
+    $output = @(& winapp @all)
     if ($LASTEXITCODE -ne 0) { throw "winapp $($Arguments -join ' ') failed. $($output -join ' ')" }
     $output
+}
+
+# Runs a block where the app is. It can't use anything from this script, and gets and returns only text.
+function Invoke-There {
+    param([scriptblock]$Script, [string[]]$Values = @())
+    if (-not $Sandbox) { return & $Script @Values }
+    $quoted = ($Values | ForEach-Object { "'" + $_.Replace("'", "''") + "'" }) -join ' '
+    $text = "`$ErrorActionPreference = 'Stop'; `$ProgressPreference = 'SilentlyContinue'; [Console]::OutputEncoding = [Text.Encoding]::UTF8; & { $Script } $quoted"
+    $output = @(& winapp target exec sandbox -- powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($text))))
+    if ($LASTEXITCODE -ne 0) { throw "A step in the sandbox failed. $($output -join ' ')" }
+    $output
+}
+
+function Test-AppRuns { (Invoke-There { param($id) [bool](Get-Process -Id $id -ErrorAction SilentlyContinue) } "$script:appPid") -eq 'True' }
+
+# The text of a file where the app is.
+function Read-There { param([string]$Path) [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String((Invoke-There { param($file) [Convert]::ToBase64String([IO.File]::ReadAllBytes($file)) } $Path))).TrimStart([char]0xfeff) }
+
+# A new folder for files, where the app is.
+function Get-FilesThere {
+    if (-not $Sandbox) { return $ArtifactDirectory }
+    Invoke-There { $folder = Join-Path $env:TEMP 'clipper-ui-tests'; [IO.Directory]::CreateDirectory($folder) | Out-Null; $folder }
+}
+
+# Copies a file from this PC to where the app is, in pieces because a command has a limited length. Returns its path there.
+function Copy-There {
+    param([string]$Path)
+    if (-not $Sandbox) { return $Path }
+    $there = Join-Path $script:filesThere (Split-Path $Path -Leaf)
+    $bytes = [Convert]::ToBase64String([IO.File]::ReadAllBytes($Path))
+    Invoke-There { param($file) [IO.File]::WriteAllText("$file.part", '') } $there
+    for ($i = 0; $i -lt $bytes.Length; $i += 9000) {
+        Invoke-There { param($file, $part) [IO.File]::AppendAllText("$file.part", $part) } @($there, $bytes.Substring($i, [Math]::Min(9000, $bytes.Length - $i)))
+    }
+    Invoke-There { param($file) [IO.File]::WriteAllBytes($file, [Convert]::FromBase64String([IO.File]::ReadAllText("$file.part"))) } $there
+    $there
 }
 
 function Invoke-Ui { param([string[]]$Arguments) Invoke-WinApp (@('ui') + $Arguments + @('-a', "$script:appPid")) }
@@ -48,7 +90,7 @@ function Test-UI {
         $results.Add([ordered]@{ name = $Name; status = 'FAIL'; detail = "$_" })
         $script:failures++
         try {
-            if (Get-Process -Id $script:appPid -ErrorAction SilentlyContinue) {
+            if (Test-AppRuns) {
                 Save-Screenshot "failed-$script:failures" | Out-Null
                 # A dialog left open would make every later test fail as well.
                 try { Invoke-Ui @('wait-for', 'CloseButton', '-t', '500') | Out-Null; Invoke-Ui @('invoke', 'CloseButton') | Out-Null }
@@ -115,9 +157,11 @@ function Invoke-TrayIcon {
     if (Get-AppWindow) { try { Invoke-Ui @('focus', 'RefreshButton') | Out-Null } catch { Write-Verbose "$_" } }
     $isIcon = { param($n) $n.name -like 'Clipper Companion*' -and $n.name -notlike '*running window*' -and $n.type -eq 'Button' }
     # An auto-hidden taskbar has no buttons until the mouse reaches the screen edge.
-    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-    $screen = [Windows.Forms.Screen]::PrimaryScreen.Bounds
-    [Windows.Forms.Cursor]::Position = [Drawing.Point]::new($screen.Left + [int]($screen.Width / 2), $screen.Bottom - 1)
+    Invoke-There {
+        Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+        $screen = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+        [Windows.Forms.Cursor]::Position = [Drawing.Point]::new($screen.Left + [int]($screen.Width / 2), $screen.Bottom - 1)
+    }
     Start-Sleep -Milliseconds 1200
     $icon = Get-ShellNode 'Shell_TrayWnd' $isIcon
     if (-not $icon) {
@@ -137,17 +181,19 @@ function Invoke-TrayIcon {
     try { Invoke-WinApp (@('ui', 'click', $icon.selector, '-w', "$($icon.windowHandle)") + @(if ($Right) { '--right' })) }
     catch {
         # winapp only clicks in the window in front, which the taskbar often isn't. Click where the icon is, if it really is there.
-        Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, WindowsBase
-        if (-not ('ClipperTests.Mouse' -as [type])) {
-            Add-Type -Namespace ClipperTests -Name Mouse -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);'
-        }
-        $x = [int]($icon.x + ($icon.width / 2)); $y = [int]($icon.y + ($icon.height / 2))
-        [Windows.Forms.Cursor]::Position = [Drawing.Point]::new($x, $y)
-        Start-Sleep -Milliseconds 300
-        $there = [Windows.Automation.AutomationElement]::FromPoint([Windows.Point]::new($x, $y)).Current.Name
-        # Windows may only name the popup the icon is in.
-        if ($there -notlike 'Clipper Companion*' -and $there -ne 'System tray overflow window.') { throw "The tray icon is not where it should be: $there" }
-        foreach ($flag in $(if ($Right) { 8, 16 } else { 2, 4 })) { [ClipperTests.Mouse]::mouse_event($flag, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 50 }
+        Invoke-There {
+            param($x, $y, $down, $up)
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes, WindowsBase
+            if (-not ('ClipperTests.Mouse' -as [type])) {
+                Add-Type -Namespace ClipperTests -Name Mouse -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);'
+            }
+            [Windows.Forms.Cursor]::Position = [Drawing.Point]::new([int]$x, [int]$y)
+            Start-Sleep -Milliseconds 300
+            $there = [Windows.Automation.AutomationElement]::FromPoint([Windows.Point]::new([int]$x, [int]$y)).Current.Name
+            # Windows may only name the popup the icon is in.
+            if ($there -notlike 'Clipper Companion*' -and $there -ne 'System tray overflow window.') { throw "The tray icon is not where it should be: $there" }
+            foreach ($flag in $down, $up) { [ClipperTests.Mouse]::mouse_event([uint32]$flag, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 50 }
+        } (@("$([int]($icon.x + ($icon.width / 2)))", "$([int]($icon.y + ($icon.height / 2)))") + $(if ($Right) { '8', '16' } else { '2', '4' }))
     }
     Start-Sleep -Milliseconds 700
 }
@@ -160,15 +206,14 @@ function Invoke-TrayMenu {
 
 function Wait-AppExit {
     for ($i = 0; $i -lt 50; $i++) {
-        if (-not (Get-Process -Id $script:appPid -ErrorAction SilentlyContinue)) { return }
+        if (-not (Test-AppRuns)) { return }
         Start-Sleep -Milliseconds 100
     }
     throw 'The app is still running.'
 }
 
 function Get-SimulatedBackup {
-    $folder = Join-Path (Get-TempState) 'SimulatedBackups'
-    Get-ChildItem $folder -Filter '*.json' | Sort-Object LastWriteTime | Select-Object -Last 1
+    Invoke-There { param($folder) (Get-ChildItem $folder -Filter '*.json' | Sort-Object LastWriteTime | Select-Object -Last 1).FullName } (Join-Path (Get-TempState) 'SimulatedBackups')
 }
 
 function Wait-Name { param([string]$Id, [string]$Name) Invoke-Ui @('wait-for', $Id, '-p', 'Name', '--value', $Name, '-t', '5000') }
@@ -206,18 +251,21 @@ function Select-Profile { param([string]$Name) Invoke-Ui @('invoke', $Name, '--t
 
 function Set-WindowSize {
     param([int]$Width, [int]$Height)
-    if (-not ('ClipperTests.Native' -as [type])) {
-        Add-Type -Namespace ClipperTests -Name Native -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags); [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr window);'
-    }
-    $window = [IntPtr][long]$script:hwnd
-    $scale = [ClipperTests.Native]::GetDpiForWindow($window) / 96
-    [ClipperTests.Native]::SetWindowPos($window, [IntPtr]::Zero, 0, 0, [int]($Width * $scale), [int]($Height * $scale), 0x16) | Out-Null
+    Invoke-There {
+        param($handle, $width, $height)
+        if (-not ('ClipperTests.Native' -as [type])) {
+            Add-Type -Namespace ClipperTests -Name Native -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags); [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr window);'
+        }
+        $window = [IntPtr][long]$handle
+        $scale = [ClipperTests.Native]::GetDpiForWindow($window) / 96
+        [ClipperTests.Native]::SetWindowPos($window, [IntPtr]::Zero, 0, 0, [int]([int]$width * $scale), [int]([int]$height * $scale), 0x16) | Out-Null
+    } @($script:hwnd, "$Width", "$Height")
     Start-Sleep -Milliseconds 500
 }
 
 function Get-TempState {
     $name = ([xml](Get-Content (Join-Path $project 'Package.appxmanifest') -Raw)).Package.Identity.Name
-    Join-Path $env:LOCALAPPDATA "Packages\$((Get-AppxPackage $name).PackageFamilyName)\TempState"
+    Invoke-There { param($package) Join-Path $env:LOCALAPPDATA "Packages\$((Get-AppxPackage $package).PackageFamilyName)\TempState" } $name
 }
 
 function Open-View { param([string]$Id) Invoke-Ui @('invoke', $Id) }
@@ -240,23 +288,41 @@ function Open-BackupFile { param([string]$Path) Invoke-Ui @('invoke', 'BackupsBu
 
 function Invoke-MoreMenu { param([string]$Id) Invoke-Ui @('invoke', 'MoreButton'); Start-Sleep -Milliseconds 400; Invoke-Ui @('invoke', $Id) }
 
-function Stop-App { Stop-Process -Id $script:appPid -Force -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 500 }
+function Stop-App { Invoke-There { param($id) Stop-Process -Id $id -Force -ErrorAction SilentlyContinue } "$script:appPid"; Start-Sleep -Milliseconds 500 }
 
 function Assert-DesktopIsFree {
     if (Get-Process LogonUI -ErrorAction SilentlyContinue) { throw 'The screen is locked.' }
     Add-Type -AssemblyName System.Windows.Forms
     $screen = [Windows.Forms.Screen]::PrimaryScreen.Bounds
-    $front = @(Invoke-WinApp @('ui', 'list-windows', '--json') | ConvertFrom-Json) | ForEach-Object { $_ } | Where-Object { $_.isForeground }
+    $front = @(& winapp ui list-windows --json | ConvertFrom-Json) | ForEach-Object { $_ } | Where-Object { $_.isForeground }
     if ($front -and $front.processName -ne 'explorer' -and $front.width -ge $screen.Width -and $front.height -ge $screen.Height) {
         throw "$($front.processName) is running full screen. Close it first: these tests open windows and use the mouse."
     }
 }
 
+function Get-Sandboxes { @((& wsb list --raw | ConvertFrom-Json).WindowsSandboxEnvironments | Where-Object { $_ } | ForEach-Object { $_.Id }) }
+
+function Start-Sandbox {
+    & winapp target snapshot sandbox | Out-Null
+    if (-not (Get-Command wsb -ErrorAction SilentlyContinue)) { throw 'Windows Sandbox is not ready. "winapp target snapshot sandbox" says what is missing.' }
+    if (Get-Sandboxes) { throw 'A sandbox is already open. It may be someone''s own, so close it first.' }
+    $script:startedSandbox = $true
+}
+
+# Shared with the guided test, where someone types answers: these windows could take the focus. Each refuses to start while the other runs.
+$reports = (New-Item -ItemType Directory -Force (Join-Path $PSScriptRoot '..\..\reports')).FullName
+try { $only = [IO.FileStream]::new((Join-Path $reports 'running'), 'Create', 'Write', 'None', 1, 'DeleteOnClose') }
+catch [IO.IOException] { Write-Error 'The guided test or another run of these tests is open. Wait until it is done.' -ErrorAction Continue; exit 2 }
+
 try {
     Assert-DesktopIsFree
-    $state = Join-Path (Get-TempState) 'SimulatedState'
-    if (Test-Path $state) { Get-ChildItem $state -Filter 'unfinished-save-*.json' | Remove-Item }
+    if ($Sandbox) { Start-Sandbox }
+    else {
+        $state = Join-Path (Get-TempState) 'SimulatedState'
+        if (Test-Path $state) { Get-ChildItem $state -Filter 'unfinished-save-*.json' | Remove-Item }
+    }
     Start-App '--simulate'
+    $script:filesThere = Get-FilesThere
     Test-UI 'Shows the connection' {
         Wait-Value 'StatusTitle' 'Connected'
         Wait-Value 'StatusDetail' 'Simulated keyboard'
@@ -340,8 +406,7 @@ try {
         Save-Screenshot '07-saved'
     }
     Test-UI 'The saved backup is complete' {
-        $file = Get-SimulatedBackup
-        $backup = Get-Content $file.FullName -Raw -Encoding utf8 | ConvertFrom-Json
+        $backup = Read-There (Get-SimulatedBackup) | ConvertFrom-Json
         if (@($backup.files.PSObject.Properties).Count -ne 51 -or @($backup.properties.PSObject.Properties).Count -ne 27) { throw 'Wrong contents.' }
     }
     Test-UI 'The backup is in the list' {
@@ -355,14 +420,14 @@ try {
         Wait-Value 'SourceTitle' 'Profiles'
     }
     Test-UI 'A backup that does not name its layout lets you choose it' {
-        $text = Get-Content (Get-SimulatedBackup).FullName -Raw -Encoding utf8
+        $text = Read-There (Get-SimulatedBackup)
         $backup = $text | ConvertFrom-Json
         $layout = @($backup.properties.PSObject.Properties.Name | Where-Object { $_ -match '^(0x0*41|65)$' })
         if ($layout.Count -ne 1) { throw "Properties: $($backup.properties.PSObject.Properties.Name -join ', ')" }
         $backup.properties.PSObject.Properties.Remove($layout[0])
         $file = Join-Path $ArtifactDirectory 'no-layout.json'
         [IO.File]::WriteAllText($file, ($backup | ConvertTo-Json -Depth 20))
-        Open-BackupFile $file
+        Open-BackupFile (Copy-There $file)
         Wait-Value 'SourceTitle' 'Profiles in a backup'
         Invoke-Ui @('wait-for', 'Key100', '-t', '2000')
         Select-Choice 'LayoutChoice' 'ANSI (US) layout'
@@ -399,13 +464,19 @@ try {
         Invoke-Ui @('click', 'Key26')
         Wait-Value 'DetailsTitle' 'W key'
         # winapp's own '--modifiers ctrl' is so short that the app sees no Ctrl at all.
-        Add-Type -Namespace ClipperTests -Name Keyboard -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);'
+        $control = {
+            param($flags)
+            if (-not ('ClipperTests.Keyboard' -as [type])) {
+                Add-Type -Namespace ClipperTests -Name Keyboard -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);'
+            }
+            [ClipperTests.Keyboard]::keybd_event(0x11, 0x1d, [uint32]$flags, [UIntPtr]::Zero)
+        }
         try {
-            [ClipperTests.Keyboard]::keybd_event(0x11, 0x1d, 0, [UIntPtr]::Zero)
+            Invoke-There $control '0'
             Start-Sleep -Milliseconds 200
             Invoke-Ui @('click', 'Key4')
             Start-Sleep -Milliseconds 200
-        } finally { [ClipperTests.Keyboard]::keybd_event(0x11, 0x1d, 2, [UIntPtr]::Zero) }
+        } finally { Invoke-There $control '2' }
         Wait-Value 'DetailsTitle' '2 keys'
     }
     Test-UI -RealInput 'Dragging selects keys' {
@@ -684,11 +755,11 @@ try {
         Invoke-Ui @('wait-for', 'Renamed, Edited', '--type', 'ListItem', '-t', '3000')
     }
     Test-UI 'A profile file is saved and opened again' {
-        $script:profileFile = Join-Path $ArtifactDirectory 'profile.json'
+        $script:profileFile = Join-Path $script:filesThere 'profile.json'
         Invoke-MoreMenu 'SaveProfileButton'
         Complete-FileDialog $script:profileFile 'Save' '1001'
         Invoke-Ui @('wait-for', 'Profile file saved', '-t', '5000')
-        $saved = Get-Content $script:profileFile -Raw -Encoding utf8 | ConvertFrom-Json
+        $saved = Read-There $script:profileFile | ConvertFrom-Json
         if ($saved.format -ne 'clipper-profile' -or $saved.version -ne 1 -or $saved.name -ne 'Renamed') { throw 'Wrong contents.' }
         Invoke-MoreMenu 'DiscardButton'
         Wait-Value 'ProfileTitle' 'Café 日本'
@@ -697,11 +768,11 @@ try {
         Wait-Value 'ProfileTitle' 'Renamed'
     }
     Test-UI 'A Corsair profile file is saved and opened again' {
-        $corsairFile = Join-Path $ArtifactDirectory 'profile.cprofile'
+        $corsairFile = Join-Path $script:filesThere 'profile.cprofile'
         Invoke-MoreMenu 'SaveCorsairButton'
         Complete-FileDialog $corsairFile 'Save' '1001'
         Invoke-Ui @('wait-for', 'Corsair profile file saved', '-t', '5000')
-        $saved = Get-Content $corsairFile -Raw -Encoding utf8 | ConvertFrom-Json
+        $saved = Read-There $corsairFile | ConvertFrom-Json
         if ($saved.pid -ne '2b31' -or $saved.profileName -ne 'Renamed') { throw 'Wrong contents.' }
         Invoke-MoreMenu 'DiscardButton'
         Invoke-MoreMenu 'OpenProfileButton'
@@ -738,9 +809,8 @@ try {
     Test-UI 'After a cut-off save the old version can be put back' {
         # As if the last save had been cut off after the new version was in place.
         $state = Join-Path (Get-TempState) 'SimulatedState'
-        New-Item -ItemType Directory -Force $state | Out-Null
-        $mark = @{ ProfileId = 28100; BackupPath = (Get-SimulatedBackup).FullName; StartedAt = '2026-01-01T10:00:00+00:00' } | ConvertTo-Json
-        [IO.File]::WriteAllText((Join-Path $state 'unfinished-save-28100.json'), $mark)
+        $mark = @{ ProfileId = 28100; BackupPath = Get-SimulatedBackup; StartedAt = '2026-01-01T10:00:00+00:00' } | ConvertTo-Json
+        Invoke-There { param($folder, $text) [IO.Directory]::CreateDirectory($folder) | Out-Null; [IO.File]::WriteAllText((Join-Path $folder 'unfinished-save-28100.json'), $text) } @($state, $mark)
         Invoke-Ui @('invoke', 'RefreshButton')
         Invoke-Ui @('wait-for', 'Renamed, Save cut off', '--type', 'ListItem', '-t', '5000')
         Save-Screenshot '17-cut-off'
@@ -762,7 +832,7 @@ try {
     Test-UI 'Closing keeps the app in the tray' {
         Invoke-WinApp @('ui', 'invoke', 'Close', '--type', 'Button', '--root', 'AppWindow Custom Title Bar', '-w', $script:hwnd)
         Start-Sleep -Milliseconds 500
-        if (-not (Get-Process -Id $script:appPid -ErrorAction SilentlyContinue)) { throw 'The app quit.' }
+        if (-not (Test-AppRuns)) { throw 'The app quit.' }
         if (Get-AppWindow) { throw 'The window is still visible.' }
     }
     Test-UI -RealInput 'Clicking the tray icon opens the window' {
@@ -807,7 +877,7 @@ try {
         Save-Screenshot '24-not-connected'
     }
     Test-UI 'A saved backup opens without a keyboard' {
-        Open-BackupFile (Get-SimulatedBackup).FullName
+        Open-BackupFile (Get-SimulatedBackup)
         Wait-Value 'SourceTitle' 'Profiles in a backup'
         Wait-Value 'ProfileTitle' 'Everyday'
         Wait-Name 'Key26' 'W, #FF8000'
@@ -816,7 +886,7 @@ try {
     Test-UI 'A damaged file is explained and changes nothing' {
         $bad = Join-Path $ArtifactDirectory 'not-a-backup.json'
         '{ "format": "something else" }' | Out-File $bad -Encoding ascii
-        Open-BackupFile $bad
+        Open-BackupFile (Copy-There $bad)
         Invoke-Ui @('wait-for', 'This file is not a Clipper backup.', '-t', '5000')
         Wait-Value 'ProfileTitle' 'Everyday'
     }
@@ -915,7 +985,9 @@ try {
     $results.Add([ordered]@{ name = 'Running the tests'; status = 'FAIL'; detail = "$_ $($_.ScriptStackTrace)" })
 } finally {
     if ($script:appPid -gt 0) { Stop-App }
-    & winapp ui yield | Out-Null
+    & winapp ui yield @scope | Out-Null
+    if ($script:startedSandbox) { Get-Sandboxes | ForEach-Object { & wsb stop --id $_ | Out-Null } }
+    $only.Dispose()
 }
 
 $failed = @($results | Where-Object { $_.status -eq 'FAIL' })

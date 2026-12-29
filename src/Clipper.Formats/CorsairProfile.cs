@@ -57,7 +57,8 @@ public static class CorsairProfile
                             WriteFiles(writer, files, part.Files);
                         }
 
-                        if (at == StoredProfile.Actions)
+                        // Web Hub leaves it out when every action just sends something.
+                        if (at == StoredProfile.Actions && part.Files.Any(file => file.Bytes is not [0x6e, 0x07, ..]))
                         {
                             writer.WriteStartArray("m4p8");
                             writer.WriteEndArray();

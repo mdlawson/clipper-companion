@@ -14,7 +14,7 @@ The app matches Corsair's Web Hub for this keyboard, apart from calibration and 
 | Macros that repeat while the key is held | yes | yes | works |
 | Settings of the keyboard and of Game Mode | yes | yes | works |
 | Creating, copying and deleting profiles | yes | copying and deleting | deleting, and creating one from a backup, work |
-| Corsair's .cprofile files | yes | yes | not needed, but never tried with Web Hub |
+| Corsair's .cprofile files | yes | yes | not needed. A file from Web Hub opens correctly. One from the app was not yet opened in Web Hub |
 
 The installed app of the owner was updated again on 29 December 2026 and has all of this. The owner opened it, and it shows the profiles and backups.
 Macros that repeat and were saved with the version before play once until they are saved again. Update it only when the owner asks.
@@ -25,7 +25,8 @@ loses in `KeyboardView`; don't add a retry to the test, which would hide it. Tel
 
 ## Next, in this order
 
-1. **.cprofile files**: open one from Web Hub in the app, and one from the app in Web Hub.
+1. **.cprofile files**: one from Web Hub opens correctly, and the app writes the same one, letter for letter (29 December). Still to do by the owner: open one from the app
+   in Web Hub, with macros, text, Tap Lock and more. One for that is in `reports/web-hub`, which git ignores.
 2. **After that: animated effects on chosen keys**, mixed with painted keys, with a count of the five layers. Then maybe layers for Ctrl, Alt and Shift.
    See `docs/ideas.md`.
 

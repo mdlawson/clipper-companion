@@ -8,7 +8,7 @@ using Clipper.Formats;
 namespace Clipper.Core.Tests;
 
 /// <summary>
-/// Corsair's files, made and read here by hand from docs/formats.md. They were never compared with a file from Web Hub.
+/// Corsair's files, made and read here by hand from docs/formats.md. The app was also compared with one file from Web Hub, which is not in the repository.
 /// </summary>
 public class CorsairProfileTests
 {
@@ -57,6 +57,15 @@ public class CorsairProfileTests
         }
 
         Assert.Equal(Checksum(file), Text(file["z3x9"]));
+    }
+
+    /// <summary>As in a file from Web Hub whose keys only send other keys.</summary>
+    [Fact]
+    public void AFileWithSimpleActionsHasNoEmptyList()
+    {
+        StoredProfile profile = With("""{"format":"clipper-profile","version":1,"name":"Büro","remap":{"Q":"A","Fn+W":"Mute"}}""");
+        JsonObject contents = JsonNode.Parse(CorsairProfile.Write(profile, "2.0.70"))!["m8z1"]!.AsObject();
+        Assert.Equal(["x7f2", "p3k9", "r8w4", "q5j1", "b2h6", "y9c3", "d4g8", "f1l7", "n6m2", "k3a9", "v8t5"], contents.Select(entry => entry.Key));
     }
 
     [Theory]

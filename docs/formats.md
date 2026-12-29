@@ -153,12 +153,14 @@ still give the old value, and one 0.3 s later the new one (R).
 
 - **Backup** (`clipper-backup`), **profile** (`clipper-profile`), **keyboard settings** (`clipper-keyboard`) and **Game Mode**
   (`clipper-game-mode`): this project's own JSON formats, all version 1. The app opens files of version 1 whoever made them.
-- **Corsair's .cprofile**: all W. For one made-up profile with macros, text, Tap Lock and several actions, a file
-  written this way was the same as Web Hub's own, and Web Hub opened it. This app's own code for it was never tried with Web Hub. JSON with `schemaVersion` 1, `pid` "2b31",
+- **Corsair's .cprofile**: all W. A file that Web Hub made of a profile with two still colours and a few simple key actions opens in the app with every part as the
+  keyboard stores it, and the app writes the same file, letter for letter. For one made-up profile with macros, text, Tap Lock and several actions, a file
+  written this way was the same as Web Hub's own, and Web Hub opened it. Whether Web Hub opens a file from this app's own code was not tried yet. JSON with `schemaVersion` 1, `pid` "2b31",
   `deviceType`, `firmwareVersion`, `profileName`, `color`, `features` "111001110000", the parts in `m8z1` and a checksum in `z3x9`.
   - Bytes are disguised as (b + 3) × 3 and written in base64.
   - Parts: `x7f2` colours and options, `p3k9` lighting list with its layers in `r8w4`, `q5j1` key actions with their files in `b2h6` and an
-    empty `m4p8`, `y9c3` key switches, `d4g8` and `f1l7` press distances, `n6m2` and `k3a9` release distances, `v8t5` Rapid Trigger.
+    empty `m4p8` (there in the file with macros, text, Tap Lock and several actions, not in the one with simple actions, so the app writes it only when an
+    action file isn't a simple one), `y9c3` key switches, `d4g8` and `f1l7` press distances, `n6m2` and `k3a9` release distances, `v8t5` Rapid Trigger.
   - A layer or action file has its position in `t9v3` (four bytes) and its contents in `u2k7`.
   - Checksum: SHA-256 in hexadecimal of the JSON without spaces and without `profileName`, `color` and `z3x9`.
 
@@ -200,7 +202,7 @@ At first, a macro that should repeat while its key is held played only once: it 
 
 | What | How it is checked now | Still needed |
 |---|---|---|
-| .cprofile files | Own tests from the description above | Open a file from Web Hub here, and one from here in Web Hub |
+| .cprofile files | Own tests from the description above, and one file from Web Hub, read and written the same | Open one from here in Web Hub |
 | How Web Hub shows a profile that this app saved | Not | Look at one in Web Hub |
 | The app's own JSON files | Own tests | |
 | The window | `tests/ui/ui-tests.ps1` with the simulated keyboard | |

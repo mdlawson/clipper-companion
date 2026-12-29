@@ -12,6 +12,9 @@ public sealed record PropertyChange(ushort Id, byte[] Value);
 /// <param name="BoardRate">The keyboard may restart when it gets this, so it comes last.</param>
 public sealed record SettingsPlan(IReadOnlyList<PropertyChange> Properties, byte[]? GameFile, IReadOnlyList<PropertyChange> GameRate, PropertyChange? BoardRate)
 {
+    /// <summary>Where file 72 has the depth at which Rapid Trigger starts. The app keeps it the same as the press distance.</summary>
+    internal const int RapidStart = 11;
+
     /// <summary>The kinds of setting it changes, in words.</summary>
     public IReadOnlyList<string> Kinds =>
     [
@@ -23,8 +26,9 @@ public sealed record SettingsPlan(IReadOnlyList<PropertyChange> Properties, byte
 
     public bool IsEmpty => Properties.Count == 0 && GameFile is null && GameRate.Count == 0 && BoardRate is null;
 
+    /// <param name="gameFile">File 72 from a backup, to put back exactly. It may differ from what the app writes only in where Rapid Trigger starts.</param>
     /// <exception cref="InvalidDataException">A setting is outside what the keyboard accepts.</exception>
-    public static SettingsPlan Make(StoredSettings stored, BoardSettings? board, GameMode? game)
+    public static SettingsPlan Make(StoredSettings stored, BoardSettings? board, GameMode? game, byte[]? gameFile = null)
     {
         var sets = new List<PropertyChange>();
         PropertyChange? boardRate = null;
@@ -40,6 +44,11 @@ public sealed record SettingsPlan(IReadOnlyList<PropertyChange> Properties, byte
         {
             GameMode old = stored.Game ?? throw new InvalidDataException("This keyboard did not give all of its Game Mode settings, so they can't be changed.");
             file = AddGame(sets, rate, stored, old, game);
+        }
+
+        if (gameFile is not null)
+        {
+            file = ExactFile(stored.GameFile, (game ?? stored.Game)?.PressDistance, gameFile);
         }
 
         bool IsNew(PropertyChange change) => !stored.Values[change.Id].SequenceEqual(change.Value);
@@ -182,14 +191,40 @@ public sealed record SettingsPlan(IReadOnlyList<PropertyChange> Properties, byte
             throw new InvalidDataException("This keyboard has no Game Mode press distance to change.");
         }
 
+        byte[] file = PressFile(stored, wanted);
+        AddFlag(sets, 250, old.IsOn, wanted.IsOn);
+        sets.Add(Small(236, wanted.RapidTrigger.IsOn ? 1 : 0)); // the file has it as well, so it can differ although the setting is the same
+        return file.SequenceEqual(stored) ? null : file;
+    }
+
+    private static byte[]? ExactFile(byte[]? stored, GamePress? wanted, byte[] exact)
+    {
+        if (stored is not null && exact.SequenceEqual(stored))
+        {
+            return null;
+        }
+
+        if (stored is not null && wanted is not null && exact.Length == stored.Length && exact[RapidStart] is >= 2 and <= 38)
+        {
+            byte[] own = PressFile(stored, wanted);
+            own[RapidStart] = exact[RapidStart];
+            if (own.SequenceEqual(exact))
+            {
+                return own;
+            }
+        }
+
+        throw new InvalidDataException("The press distances of Game Mode can't be put back exactly.");
+    }
+
+    private static byte[] PressFile(byte[] stored, GamePress wanted)
+    {
         GameRapidTrigger rapid = wanted.RapidTrigger;
         byte distance = Tenths(wanted.Millimetres, 2, "The press distance");
         byte[] file = [.. stored];
         ((byte[])[1, distance, 1, (byte)(distance - 1)]).CopyTo(file, 2);
         ((byte[])[(byte)(!rapid.IsOn ? 0 : rapid.IsContinuous ? 3 : 1), distance, Tenths(rapid.Press, 1, "The Rapid Trigger press"), Tenths(rapid.Release, 1, "The Rapid Trigger release")]).CopyTo(file, 10);
-        AddFlag(sets, 250, old.IsOn, wanted.IsOn);
-        sets.Add(Small(236, rapid.IsOn ? 1 : 0)); // the file has it as well, so it can differ although the setting is the same
-        return file.SequenceEqual(stored) ? null : file;
+        return file;
     }
 
     private static byte Tenths(double millimetres, int least, string what)

@@ -50,6 +50,13 @@ public sealed record SettingsSet(string Title, BoardSettings? Board, GameMode? G
             steps.Add(new("Game Mode light", "Look at the keyboard's lights.", $"There is {(colour == Pink ? "pink" : "green")} light that wasn't there before."));
         }
 
+        if (game.SwitchAnimation is { } isAnimated)
+        {
+            wanted = wanted with { SwitchAnimation = !isAnimated };
+            steps.Add(new("Game Mode animation", "Press Fn+G once to turn Game Mode off, and again to turn Game Mode on. Watch the lights.",
+                isAnimated ? "The lights change without the animation that was there before this test." : "There is a short animation that wasn't there before this test."));
+        }
+
         bool isLocked = game.WinLock != true;
         wanted = wanted with { WinLock = isLocked };
         steps.Add(new("Win lock in Game Mode", "Press the Windows key once. If the Start menu opens, press it again.", isLocked ? "Nothing opens." : "The Start menu opens.", WindowsKey, "Windows key"));

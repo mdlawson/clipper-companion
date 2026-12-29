@@ -122,7 +122,9 @@ a deep press turns off (W). Setting an action clears its bit (R for a remap). 0 
 ### Game Mode, file 72
 
 `63 00`, then flag and distance for each of press, release, second press and second release (flag 1 on, 2 off; the app keeps the second pair as it
-is), Rapid Trigger flags as above, the press distance again, sensitivity of press and of release (R).
+is), Rapid Trigger flags as above, the depth where Rapid Trigger starts, sensitivity of press and of release (R). With 250 on, every key gets these values
+while Game Mode is on (F). The app writes the press distance as that depth too, like Web Hub. A new keyboard has 1.0 mm there and 2.0 mm as the press
+distance (R), so only a backup has the exact file, and only the guided test puts it back.
 
 ## Properties
 
@@ -131,7 +133,7 @@ still give the old value, and one 0.3 s later the new one (R).
 
 | Number | What |
 |---|---|
-| 1 | Polling rate, 1 to 7 for 125, 250, 500, 1000, 2000, 4000, 8000 Hz. Writing it was never tried (W) |
+| 1 | Polling rate, 1 to 7 for 125, 250, 500, 1000, 2000, 4000, 8000 Hz. The keyboard takes a new one (R) |
 | 2 | Brightness, 0 to 1000 in steps of 100 |
 | 3 | Mode: 1 normal, 2 while a program writes (R). **Anything else starts a bootloader (F)** |
 | 19 | Firmware version (R) |
@@ -173,19 +175,26 @@ times, on the keys named here. The other ones of a kind are stored in the same w
 | Tap and hold | One letter: itself when tapped, a digit after 300 ms |
 | Tap Lock | Right Shift |
 | Macros | One letter: a digit, a wait of 600 ms and another digit |
+| Macros that repeat while the key is held | One letter: a digit and a wait of 200 ms. It stops when the key is let go |
 | Typed text | One letter that types letters, a space and digits |
 | Several actions on one key | One letter: one digit from press to release, another from deep press to deep release |
 | Press distance | One key |
 | Rapid Trigger | One letter, 0.5 mm, not continuous |
 | FlashTap | Two letters, the last one wins |
 | Indicator colours | Caps Lock |
+| Brightness, Win lock, indicator lights | 20 or 80 %, Win lock changed, the light for Caps Lock changed |
+| Polling rate | Changed to 500 or 1000 Hz, and typing still works. Not the higher ones |
+| Game Mode | Switching with Fn+G, the light with another colour, Win lock, FlashTap with two letters where the last one wins |
+| Polling rate in Game Mode | One of its own, 500 or 1000 Hz. Typing works after switching to Game Mode and back |
 | Name | A new name was stored and read back |
 | Repairing press distances | One profile without complete distances of its own (`HasStandInDistances`) got them, and its keys work |
 
-Except for the repair, the original profile was put back every time and compared as a whole.
+Except for the repair, what was there before was put back every time and compared as a whole.
 
-What did not work: a macro that should repeat while its key is held played only once (29 December 2026). It had option 40 but zeros at its end. The app
-stores it differently since then, which repeats in the emulated firmware and was not tried on the real keyboard yet.
+Not tried yet: Game Mode's own press distance with Rapid Trigger, and the animation when Game Mode is
+switched. The app says so before it saves them (`UntriedChanges`).
+
+At first, a macro that should repeat while its key is held played only once: it had option 40 but zeros at its end.
 
 ## What the firmware can't check
 

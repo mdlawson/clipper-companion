@@ -5,13 +5,14 @@ using Clipper.Formats;
 using Clipper.GuidedTest;
 using Clipper.Hid;
 
-int session = args is [_, "--session=1"] or [_] ? 1 : args is [_, "--session=2"] ? 2 : args is [_, "--session=3"] ? 3 : 0;
+int session = args is [_, "--session=1"] or [_] ? 1 : args is [_, "--session=2"] ? 2 : args is [_, "--session=3"] ? 3 : args is [_, "--session=4"] ? 4 : 0;
 if (session == 0 || args[0] is not ("--real-keyboard" or "--simulate"))
 {
     Console.WriteLine("Use --real-keyboard to test your keyboard, or --simulate to see how it goes without one. Then, if you like, one of these:");
     Console.WriteLine("  --session=1  names, keys, tap and hold and other things that worked before (the default)");
     Console.WriteLine("  --session=2  a macro that repeats while its key is held, and the settings outside the profiles");
     Console.WriteLine("  --session=3  creating and deleting a profile");
+    Console.WriteLine("  --session=4  only Game Mode, with its press distance and the animation when it is switched");
     return 2;
 }
 

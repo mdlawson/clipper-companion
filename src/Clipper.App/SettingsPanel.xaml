@@ -81,7 +81,7 @@
                 <TextBlock
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Style="{StaticResource CaptionTextBlockStyle}"
-                    Text="Never tried on a real keyboard. The keyboard may restart when this changes."
+                    Text="The keyboard may restart when this changes."
                     TextWrapping="Wrap" />
             </StackPanel>
         </StackPanel>
@@ -228,7 +228,7 @@
                 <TextBlock
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Style="{StaticResource CaptionTextBlockStyle}"
-                    Text="Never tried on a real keyboard. It can only be changed while Game Mode is off."
+                    Text="It can only be changed while Game Mode is off."
                     TextWrapping="Wrap" />
             </StackPanel>
         </StackPanel>

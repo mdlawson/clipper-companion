@@ -133,8 +133,7 @@ public sealed partial class MainPage : Page
     {
         bool isDamaged = plan.Before is null; // then it isn't known how many lighting layers it has
         bool mayFreeze = ViewModel.MayFreeze || isDamaged;
-        IReadOnlyList<string> untried = plan.Before is null ? [] : UntriedChanges.Find(plan.Before, plan.Wanted);
-        if (await ShowAsync(new ChangesDialog($"Save “{plan.Wanted.Name}” to the keyboard?", changes, untried, mayFreeze, isDamaged)) == ContentDialogResult.Primary)
+        if (await ShowAsync(new ChangesDialog($"Save “{plan.Wanted.Name}” to the keyboard?", changes, untried: [], mayFreeze, isDamaged)) == ContentDialogResult.Primary)
         {
             await ViewModel.SaveToKeyboardAsync(new SaveApproval(plan.ProfileId, plan.Stored, plan.Before, plan.Wanted, mayFreeze));
         }

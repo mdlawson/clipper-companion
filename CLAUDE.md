@@ -45,8 +45,8 @@ Builds, unit tests and other work that shows nothing on screen can go ahead with
 - `docs/formats.md` ("What worked on the real keyboard") says exactly what was tried there. Never claim more than that. Logs of trials belong in `reports/`, which git ignores. Don't delete any that are there.
 - Only USB 1b1c:2b31 is supported. Other models need testing by someone who owns one.
 - The real keyboard froze several times before the limit of five lighting layers was known (see "Saving a profile"). Read a real keyboard only when the owner asks for it.
-- What was never saved on a real keyboard is listed in `UntriedChanges`, and the app says so before a save. Remove a kind there once the owner has seen it work. Passing tests don't show that it is safe: the simulated keyboard only knows what we worked out or guessed.
-- `NewKinds` lists changes that a real keyboard must refuse: creating or deleting a profile. The owner agreed to the others (macros, typed text, several actions on one key, and the settings outside the profiles) on 29 December 2026. `UntriedChanges` still names those until they were seen to work. `ProfileSaver`, `SettingsSaver` and `ProfileListSaver` check it before opening the keyboard, and only `SimulatedKeyboard` is exempt. `ProtocolChannel` follows the same list. Remove a line there only after the owner agreed to try exactly that kind.
+- What was never saved on a real keyboard is listed in `UntriedChanges` (now Game Mode's press distance, its switch animation, and the list of profiles), and the app says so before a save. Remove a kind there once the owner has seen it work. Passing tests don't show that it is safe: the simulated keyboard only knows what we worked out or guessed.
+- `NewKinds` lists changes that a real keyboard must refuse: creating or deleting a profile. The owner agreed to the others (macros, typed text, several actions on one key, and the settings outside the profiles) on 29 December 2026. `ProfileSaver`, `SettingsSaver` and `ProfileListSaver` check it before opening the keyboard, and only `SimulatedKeyboard` is exempt. `ProtocolChannel` follows the same list. Remove a line there only after the owner agreed to try exactly that kind.
 - Never run the app without `--simulate`, or read the real keyboard, unless the owner asked for it.
 - Never commit backups, profiles or reports from a real keyboard: they can hold macros. Tests use made-up data.
 - Never commit Corsair's firmware, parts of it, disassembly, or answers recorded from it. Write rules in your own words.
@@ -61,7 +61,7 @@ Tests of what is written (`ActionBytesTests`, `CorsairProfileTests`, `SettingsTe
 
 ## Saving settings
 
-The settings of the whole keyboard (brightness, Win lock, indicator lights, polling rate) and of Game Mode (properties 227 to 260 and file 72) were never saved on a real keyboard by this app.
+The settings of the whole keyboard (brightness, Win lock, indicator lights, polling rate) and of Game Mode (properties 227 to 260 and file 72) worked on the real keyboard on 29 December 2026, except Game Mode's press distance (file 72, 236 and 250) and switch animation (238), which were never saved there by this app.
 
 - `SettingsSaver` writes them. It needs a `SettingsApproval`, which only `MainPage.AskAndSaveSettingsAsync` makes, by the same rules as a `SaveApproval`. `SettingsGuard` allows exactly the writes of one `SettingsPlan`, each once.
 - `ProtocolChannel.ForSettings` also refuses a real keyboard while `NewKinds` has any of the kinds that the plan changes.
@@ -124,7 +124,8 @@ Never tried on a real keyboard by this app. These are the only changes that writ
 `tools/Clipper.GuidedTest` leads the owner through trying kinds of change on the real keyboard: it saves a set of changes, says what to try, and puts back what was there. `Sessions` has what each start tries:
 
 - `--session=1` (`ProfilePart`): names, keys, tap and hold, macros, typed text, several actions on one key and the like, which worked on the real keyboard.
-- `--session=2` (`ProfilePart`, then `SettingsPart`): a macro that repeats while its key is held; then the settings of the keyboard and of Game Mode, each put back before the next, the polling rate last. Allowed on the real keyboard since 29 December 2026. The macro played only once there, and is stored differently since. The settings were not tried yet.
+- `--session=2` (`ProfilePart`, then `SettingsPart`): a macro that repeats while its key is held; then the settings of the keyboard and of Game Mode, each put back before the next, the polling rate last. All of it worked on the real keyboard on 29 December 2026, except the press distance and the animation of Game Mode, which were not in it then.
+- `--session=4` (`SettingsPart`): only Game Mode, for those two. Its way back writes file 72 exactly as in the backup (`SettingsApproval`'s `gameFile`). `SettingsPlan` allows that only when nothing but the depth where Rapid Trigger starts differs from what the app writes. The app never passes it.
 - `--session=3` (`ListPart`): creates and deletes a copy of a profile. With five profiles it deletes the last one and creates it again from the backup, after doing that on a simulated copy (`Rehearsal`). So far only simulated.
 
 Rules:

@@ -4,22 +4,23 @@ using Clipper.Formats;
 namespace Clipper.GuidedTest;
 
 /// <summary>Changes settings outside the profiles, one kind after the other. Each is put back before the next one is tried.</summary>
-public sealed class SettingsPart(Guide guide, SettingsSaver saver) : Part(guide, "settings-to-put-back.json")
+/// <param name="kinds">What to try, in this order. Every start puts back whatever is left, also of other kinds.</param>
+public sealed class SettingsPart(Guide guide, SettingsSaver saver, IReadOnlyList<string> kinds) : Part(guide, "settings-to-put-back.json")
 {
     private const int Rereads = 5;
 
     // The polling rate comes last, because the keyboard can restart when it gets a new one.
-    private static readonly string[] Kinds = [NewKinds.Board, NewKinds.GameMode, NewKinds.GamePollingRate, NewKinds.PollingRate];
+    public static IReadOnlyList<string> All { get; } = [NewKinds.Board, NewKinds.GameMode, NewKinds.GamePollingRate, NewKinds.PollingRate];
 
     private IGuideScreen Screen => Guide.Screen;
 
     private sealed record Original(string BackupPath);
 
-    public override bool IsRefused => Kinds.All(Guide.IsRefused);
+    public override bool IsRefused => kinds.All(Guide.IsRefused);
 
     public override bool TryEverything()
     {
-        foreach (string refused in Kinds.Where(Guide.IsRefused))
+        foreach (string refused in kinds.Where(Guide.IsRefused))
         {
             Guide.Record(refused, "not agreed yet, so left out");
         }
@@ -34,7 +35,7 @@ public sealed class SettingsPart(Guide guide, SettingsSaver saver) : Part(guide,
         (_, string path) = Guide.MakeBackup(backup => StoredSettings.Read(backup.Properties, backup.Files).HasSameContents(original));
         ProfileDocument? active = info.Settings.ActiveProfile is { } position
             ? StoredProfile.ReadAll(info.Files, info.Stored.IsIso).ElementAtOrDefault(position).Profile?.Document : null;
-        return Kinds.Where(kind => !Guide.IsRefused(kind)).All(kind => TryOne(kind, original, active, path));
+        return kinds.Where(kind => !Guide.IsRefused(kind)).All(kind => TryOne(kind, original, active, path));
     }
 
     /// <summary>Puts back what differs, after a yes, and compares every setting with the backup.</summary>
@@ -49,7 +50,7 @@ public sealed class SettingsPart(Guide guide, SettingsSaver saver) : Part(guide,
             bool isSaved;
             try
             {
-                isSaved = SaveIfApproved(info.Stored, original.Board, original.Game, "Put your original settings back", "press Enter to leave the test settings there for now") is { } result && IsClean(result);
+                isSaved = SaveIfApproved(info.Stored, original.Board, original.Game, "Put your original settings back", "press Enter to leave the test settings there for now", original.GameFile) is { } result && IsClean(result);
             }
             catch (StopRequestedException)
             {
@@ -148,7 +149,7 @@ public sealed class SettingsPart(Guide guide, SettingsSaver saver) : Part(guide,
         try
         {
             StoredSettings changed = After(original, set.Board, set.Game);
-            return !changed.HasSameContents(original) && After(changed, original.Board, original.Game).HasSameContents(original);
+            return !changed.HasSameContents(original) && After(changed, original.Board, original.Game, original.GameFile).HasSameContents(original);
         }
         catch (InvalidDataException)
         {
@@ -156,9 +157,9 @@ public sealed class SettingsPart(Guide guide, SettingsSaver saver) : Part(guide,
         }
     }
 
-    private static StoredSettings After(StoredSettings before, BoardSettings? board, GameMode? game)
+    private static StoredSettings After(StoredSettings before, BoardSettings? board, GameMode? game, byte[]? gameFile = null)
     {
-        SettingsPlan plan = SettingsPlan.Make(before, board, game);
+        SettingsPlan plan = SettingsPlan.Make(before, board, game, gameFile);
         var values = new Dictionary<ushort, byte[]>(before.Values) { [KeyboardSettings.LayoutProperty] = [(byte)(before.IsIso ? 2 : 1), 0, 0, 0] };
         foreach (PropertyChange change in plan.Properties.Concat(plan.GameRate).Concat(plan.BoardRate is { } rate ? [rate] : []))
         {
@@ -178,7 +179,7 @@ public sealed class SettingsPart(Guide guide, SettingsSaver saver) : Part(guide,
     /// The only place outside the app that approves saving settings: right after the person has seen what will change and typed yes.
     /// Returns null when they didn't.
     /// </summary>
-    private SettingsResult? SaveIfApproved(StoredSettings before, BoardSettings? board, GameMode? game, string title, string otherwise)
+    private SettingsResult? SaveIfApproved(StoredSettings before, BoardSettings? board, GameMode? game, string title, string otherwise, byte[]? gameFile = null)
     {
         Screen.Say("");
         Screen.Say(title);
@@ -187,12 +188,17 @@ public sealed class SettingsPart(Guide guide, SettingsSaver saver) : Part(guide,
             Screen.Say($"  {change.Name}: {change.Value}");
         }
 
+        if (gameFile is not null && before.GameFile is { } now && !gameFile.SequenceEqual(now))
+        {
+            Screen.Say("  Game Mode press distances: exactly as stored in the backup");
+        }
+
         if (Screen.Ask($"Type yes and press Enter to save this to the keyboard, or {otherwise}.") != "yes")
         {
             return null;
         }
 
-        var approval = new SettingsApproval(before, board, game);
+        var approval = new SettingsApproval(before, board, game, gameFile);
         Screen.Say("Saving. Please don't unplug the keyboard.");
         SettingsResult result = saver.Save(approval);
         Screen.Say(!IsClean(result) ? $"The save did not work: {result.Problem ?? result.Outcome.ToString()}"

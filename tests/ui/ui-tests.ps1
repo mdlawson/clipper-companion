@@ -692,6 +692,7 @@ try {
         Select-Choice 'PollingRate' '8000 Hz'
         Invoke-Ui @('invoke', 'SaveSettingsButton')
         Invoke-Ui @('wait-for', 'ChangeList', '-t', '3000')
+        Invoke-Ui @('wait-for', 'UntriedNote', '--gone', '-t', '3000')
         Confirm-Save 'Settings saved'
         Wait-Enabled 'SaveSettingsButton' $false
     }
@@ -804,7 +805,7 @@ try {
     Test-UI 'Changes are listed before saving, and Cancel saves nothing' {
         Invoke-Ui @('invoke', 'SaveButton')
         Invoke-Ui @('wait-for', 'ChangeList', '-t', '3000')
-        Invoke-Ui @('wait-for', 'Not saved on a real keyboard before', '-t', '3000')
+        Invoke-Ui @('wait-for', 'UntriedNote', '--gone', '-t', '3000')
         Save-Screenshot '15-changes'
         Invoke-Ui @('invoke', 'CloseButton')
         Start-Sleep -Milliseconds 500

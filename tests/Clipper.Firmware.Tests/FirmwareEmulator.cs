@@ -129,6 +129,13 @@ internal sealed class FirmwareEmulator : IDisposable
     /// <summary>Whether a key, but not Ctrl, Alt, Shift or Win, is down in the report for the computer.</summary>
     public bool IsDown(int usage) => (Byte(0x2000ef9a + ((uint)usage / 8)) & (1 << (usage % 8))) != 0;
 
+    /// <summary>The press distance that a key uses now, and the depth where Rapid Trigger starts, in tenths of a millimetre.</summary>
+    public (int Press, int RapidStart) Distances(int key)
+    {
+        byte[] state = Read(KeyStates + (KeyStateSize * (Call(0x08011cd8, (uint)key) & 0xff)), KeyStateSize);
+        return (state[26], state[31]);
+    }
+
     /// <summary>Cuts the power and starts it again with the same storage.</summary>
     public void Replug()
     {

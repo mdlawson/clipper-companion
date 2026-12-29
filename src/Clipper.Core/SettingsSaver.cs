@@ -7,7 +7,8 @@ namespace Clipper.Core;
 /// seen what will change and pressed the button to save it.
 /// </summary>
 /// <param name="before">The settings as they were read. Nothing is written if they are others by now.</param>
-public sealed class SettingsApproval(StoredSettings before, BoardSettings? board, GameMode? game)
+/// <param name="gameFile">File 72 from a backup, to put back exactly, or null.</param>
+public sealed class SettingsApproval(StoredSettings before, BoardSettings? board, GameMode? game, byte[]? gameFile = null)
 {
     private int _uses;
 
@@ -16,6 +17,10 @@ public sealed class SettingsApproval(StoredSettings before, BoardSettings? board
     public BoardSettings? Board { get; } = board;
 
     public GameMode? Game { get; } = game;
+
+    /// <summary>Exactly what this approves.</summary>
+    /// <exception cref="InvalidDataException">A setting is outside what the keyboard accepts.</exception>
+    internal SettingsPlan MakePlan() => SettingsPlan.Make(Before, Board, Game, gameFile);
 
     /// <summary>Called before the keyboard is opened.</summary>
     /// <exception cref="CommandNotAllowedException">It was used before.</exception>
@@ -73,7 +78,7 @@ public sealed class SettingsSaver(KeyboardConnector keyboard, string backupFolde
         string? problem = null;
         try
         {
-            SettingsPlan plan = SettingsPlan.Make(approval.Before, approval.Board, approval.Game);
+            SettingsPlan plan = approval.MakePlan();
             if ((ProblemOf(plan) ?? (plan.IsEmpty ? "There is nothing to save." : null)) is { } refusal)
             {
                 return Result(refusal);

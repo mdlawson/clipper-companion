@@ -161,7 +161,7 @@ public sealed class AppOnFirmwareTests : IDisposable
     {
         IHidTransport transport = keyboard.Open();
         byte session = Send(0, Command.Session, 1, 1, 2, 3, 4, 0)[9];
-        foreach ((byte id, byte high, byte value) in ((byte, byte, byte)[])[(1, 0, 4), (229, 0, 4), (1, 1, 1), (3, 1, 4), (4, 1, 7)])
+        foreach ((byte id, byte high, byte value) in ((byte, byte, byte)[])[(1, 0, 4), (229, 0, 4), (1, 1, 1), (3, 1, 4), (4, 1, 7), (236, 0, 1), (238, 0, 1), (250, 0, 1)])
         {
             Assert.Equal(0, Send(session, Command.Set, id, high, value, 0, 0, 0)[Frame.StatusOffset]);
         }

@@ -2,7 +2,7 @@ using Clipper.Formats;
 
 namespace Clipper.GuidedTest;
 
-/// <param name="Kind">As <see cref="UntriedChanges"/> calls it.</param>
+/// <param name="Kind">What it tries, as the results call it.</param>
 /// <param name="Instruction">What to do, or null when only the program can check it.</param>
 public sealed record TryStep(string Kind, string? Instruction, string Expected, int? VirtualKey = null, string? KeyName = null)
 {

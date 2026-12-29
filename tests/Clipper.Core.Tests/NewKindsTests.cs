@@ -20,9 +20,9 @@ public sealed class NewKindsTests : IDisposable
         ],
         NewKinds.Refused);
 
-    /// <summary>A real keyboard is opened for each kind of setting, which the app still calls untried. It gets no connection without a change.</summary>
+    /// <summary>A real keyboard is opened for each kind of setting. It gets no connection without a change.</summary>
     [Fact]
-    public void EveryKindOfSettingIsAllowedButUntried()
+    public void EveryKindOfSettingIsAllowed()
     {
         SimulatedKeyboard simulated = SimulatedKeyboard.WithSampleProfiles();
         StoredSettings stored = StoredSettings.Read(simulated.Properties, simulated.Files);
@@ -43,7 +43,6 @@ public sealed class NewKindsTests : IDisposable
         {
             SettingsPlan plan = SettingsPlan.Make(stored, wantedBoard, wantedGame);
             Assert.Equal([kind], plan.Kinds);
-            Assert.Equal([kind], UntriedChanges.Find(plan));
             SettingsResult result = new SettingsSaver(real, _folder, () => []).Save(new SettingsApproval(stored, wantedBoard, wantedGame));
             Assert.Equal((SettingsOutcome.NothingWritten, ++opened), (result.Outcome, real.TimesOpened));
             Assert.NotNull(ProtocolChannel.ForSettings(new RealTransport(), new SettingsApproval(stored, wantedBoard, wantedGame)));
@@ -70,7 +69,6 @@ public sealed class NewKindsTests : IDisposable
         SaveResult result = Saver(real).Save(new SaveApproval(Café, before.Raw, before, wanted));
         Assert.Equal((SaveOutcome.NothingWritten, 1), (result.Outcome, real.TimesOpened));
         Assert.Null(Saver(real).ProblemOf(before.Document, wanted.Document));
-        Assert.Empty(UntriedChanges.Find(before, wanted));
 
         Assert.Equal(SaveOutcome.Saved, Saver(simulated).Save(new SaveApproval(Café, before.Raw, before, wanted)).Outcome);
         Assert.Empty(StoredProfile.Collect(simulated.Files[Café], id => simulated.Files.GetValueOrDefault(id), isIso: true).DifferencesFrom(wanted));

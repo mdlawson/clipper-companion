@@ -84,6 +84,32 @@ public sealed class SettingsTests : IDisposable
         Assert.False(_keyboard.IsFileStuck);
     }
 
+    /// <summary>Only the depth where Rapid Trigger starts may differ from what the app writes, and only in a file to put back.</summary>
+    [Fact]
+    public void AGameFileIsPutBackExactly()
+    {
+        StoredSettings stored = Stored(_keyboard);
+        GameMode wanted = stored.Game! with { PressDistance = new GamePress(true, 2, new GameRapidTrigger(true, 0.3, 0.3, false)) };
+        Assert.Equal("6300011401130000000001140303", Convert.ToHexStringLower(SettingsPlan.Make(stored, null, wanted).GameFile!));
+        Assert.Equal("63000114011300000000010a0303", Convert.ToHexStringLower(Plan("63000114011300000000010a0303").GameFile!));
+        Assert.Null(SettingsPlan.Make(stored, null, stored.Game, stored.GameFile).GameFile);
+
+        foreach (string file in (string[])
+        [
+            "63000115011400000000010a0303", // another distance than what is shown
+            "63000114011300000000000a0303", // Rapid Trigger off
+            "6300011401130000000001010303", // starts too early
+            "6300011401130000000001270303", // starts too late
+            "63000114011300010000010a0303", // another second pair
+            "63000114011300000000010a03", "63000114011300000000010a030300", "",
+        ])
+        {
+            Assert.Throws<InvalidDataException>(() => Plan(file));
+        }
+
+        SettingsPlan Plan(string file) => SettingsPlan.Make(stored, null, wanted, Convert.FromHexString(file));
+    }
+
     [Fact]
     public void ImpossibleSettingsAreRefused()
     {

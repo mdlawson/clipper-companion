@@ -349,6 +349,22 @@ public sealed class FirmwareRulesTests : IDisposable
         Assert.All((ushort[])[17, 18, 19, 20, 61, 62, 64, 65], id => Assert.Equal(4, SetProperty(id, 0)));
     }
 
+    /// <summary>With a press distance of its own, each key gets the values of file 72: the press distance, and where Rapid Trigger starts.</summary>
+    [FirmwareFact]
+    public void GameModeUsesBothDistancesOfItsFile()
+    {
+        Start(mode: 2);
+        SetProperty(250, 1);
+        Write(72, [0x63, 0, 1, 30, 1, 29, 0, 30, 0, 29, 1, 12, 3, 3]);
+        SetMode(1);
+        _keyboard.Press(122);
+        _keyboard.Press(10);
+        Assert.Equal((30, 12), _keyboard.Distances(4));
+        _keyboard.Release(10);
+        _keyboard.Press(10);
+        Assert.NotEqual((30, 12), _keyboard.Distances(4));
+    }
+
     [FirmwareFact]
     public void GoingBackToMode1LoadsTheChosenProfile()
     {

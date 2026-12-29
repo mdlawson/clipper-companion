@@ -45,10 +45,26 @@ public sealed class GuidedSessionsTests : IDisposable
             [
                 "macro while the key is held",
                 "brightness", "Win lock (Windows key)", "indicator lights (Caps Lock)",
-                "switching to Game Mode", "Game Mode light", "Win lock in Game Mode (Windows key)", "FlashTap in Game Mode", "press distance in Game Mode", "leaving Game Mode",
+                "switching to Game Mode", "Game Mode light", "Game Mode animation", "Win lock in Game Mode (Windows key)", "FlashTap in Game Mode", "press distance in Game Mode", "leaving Game Mode",
                 "polling rate in Game Mode", "leaving the polling rate of Game Mode", "polling rate", "everything put back and compared",
             ],
             shown);
+    }
+
+    /// <summary>The session for what session 2 could not try at first. It puts file 72 back as it was, which the app itself would not write.</summary>
+    [Fact]
+    public void GameModeAloneIsTriedAndPutBack()
+    {
+        SimulatedKeyboard keyboard = Keyboard();
+        Snapshot before = new(keyboard);
+        var screen = new Person { Does = GameModeKey(keyboard) };
+        Assert.True(Run(4, keyboard, screen), screen.Text);
+        before.AssertSame(keyboard);
+        AssertNoMarks();
+        Assert.Equal(2, screen.Saves);
+        Assert.Contains("press distance in Game Mode: worked", Result());
+        Assert.Contains("Game Mode animation: worked", Result());
+        Assert.Contains("exactly as stored in the backup", screen.Text);
     }
 
     [Fact]
@@ -60,7 +76,7 @@ public sealed class GuidedSessionsTests : IDisposable
         {
             TrySet set = planned.Make(original);
             Assert.Empty(set.Missing);
-            Assert.Equal(planned.Kind is null ? [] : [UntriedChanges.RepeatingMacros], UntriedChanges.Find(original, ProfileEditor.Apply(original, set.Document)));
+            Assert.Equal(planned.Kind == NewKinds.Macros, set.Document.Macros!.Any(entry => entry.Value.IsWhileHeld && !original.Document.Macros!.Names.Contains(entry.Key)));
             string[] changed = [.. set.Document.Macros!.Names.Except(original.Document.Macros!.Names), .. set.Document.MultiAction!.Names.Except(original.Document.MultiAction!.Names)];
             Assert.Equal(set.Steps.Count, changed.Length);
             Assert.Empty(changed.Intersect(["Y", "N", "U", "S", "Q", "E", "Enter", "Esc", "Bksp", "Fn"]));
@@ -337,6 +353,7 @@ public sealed class GuidedSessionsTests : IDisposable
     private static SimulatedKeyboard Keyboard(int profiles = 3)
     {
         SimulatedKeyboard keyboard = SimulatedKeyboard.WithSampleProfiles();
+        keyboard.Files[72] = [0x63, 0, 1, 20, 1, 19, 0, 30, 0, 29, 1, 10, 3, 3]; // like a new keyboard: Rapid Trigger starts at 1 mm, not at the press distance
         StoredProfile first = StoredProfile.ReadAll(keyboard.Files, isIso: true)[0].Profile!;
         for (int count = 3; count < profiles; count++)
         {

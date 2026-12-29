@@ -5,37 +5,30 @@ namespace Clipper.Core.Tests;
 
 public sealed class UntriedChangesTests
 {
+    private static readonly SimulatedKeyboard Keyboard = SimulatedKeyboard.WithSampleProfiles();
+    private static readonly StoredSettings Stored = StoredSettings.Read(Keyboard.Properties, Keyboard.Files);
+
     [Fact]
-    public void KindsOfChangeNotSavedOnARealKeyboardAreNamed()
+    public void SettingsNotSavedOnARealKeyboardAreNamed()
     {
-        Assert.Empty(Find(_ => { }));
-        Assert.Empty(Find(d => d.Lighting = new LightingSettings(new KeyMap<string> { ["A"] = "#ff0000" }, null)));
-        Assert.Empty(Find(d => d.Press = new PressSettings(1.2, [])));
-        Assert.Empty(Find(d => (d.Remap ??= [])["Menu"] = "8"));
-        Assert.Empty(Find(d => d.Lighting = new LightingSettings(null, [new LayerSettings("rainbow wave", 2, 4, 4, [], null)])));
-        Assert.Empty(Find(d =>
-        {
-            d.Name = "New";
-            d.Remap ??= [];
-            (d.Remap["Menu"], d.Remap["Fn+M"], d.Remap["V"]) = ("Mute", "L Ctrl + C", ProfileDocument.Nothing);
-            (d.TapHold ??= [])["B"] = new TapHoldSettings("F5", "F6", 200, false);
-            (d.RapidTrigger ??= [])["M"] = new RapidTriggerSettings(0.3, 0.3, false);
-        }));
-        Assert.Empty(Find(d =>
-        {
-            (d.Macros ??= [])["Menu"] = new MacroSettings(null, "Hello", false);
-            d.Macros["V"] = new MacroSettings(["A down", "50 ms", "A up"], null, false);
-            (d.MultiAction ??= [])["B"] = new MultiActionSettings(3, [("A", "press to release")]);
-        }));
-        Assert.Equal(["macros that repeat while the key is held"], Find(d => (d.Macros ??= [])["Menu"] = new MacroSettings(["A down", "50 ms", "A up"], null, true)));
+        BoardSettings board = Stored.Board!;
+        GameMode game = Stored.Game!;
+        Assert.Empty(Find(board with { Brightness = board.Brightness == 20 ? 80 : 20, WinLock = !board.WinLock, PollingRate = board.PollingRate == 500 ? 1000 : 500 }, game));
+        Assert.Empty(Find(board, game with { WinLock = !game.WinLock, Light = game.Light! with { Colour = "#123456" }, FlashTap = game.FlashTap! with { IsOn = !game.FlashTap.IsOn } }));
+        Assert.Empty(Find(board, game with { PollingRate = game.PollingRate! with { IsOn = !game.PollingRate.IsOn } }));
+
+        GamePress press = game.PressDistance!;
+        const string Distance = "the press distance of Game Mode", Animation = "the animation when Game Mode is switched";
+        Assert.Equal([Distance], Find(board, game with { PressDistance = press with { IsOn = !press.IsOn } }));
+        Assert.Equal([Distance], Find(board, game with { PressDistance = press with { Millimetres = press.Millimetres == 3 ? 2 : 3 } }));
+        Assert.Equal([Distance], Find(board, game with { PressDistance = press with { RapidTrigger = press.RapidTrigger with { IsOn = !press.RapidTrigger.IsOn } } }));
+        Assert.Equal([Animation], Find(board, game with { SwitchAnimation = game.SwitchAnimation != true }));
     }
 
-    private static IReadOnlyList<string> Find(Action<ProfileDocument> change)
+    private static IReadOnlyList<string> Find(BoardSettings board, GameMode game)
     {
-        SimulatedKeyboard keyboard = SimulatedKeyboard.WithSampleProfiles();
-        StoredProfile before = StoredProfile.Collect(keyboard.Files[28100], id => keyboard.Files.GetValueOrDefault(id), isIso: true);
-        ProfileDocument document = before.Document.Copy();
-        change(document);
-        return UntriedChanges.Find(before, ProfileEditor.Apply(before, document));
+        SettingsPlan plan = SettingsPlan.Make(Stored, board, game);
+        Assert.False(plan.IsEmpty);
+        return UntriedChanges.Find(plan);
     }
 }

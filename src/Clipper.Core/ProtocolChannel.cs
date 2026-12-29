@@ -49,7 +49,7 @@ internal sealed class ProtocolChannel(IHidTransport transport, TimeSpan? replyTi
         ArgumentNullException.ThrowIfNull(approval);
         if (!transport.IsSimulated)
         {
-            Formats.SettingsPlan plan = Formats.SettingsPlan.Make(approval.Before, approval.Board, approval.Game);
+            Formats.SettingsPlan plan = approval.MakePlan();
             if ((plan.IsEmpty ? "There is nothing to save." : Formats.NewKinds.ProblemOf(plan)) is { } problem)
             {
                 throw new CommandNotAllowedException(problem);

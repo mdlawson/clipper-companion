@@ -163,6 +163,23 @@ public sealed partial class MainPage : Page
 
     private void OnSettingsChecked(bool? value) => ViewModel.IsSettingsShown = value == true;
 
+    /// <summary>Choosing the profile that is already selected doesn't change the selection, but should leave the settings as well.</summary>
+    private void OnProfileTapped(object sender, TappedRoutedEventArgs e)
+    {
+        if (e.OriginalSource is FrameworkElement { DataContext: ProfileItem })
+        {
+            ViewModel.IsSettingsShown = false;
+        }
+    }
+
+    private void OnProfileKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key is VirtualKey.Enter or VirtualKey.Space && e.OriginalSource is ListViewItem { IsSelected: true })
+        {
+            ViewModel.IsSettingsShown = false;
+        }
+    }
+
     private async void OnSaveSettings(object sender, RoutedEventArgs e)
     {
         if (ViewModel.CanSaveSettings && ViewModel.Settings.Edits is { } edits)

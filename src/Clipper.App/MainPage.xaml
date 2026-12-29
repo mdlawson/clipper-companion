@@ -107,8 +107,10 @@
                     AutomationProperties.AutomationId="ProfileList"
                     AutomationProperties.Name="Profiles"
                     ItemsSource="{x:Bind ViewModel.Profiles, Mode=OneWay}"
+                    PreviewKeyDown="OnProfileKeyDown"
                     SelectedIndex="{x:Bind ViewModel.SelectedIndex, Mode=TwoWay}"
-                    SelectionMode="Single">
+                    SelectionMode="Single"
+                    Tapped="OnProfileTapped">
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="vm:ProfileItem">
                             <Grid AutomationProperties.Name="{x:Bind SpokenName, Mode=OneWay}" ColumnSpacing="8">

@@ -774,7 +774,7 @@ public sealed partial class MainViewModel : ObservableObject
         Profile? stored = _opened is null && SelectedId is not null ? _entries[SelectedIndex].Profile : null;
         (LayerNoteTitle, LayerNote) = LightingLimits.HasTooManyLayers(stored)
             ? ($"This profile has {stored!.Lighting.Value!.Layers.Count} lighting layers",
-                $"The keyboard can only clear {LightingLimits.MaxLayers}, so it may freeze at the next save or when you change profiles. Save this profile with {LightingLimits.MaxLayers} colours or fewer, or with one effect. Then unplug the keyboard and plug it in again.")
+                $"The keyboard can only clear {LightingLimits.MaxLayers}, so it may freeze at the next save or when you change profiles. Save this profile with {LightingLimits.MaxLayers} colours and effects or fewer. Then unplug the keyboard and plug it in again.")
             : _opened is null && _mayHaveLeftover
                 ? ("Unplug the keyboard and plug it in again", "This clears a lighting layer that the old version of a profile may have left running. Until then the keyboard may still freeze.")
                 : ("", "");

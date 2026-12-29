@@ -373,7 +373,7 @@ try {
     Test-UI 'Selecting a key shows its details' {
         Invoke-Ui @('invoke', 'Key26')
         Wait-Value 'DetailsTitle' 'W key'
-        Invoke-Ui @('wait-for', 'Layer 2 (on top)', '-t', '3000')
+        Invoke-Ui @('wait-for', 'Layer 1 (on top)', '-t', '3000')
     }
     Test-UI 'Key assignments' {
         Open-View 'AssignmentsView'

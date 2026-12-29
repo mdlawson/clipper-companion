@@ -13,6 +13,7 @@ namespace ClipperCompanion;
 public partial class App : Application
 {
     private MainWindow? _window;
+    private QuitSignal? _quitSignal;
 
     public App()
     {
@@ -61,6 +62,7 @@ public partial class App : Application
         }
 
         instance.Activated += (_, _) => dispatcher.TryEnqueue(_window.ShowFromTray);
+        _quitSignal = new QuitSignal(simulation is not null, () => dispatcher.TryEnqueue(_window.QuitIfIdle));
         _window.Activate();
         await viewModel.RefreshCommand.ExecuteAsync(null);
     }

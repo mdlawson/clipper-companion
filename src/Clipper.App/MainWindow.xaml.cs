@@ -53,6 +53,15 @@ public sealed partial class MainWindow : Window
         Activate();
     }
 
+    /// <summary>The same as Quit in the tray menu, unless that is already waiting for a save or an answer.</summary>
+    public void QuitIfIdle()
+    {
+        if (QuitCommand.CanExecute(null))
+        {
+            QuitCommand.Execute(null);
+        }
+    }
+
     [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(nint window);
 

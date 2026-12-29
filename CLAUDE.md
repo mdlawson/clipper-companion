@@ -144,6 +144,9 @@ Rules:
 
 A checkout registers as "Clipper Companion (dev)" (`Package.appxmanifest`), so that trying it never replaces an installed Clipper Companion or its backups. Keep it that way.
 
+`tools/update-app.ps1` installs or updates the other one from the last commit, only when the owner asks. It never uninstalls, never uses `--clean`, and never ends the
+app by force, which could cut off a save: `QuitSignal` makes the app quit as from its tray menu. It doesn't start the app, because that reads the real keyboard.
+
 ## Layout
 
 - `src/Clipper.Formats`: reads the keyboard's files into profiles, edits them (`ProfileEdits`, `ProfileEditor`), and has the words the app shows for them. No UI and no device access. Check each file's header, report only that part as unreadable, and show unknown codes as unknown: never guess.

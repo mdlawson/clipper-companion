@@ -51,6 +51,17 @@ function Invoke-There {
 
 function Test-AppRuns { (Invoke-There { param($id) [bool](Get-Process -Id $id -ErrorAction SilentlyContinue) } "$script:appPid") -eq 'True' }
 
+# What tools/update-app.ps1 does before it updates the app.
+function Send-QuitSignal {
+    Invoke-There { param($id)
+        $folder = Split-Path (Get-Process -Id $id).Path
+        $package = Get-AppxPackage -Name 'ClipperCompanion*' | Where-Object { $_.InstallLocation -eq $folder }
+        $signal = [Threading.EventWaitHandle]::OpenExisting("Local\$($package.PackageFamilyName).Quit.Simulated")
+        [void]$signal.Set()
+        $signal.Dispose()
+    } "$script:appPid"
+}
+
 # The text of a file where the app is.
 function Read-There { param([string]$Path) [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String((Invoke-There { param($file) [Convert]::ToBase64String([IO.File]::ReadAllBytes($file)) } $Path))).TrimStart([char]0xfeff) }
 
@@ -914,6 +925,20 @@ try {
         Wait-Value 'SaveNote' '1 change not saved.'
         Invoke-Ui @('invoke', 'UndoButton')
     }
+    Test-UI 'An update asks about unsaved changes before the app quits' {
+        Open-View 'LightingView'
+        Select-Profile 'Everyday'
+        Invoke-Ui @('invoke', 'Key20')
+        Invoke-Ui @('invoke', 'PaletteGreen')
+        foreach ($time in 1, 2) { # it can be asked again after a no
+            Send-QuitSignal
+            Invoke-Ui @('wait-for', 'CloseButton', '-t', '5000')
+            Invoke-Ui @('invoke', 'CloseButton')
+            Start-Sleep -Milliseconds 500
+        }
+        Wait-Value 'SaveNote' '1 change not saved.'
+        Invoke-Ui @('invoke', 'UndoButton')
+    }
     Test-UI -RealInput 'Tray menu: Quit during a backup ends the app' {
         Invoke-Ui @('invoke', 'BackUpButton')
         Invoke-TrayMenu 'Quit'
@@ -940,6 +965,10 @@ try {
         Open-BackupFile (Copy-There $bad)
         Invoke-Ui @('wait-for', 'This file is not a Clipper backup.', '-t', '5000')
         Wait-Value 'ProfileTitle' 'Everyday'
+    }
+    Test-UI 'An update can make the app quit' {
+        Send-QuitSignal
+        Wait-AppExit
     }
     Test-UI 'Closing the backup goes back to the keyboard' {
         Invoke-Ui @('invoke', 'CloseBackupButton')

@@ -42,6 +42,11 @@ the colours. It is called "Clipper Companion (dev)" and has its own backups, so 
 `tests/ui/ui-tests.ps1 -DesktopIsFree` tests the window with the simulated keyboard. It takes over the mouse and the keyboard for about five minutes.
 With `-Sandbox` instead, it runs in Windows Sandbox. That has to be turned on in Windows and opened once from the Start menu, and its window must not be minimised.
 
+## Install or update
+
+`powershell -ExecutionPolicy Bypass -File tools/update-app.ps1` builds the last commit and installs it as "Clipper Companion", or updates it. It asks a running
+copy to quit first, which finishes a save and asks about unsaved changes. Backups stay. The app runs from `AppPackages/installed`, so keep that folder.
+
 ## Guided test on a real keyboard
 
 `dotnet run --project tools/Clipper.GuidedTest -- --simulate` shows how it goes without a keyboard. With `--real-keyboard` it changes one profile

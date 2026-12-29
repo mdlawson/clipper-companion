@@ -46,7 +46,7 @@ Builds, unit tests and other work that shows nothing on screen can go ahead with
 - Only USB 1b1c:2b31 is supported. Other models need testing by someone who owns one.
 - The real keyboard froze several times before the limit of five lighting layers was known (see "Saving a profile"). Read a real keyboard only when the owner asks for it.
 - What was never saved on a real keyboard is listed in `UntriedChanges` (empty now), and the app says so before a save. Remove a kind there once the owner has seen it work. Passing tests don't show that it is safe: the simulated keyboard only knows what we worked out or guessed.
-- `NewKinds` lists changes that a real keyboard must refuse. It is empty: the owner agreed to all of them (macros, typed text, several actions on one key, the settings outside the profiles, and creating and deleting profiles) on 29 December 2026. A new kind of change goes on it first. `ProfileSaver`, `SettingsSaver` and `ProfileListSaver` check it before opening the keyboard, and only `SimulatedKeyboard` is exempt. `ProtocolChannel` follows the same list. Remove a line there only after the owner agreed to try exactly that kind.
+- `NewKinds` lists changes that a real keyboard must refuse. It has animated effects on chosen keys. The owner agreed to all others (macros, typed text, several actions on one key, the settings outside the profiles, and creating and deleting profiles) on 29 December 2026. A new kind of change goes on it first. `ProfileSaver`, `SettingsSaver` and `ProfileListSaver` check it before opening the keyboard, and only `SimulatedKeyboard` is exempt. `ProtocolChannel` follows the same list. Remove a line there only after the owner agreed to try exactly that kind.
 - Never run the app without `--simulate`, or read the real keyboard, unless the owner asked for it.
 - Never commit backups, profiles or reports from a real keyboard: they can hold macros. Tests use made-up data.
 - Never commit Corsair's firmware, parts of it, disassembly, or answers recorded from it. Write rules in your own words.
@@ -76,6 +76,7 @@ The cause of the freezes was found by running the firmware in an emulator. It ha
 
 - At most five lighting layers (`LightingLimits.MaxLayers`), still or animated, in any mix. `ProfileEditor.Apply`, `ProfileEdits.ToFile`, `SaveRun` and `SaveGuard` refuse more.
 - Profiles, backups and files with six layers still open and show unchanged.
+- `KeyLights` is how the app edits lighting: one colour or effect for each key, so its layers never share a key. In stored layers that do, the first one shows.
 - When any stored profile has more than five, a save can freeze the keyboard whatever it writes. `SaveRun` then needs `isFreezeAccepted`, which the app passes only after its warning. Afterwards the app asks to unplug the keyboard, which clears the leftover layer.
 - While the profile in use has more than five, no other profile can be saved, because the end of every save makes the keyboard load the profile in use. If saving that profile itself fails, the old one with six layers is loaded again. That can't be avoided.
 - A save never writes file 15, because it isn't needed, and `SaveGuard` refuses it. Only creating or deleting a profile does, see below.
@@ -127,6 +128,7 @@ Deleting the last profile and creating it again worked on the real keyboard on 2
 - `--session=2` (`ProfilePart`, then `SettingsPart`): a macro that repeats while its key is held; then the settings of the keyboard and of Game Mode, each put back before the next, the polling rate last. All of it worked on the real keyboard on 29 December 2026, except the press distance and the animation of Game Mode, which were not in it then.
 - `--session=4` (`SettingsPart`): only Game Mode, with those two. They worked on the real keyboard the same day. Its way back writes file 72 exactly as in the backup (`SettingsApproval`'s `gameFile`). `SettingsPlan` allows that only when nothing but the depth where Rapid Trigger starts differs from what the app writes. The app never passes it.
 - `--session=3` (`ListPart`): creates and deletes a copy of a profile. With five profiles it deletes the last one and creates it again from the backup, after doing that on a simulated copy (`Rehearsal`). Run on the real keyboard on 29 December 2026. With five profiles it never asks to switch to the one it created.
+- `--session=5` (`ProfilePart`): effects on chosen keys. Not run on the real keyboard, which refuses them until the owner agrees.
 
 Rules:
 

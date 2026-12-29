@@ -60,6 +60,11 @@ public sealed class ListPart(Guide guide, ProfileListSaver saver, Action<Backup,
             && profiles.All(entry => read.Files.GetValueOrDefault(entry.Id)?.SequenceEqual(info.Files[entry.Id]) == true));
         var original = new Original(path, source, isFull);
         StoredProfile wanted = Wanted(original, backup);
+        if (saver.ProblemOf(wanted) is { } problem)
+        {
+            throw new KeyboardException($"{problem} Nothing was written."); // or a deleted profile couldn't come back
+        }
+
         if (isFull)
         {
             Screen.Say("");

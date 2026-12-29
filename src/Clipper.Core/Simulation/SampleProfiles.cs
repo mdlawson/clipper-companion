@@ -26,9 +26,9 @@ internal static class SampleProfiles
         AddLighting(
             files,
             28000,
-            Effect(0x7e20, 0, 0, [(0x20, 0x60, 0xff)], AllKeys),
             Effect(0x7e20, 0, 0, [(0xff, 0x80, 0x00)], [W, A, S, D]),
-            Effect(0x7e20, 0, 0, [(0xf0, 0xf0, 0xf0)], [Escape, 40, 44]));
+            Effect(0x7e20, 0, 0, [(0xf0, 0xf0, 0xf0)], [Escape, 40, 44]),
+            Effect(0x7e20, 0, 0, [(0x20, 0x60, 0xff)], AllKeys));
         AddActions(
             files,
             28000,
@@ -48,13 +48,13 @@ internal static class SampleProfiles
         AddLighting(
             files,
             28100,
-            Effect(0x4cb9, 4, 4, [], AllKeys),
             Effect(0xff7b, 5, 5, [(0xff, 0x26, 0x00), (0x3c, 0x4b, 0xff)], [30, 31, 32, 33, 34, 35, 36, 37, 38, 39]),
-            Effect(0x7e20, 0, 0, [(0x00, 0xc0, 0x40)], [Backspace]));
+            Effect(0x7e20, 0, 0, [(0x00, 0xc0, 0x40)], [Backspace]),
+            Effect(0x4cb9, 4, 4, [], AllKeys));
 
         // Parts that can't be read: the press distances point at another kind of file, and one layer is unknown.
         AddCommonParts(files, 28200, "Games", 0);
-        AddLighting(files, 28200, Effect(0x7e20, 0, 0, [(0x80, 0x00, 0xff)], AllKeys), Effect(0x1234, 3, 9, [], [W, A, S, D]));
+        AddLighting(files, 28200, Effect(0x1234, 3, 9, [], [W, A, S, D]), Effect(0x7e20, 0, 0, [(0x80, 0x00, 0xff)], AllKeys));
         U16(28202).CopyTo(files[28200], 24);
         U16(28201).CopyTo(files[28200], 16);
     }

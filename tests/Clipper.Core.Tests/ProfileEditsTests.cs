@@ -113,7 +113,7 @@ public class ProfileEditsTests
         StoredProfile stored = StoredProfile.ReadAll(keyboard.Files, isIso: true)[0].Profile!;
         var edits = new ProfileEdits(stored);
         Assert.Equal((6, false, 6), (edits.LayerCount, edits.IsChanged, edits.Preview.Lighting.Value!.Layers.Count));
-        Assert.Contains("6 layers", edits.LightingProblem);
+        Assert.Contains(isAnimated ? "6 different colours and effects" : "6 layers", edits.LightingProblem);
         Assert.Throws<InvalidDataException>(edits.Build);
         Assert.Throws<InvalidDataException>(edits.ToFile);
 
@@ -142,7 +142,7 @@ public class ProfileEditsTests
     [Fact]
     public void EffectsAndKeyColoursReplaceEachOther()
     {
-        _edits.UseKeyColours("#FF2800"); // the profile had only layers
+        _edits.SetColour(Board, "#FF2800");
         Assert.All(Board, key => Assert.Equal("#ff2800", _edits.Document.Lighting!.Keys![Keys.Label(key)]));
         _edits.SetColour([W], "#00ff00");
         AnimatedEffect wave = AnimatedEffect.All.Single(effect => effect.Name == "colour wave");
@@ -151,6 +151,63 @@ public class ProfileEditsTests
         Assert.Equal("Colour wave", ProfileDescriptions.Key(_edits.Preview, ProfileView.Lighting, W).Caption);
         _edits.UseKeyColours("#0000ff");
         Assert.Equal("#00ff00", _edits.Document.Lighting!.Keys![Keys.Label(W)]);
+    }
+
+    /// <summary>Café has a green Backspace, a colour wave on the numbers and a rainbow on all other keys.</summary>
+    [Fact]
+    public void KeysKeepTheirEffectWhenOthersChange()
+    {
+        Assert.Equal((3, 2), (_edits.Lights!.Count, _edits.Lights.EffectCount));
+        _edits.SetColour([W], "#00C040"); // the colour that Backspace has
+        Assert.Equal((3, null), (_edits.LayerCount, _edits.LightingProblem));
+        Assert.Equal(["Colour #00C040: W"], Changes(_edits));
+
+        AnimatedEffect pulse = AnimatedEffect.Named("colour pulse")!;
+        _edits.SetKeyEffect([Q, A], pulse, speed: 3, colours: ["#ff0000", "#0000ff"]);
+        _edits.SetKeyEffect([D], pulse, speed: 5, colours: ["#ff0000", "#0000ff"]);
+        Assert.Equal((5, null), (_edits.LayerCount, _edits.LightingProblem));
+        Assert.Contains("Colour pulse: A, Q", Changes(_edits));
+
+        StoredProfile stored = _edits.Build();
+        LayerSettings[] layers = [.. stored.Document.Lighting!.Layers!];
+        Assert.Equal(5, layers.Length);
+        Assert.Equal(Board.Select(Keys.Label).Order(), layers.SelectMany(layer => layer.Keys!).Order()); // each key once
+        Assert.Equal("static", layers[^1].Effect);
+        Assert.True(new ProfileEdits(stored).Lights!.LooksLike(_edits.Lights!));
+
+        _edits.SetColour([Z], "#ffffff");
+        Assert.Contains("6 different colours and effects", _edits.LightingProblem);
+        Assert.Throws<InvalidDataException>(_edits.Build);
+        _edits.SetColour([One], "#eeeeee"); // more than the app can open is still shown
+        Assert.Equal(("#EEEEEE", 7), (ProfileDescriptions.Key(_edits.Preview, ProfileView.Lighting, One).Caption, _edits.LayerCount));
+        Assert.Throws<InvalidDataException>(_edits.Build);
+        _edits.SetColour(Board, "#ffffff");
+        Assert.Equal((1, 62), (_edits.ColourCount, _edits.Document.Lighting!.Keys!.Count));
+    }
+
+    [Fact]
+    public void AnEffectOnAllKeysButOneStaysThatWay()
+    {
+        _edits.SetEffect(AnimatedEffect.All[0]);
+        _edits.SetColour([W], null);
+        StoredProfile stored = _edits.Build();
+        LayerSettings only = Assert.Single(stored.Document.Lighting!.Layers!);
+        Assert.Equal((61, false), (only.Keys!.Count, only.Keys.Contains("W")));
+        Assert.Equal("No light", ProfileDescriptions.Key(_edits.Preview, ProfileView.Lighting, W).Caption);
+
+        _edits.SetKeyEffect([W], AnimatedEffect.All[0]);
+        Assert.Null(Assert.Single(_edits.Document.Lighting!.Layers!).Keys); // one effect on all keys again
+    }
+
+    /// <summary>As the firmware shows them, see docs/firmware.md.</summary>
+    [Fact]
+    public void WhereLayersOverlapTheFirstOneShows()
+    {
+        const string File = """{"format":"clipper-profile","version":1,"lighting":{"layers":[{"effect":"static","flags":1,"speed":0,"direction":0,"colours":["#ff0000"],"keys":["Q","W"]},{"effect":"static","flags":1,"speed":0,"direction":0,"colours":["#0000ff"],"keys":["W","A"]}]}}""";
+        _edits.Open(ProfileDocument.Parse(File));
+        Assert.Equal("#FF0000", ProfileDescriptions.Key(_edits.Preview, ProfileView.Lighting, W).Caption);
+        _edits.SetColour([D], "#0000ff");
+        Assert.Equal((2, "#ff0000", "#0000ff"), (_edits.ColourCount, _edits.Document.Lighting!.Keys!["W"], _edits.Document.Lighting.Keys["A"]));
     }
 
     [Fact]

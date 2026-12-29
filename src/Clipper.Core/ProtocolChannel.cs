@@ -66,7 +66,7 @@ internal sealed class ProtocolChannel(IHidTransport transport, TimeSpan? replyTi
     public static ProtocolChannel ForList(IHidTransport transport, ListApproval approval)
     {
         ArgumentNullException.ThrowIfNull(approval);
-        return !transport.IsSimulated && (approval.Change is null ? "There is nothing to change." : Formats.NewKinds.ListProblem) is { } problem
+        return !transport.IsSimulated && (approval.Change is null ? "There is nothing to change." : approval.Change.NewProfile is { } created ? Formats.NewKinds.ProblemOf(created) : Formats.NewKinds.ListProblem) is { } problem
             ? throw new CommandNotAllowedException(problem)
             : new(transport, maxMissedReplies: 1) { _guard = typeof(ListGuard), StopsAtForeignReplies = true };
     }

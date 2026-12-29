@@ -1,3 +1,4 @@
+using Clipper.GuidedTest;
 using Clipper.Core;
 using Clipper.Core.Tests;
 using Clipper.Formats;
@@ -120,6 +121,24 @@ public sealed class AppOnFirmwareTests : IDisposable
                 }
             }
         }
+    }
+
+    [FirmwareFact]
+    public void EffectsOnChosenKeysAreShown()
+    {
+        using var keyboard = new FirmwareKeyboard();
+        Backup before = Read(keyboard);
+        ushort id = FileReferences.ProfileIds(before.Files[15])[0];
+        StoredProfile old = Profile(before, id);
+        TrySet set = Assert.Single(Sessions.Fifth).Make(old);
+        Assert.Equal(SaveOutcome.Saved, Saver(keyboard).Save(id, old, ProfileEditor.Apply(old, set.Document)).Outcome);
+        AssertHealthy(keyboard, layers: 4);
+        FirmwareEmulator emulator = keyboard.Emulator;
+        int[] Look() => [.. ((int[])[26, 30, 9]).Select(emulator.Light)]; // W with the rainbow, 1 that pulses, F that is still
+        int[] first = Look();
+        emulator.Draw(frames: 7);
+        int[] then = Look();
+        Assert.True(first[0] != then[0] && first[1] != then[1] && first[2] == then[2] && first[2] != 0, $"{string.Join(" ", first)} / {string.Join(" ", then)}");
     }
 
     [FirmwareFact]

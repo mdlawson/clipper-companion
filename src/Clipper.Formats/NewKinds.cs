@@ -8,6 +8,7 @@ public static class NewKinds
 {
     public const string Macros = "macros and typed text";
     public const string SeveralActions = "several actions on one key";
+    public const string KeyEffects = "animated effects on chosen keys";
     public const string Board = "brightness, Win lock and indicator lights";
     public const string GameMode = "Game Mode";
     public const string GamePollingRate = "the polling rate of Game Mode";
@@ -18,7 +19,10 @@ public static class NewKinds
     /// What a real keyboard refuses. Each line stands alone: remove one only after the owner's yes to exactly that kind, together with its
     /// line in NewKindsTests. The savers and the connection both follow this list, and then the guided test offers the kind.
     /// </summary>
-    public static IReadOnlyList<string> Refused { get; } = [];
+    public static IReadOnlyList<string> Refused { get; } =
+    [
+        KeyEffects,
+    ];
 
     /// <summary>Why no profile can be created or deleted on a real keyboard yet, or null.</summary>
     public static string? ListProblem => Refused.Contains(Profiles) ? "Profiles can't be created or deleted on a real keyboard yet." : null;
@@ -26,12 +30,20 @@ public static class NewKinds
     /// <summary>Why this change can't be saved to a real keyboard yet, or null.</summary>
     public static string? ProblemOf(ProfileDocument before, ProfileDocument after) => Problem(
     [
+        .. before.HasSame("lighting", after) || !HasKeyEffects(after) ? (string[])[] : [KeyEffects],
         .. before.HasSame("macros", after) ? (string[])[] : [Macros],
         .. before.HasSame("multiAction", after) ? (string[])[] : [SeveralActions],
     ]);
 
+    /// <summary>Why this profile can't be created on a real keyboard yet, or null.</summary>
+    public static string? ProblemOf(StoredProfile created) => ListProblem ?? ProblemOf(new ProfileDocument(), created.Document);
+
     /// <inheritdoc cref="ProblemOf(ProfileDocument, ProfileDocument)"/>
     public static string? ProblemOf(SettingsPlan plan) => Problem(plan.Kinds);
+
+    // One effect on all keys was seen working on a real keyboard.
+    private static bool HasKeyEffects(ProfileDocument document) =>
+        document.Lighting?.Layers is { } layers && layers.Any(layer => layer.Effect != "static") && layers is not [{ Keys: null }];
 
     private static string? Problem(IReadOnlyList<string> kinds) => kinds.Where(Refused.Contains).ToArray() is { Length: > 0 } refused
         ? $"Changes to {string.Join(" and ", refused)} can't be saved to a real keyboard yet. Changes can be saved to a file."

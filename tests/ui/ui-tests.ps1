@@ -548,6 +548,34 @@ try {
         Invoke-Ui @('invoke', 'UndoButton')
         Wait-Value 'ColourCount' '5 of 5 colours used'
     }
+    Test-UI 'An effect on chosen keys leaves the others alone' {
+        Invoke-MoreMenu 'DiscardButton'
+        Wait-Value 'ColourCount' '3 of 5 colours used'
+        Invoke-Ui @('invoke', 'Key26')
+        Select-Choice 'KeyEffect' 'Colour pulse'
+        Wait-Name 'Key26' 'W, Colour pulse'
+        Wait-Value 'ColourCount' '4 of 5 colours and effects used'
+        Wait-Value 'EffectTitle' 'Colour pulse on the selected key'
+        Select-Choice 'EffectSpeed' 'Fast'
+        Save-Screenshot '12-key-effect'
+        Invoke-Ui @('invoke', 'Key4') # A keeps its colour
+        Invoke-Ui @('wait-for', 'EffectTitle', '--gone', '-t', '3000')
+        for ($i = 0; $i -lt 2; $i++) { Invoke-Ui @('invoke', 'UndoButton') }
+        Wait-Value 'ColourCount' '3 of 5 colours used'
+    }
+    Test-UI 'One key can have a colour while an effect is on all others' {
+        Select-Choice 'LightingKind' 'Rainbow wave'
+        Wait-Value 'EffectTitle' 'Rainbow wave on all keys'
+        Invoke-Ui @('invoke', 'Key26')
+        Invoke-Ui @('invoke', 'PaletteRed')
+        Wait-Value 'ColourCount' '2 of 5 colours and effects used'
+        Wait-Name 'Key4' 'A, Rainbow wave'
+        Save-Screenshot '12-effect-and-colour'
+        for ($i = 0; $i -lt 2; $i++) { Invoke-Ui @('invoke', 'UndoButton') }
+        Wait-Value 'ColourCount' '3 of 5 colours used'
+        for ($i = 0; $i -lt 2; $i++) { Invoke-Ui @('invoke', ('Key20', 'Key8')[$i]); Invoke-Ui @('invoke', ('PaletteRed', 'PaletteOrange')[$i]) }
+        Wait-Value 'ColourCount' '5 of 5 colours used'
+    }
     Test-UI 'Discard can be undone' {
         Invoke-MoreMenu 'DiscardButton'
         Wait-Value 'ColourCount' '3 of 5 colours used'

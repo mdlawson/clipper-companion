@@ -9,6 +9,7 @@ The app matches Corsair's Web Hub for this keyboard, apart from calibration and 
 | Part | Built | Seen on screen | On the real keyboard |
 |---|---|---|---|
 | Lighting, key assignments, press distances, names | yes | yes | works, see "What worked on the real keyboard" in `docs/formats.md` |
+| Animated effects on chosen keys, mixed with colours | yes | no | refused, until the owner agrees to try it (`--session=5` of the guided test) |
 | The view of keys with Fn | yes | yes | one letter with its own action works |
 | Macros, typed text, several actions on one key | yes | yes | works |
 | Macros that repeat while the key is held | yes | yes | works |
@@ -16,17 +17,19 @@ The app matches Corsair's Web Hub for this keyboard, apart from calibration and 
 | Creating, copying and deleting profiles | yes | copying and deleting | deleting, and creating one from a backup, work |
 | Corsair's .cprofile files | yes | yes | not needed. Files open correctly both ways between the app and Web Hub |
 
-The installed app of the owner was updated again on 29 December 2026 and has all of this, except that its .cprofile files of simple profiles have one empty entry more than Web Hub's. The owner opened it, and it shows the profiles and backups.
+The installed app of the owner was updated again on 29 December 2026 and has all of this, except effects on chosen keys and which layer shows where layers overlap (it shows the last, the keyboard the first).
+Its .cprofile files of simple profiles have one empty entry more than Web Hub's. The owner opened it, and it shows the profiles and backups.
 Macros that repeat and were saved with the version before play once until they are saved again. Update it only when the owner asks.
 
-The last full run of the UI tests, in Windows Sandbox on 29 December 2026, passed all 75 in about 13 minutes, and all screenshots were looked at. In the run before,
+The last full run of the UI tests, in Windows Sandbox on 29 December 2026, passed all 75 in about 13 minutes, and all screenshots were looked at.
+Two tests of effects on chosen keys were added since, and have not run yet. In the run before,
 "Ctrl+click adds a key" failed once: its first plain click, on W, selected nothing. The cause is not known. If it comes back, look for a click that the app
 loses in `KeyboardView`; don't add a retry to the test, which would hide it. Tell the owner before a run: the window can take the focus, and they may be playing.
 
 ## Next, in this order
 
-1. **Animated effects on chosen keys**, mixed with painted keys, with a count of the five layers. Then maybe layers for Ctrl, Alt and Shift.
-   See `docs/ideas.md`.
+1. **Animated effects on chosen keys**: run the UI tests, then ask the owner whether to try them on the real keyboard. After a yes, remove the line in `NewKinds`.
+2. Maybe layers for Ctrl, Alt and Shift. See `docs/ideas.md`.
 
 ## Open decisions, for the owner
 

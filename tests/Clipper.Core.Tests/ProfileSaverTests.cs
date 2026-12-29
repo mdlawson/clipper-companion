@@ -101,7 +101,7 @@ public sealed class ProfileSaverTests : IDisposable
     public void ADistancePointerIntoTheLightingIsNeverWrittenThrough()
     {
         SimulatedKeyboard keyboard = WithDistancesPointingAtLighting();
-        byte[] lighting = [.. keyboard.Files[28211]];
+        byte[] lighting = [.. keyboard.Files[28212]];
         IReadOnlyList<(ushort Id, StoredProfile? Profile, string? Problem)> all = StoredProfile.ReadAll(keyboard.Files, isIso: true);
         StoredProfile games = all.Single(p => p.Id == Games).Profile!;
         Assert.True(games.HasStandInDistances);
@@ -109,7 +109,7 @@ public sealed class ProfileSaverTests : IDisposable
         SaveResult result = Saver(keyboard).Save(Games, games, games);
 
         Assert.Equal(SaveOutcome.Saved, result.Outcome);
-        Assert.Equal(lighting, keyboard.Files[28211]);
+        Assert.Equal(lighting, keyboard.Files[28212]);
         Assert.Equal(2.0, Read(keyboard, Games).Document.Press!.Default); // no stand-in needed any more
     }
 
@@ -1210,8 +1210,8 @@ public sealed class ProfileSaverTests : IDisposable
     {
         SimulatedKeyboard keyboard = SimulatedKeyboard.WithSampleProfiles();
         keyboard.Files[Games].AsSpan(16, 2).Clear();
-        keyboard.Files[28210] = [0x69, 0x6c, 1, 0, .. keyboard.Files[28210][4..8]];
-        BitConverter.GetBytes((ushort)28211).CopyTo(keyboard.Files[Games], 24);
+        keyboard.Files[28210] = [0x69, 0x6c, 1, 0, .. keyboard.Files[28210][8..12]];
+        BitConverter.GetBytes((ushort)28212).CopyTo(keyboard.Files[Games], 24);
         return keyboard;
     }
 

@@ -33,10 +33,10 @@ public sealed class ProfileDescriptionsTests : IDisposable
     public void LightingDetailsListEveryLayerFromTheTop()
     {
         Assert.Equal(
-            ["Layer 2 (on top): Static", "Colour: #FF8000", "Layer 1: Static", "Colour: #2060FF"],
+            ["Layer 1 (on top): Static", "Colour: #FF8000", "Layer 3: Static", "Colour: #2060FF"],
             Lines(ProfileDescriptions.KeyDetails(Everyday, ProfileView.Lighting, W)));
         Assert.Equal(
-            ["Layer 2 (on top): Unknown effect (1234), speed slow, direction unknown (9)", "Layer 1: Static", "Colour: #8000FF"],
+            ["Layer 1 (on top): Unknown effect (1234), speed slow, direction unknown (9)", "Layer 2: Static", "Colour: #8000FF"],
             Lines(ProfileDescriptions.KeyDetails(Games, ProfileView.Lighting, W)));
     }
 
@@ -44,11 +44,11 @@ public sealed class ProfileDescriptionsTests : IDisposable
     public void LightingSummaryCountsKeysAndNamesIndicators()
     {
         string[] lines = Lines(ProfileDescriptions.Summary(Cafe, ProfileView.Lighting, isIso: true));
-        Assert.Equal("Layer 3 (on top): Static, 1 key", lines[0]);
-        Assert.Contains("Layer 2: Colour wave, speed fast, direction left, 10 keys", lines);
-        Assert.Contains("Layer 1: Rainbow wave, speed medium, direction right, all keys", lines);
+        Assert.Equal("Layer 1 (on top): Colour wave, speed fast, direction left, 10 keys", lines[0]);
+        Assert.Contains("Layer 2: Static, 1 key", lines);
+        Assert.Contains("Layer 3: Rainbow wave, speed medium, direction right, all keys", lines);
         Assert.Contains("Win lock indicator: #FF0000", lines);
-        Assert.Equal(["Layer 1: Rainbow wave, speed medium, direction right"], Lines(ProfileDescriptions.KeyDetails(Cafe, ProfileView.Lighting, Q)));
+        Assert.Equal(["Layer 3: Rainbow wave, speed medium, direction right"], Lines(ProfileDescriptions.KeyDetails(Cafe, ProfileView.Lighting, Q)));
     }
 
     [Theory]

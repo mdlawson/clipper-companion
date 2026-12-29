@@ -214,7 +214,7 @@ public class ProfileEditorTests
     private void MakeOnlyThePressDistancesOfGamesWrong()
     {
         _files[Games].AsSpan(16, 2).Clear();
-        _files[28210] = [0x69, 0x6c, 1, 0, .. _files[28210][4..8]];
-        BitConverter.GetBytes((ushort)28211).CopyTo(_files[Games], 24);
+        _files[28210] = [0x69, 0x6c, 1, 0, .. _files[28210][8..12]];
+        BitConverter.GetBytes((ushort)28212).CopyTo(_files[Games], 24);
     }
 }

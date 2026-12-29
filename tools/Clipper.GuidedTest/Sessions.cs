@@ -13,10 +13,12 @@ public static class Sessions
 
     public static IReadOnlyList<PlannedSet> Second { get; } = [new(NewKinds.Macros, TrySet.RepeatingMacro)];
 
-    /// <param name="number">1: what worked already. 2: a macro that repeats, and the settings. 3: creating and deleting a profile. 4: only Game Mode.</param>
+    public static IReadOnlyList<PlannedSet> Fifth { get; } = [new(NewKinds.KeyEffects, TrySet.KeyEffects)];
+
+    /// <param name="number">1: what worked already. 2: a macro that repeats, and the settings. 3: creating and deleting a profile. 4: only Game Mode. 5: effects on chosen keys.</param>
     public static GuidedRun Make(int number, Guide guide, ProfileSaver profiles, SettingsSaver settings, ProfileListSaver list, Action<Backup, StoredProfile, string>? rehearse = null)
     {
-        var profilePart = new ProfilePart(guide, profiles, number == 2 ? Second : First, offersRepair: number == 1);
+        var profilePart = new ProfilePart(guide, profiles, number switch { 2 => Second, 5 => Fifth, _ => First }, offersRepair: number == 1);
         var settingsPart = new SettingsPart(guide, settings, number == 4 ? [NewKinds.GameMode] : SettingsPart.All);
         var listPart = new ListPart(guide, list, rehearse);
         return new GuidedRun(guide, [profilePart, settingsPart, listPart], number switch
@@ -25,6 +27,7 @@ public static class Sessions
             2 => [profilePart, settingsPart],
             3 => [listPart],
             4 => [settingsPart],
+            5 => [profilePart],
             _ => throw new ArgumentOutOfRangeException(nameof(number)),
         });
     }

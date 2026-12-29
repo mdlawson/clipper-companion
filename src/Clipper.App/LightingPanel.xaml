@@ -14,7 +14,7 @@
             Header="Lighting"
             Choice="{x:Bind Editor.Kind, Mode=OneWay}" />
 
-        <StackPanel Spacing="8" Visibility="{x:Bind Editor.IsKeyColours, Mode=OneWay}">
+        <StackPanel Spacing="8" Visibility="{x:Bind Editor.IsEditable, Mode=OneWay}">
             <TextBlock AutomationProperties.AutomationId="PaintHelp" Text="{x:Bind Editor.PaintHelp, Mode=OneWay}" TextWrapping="Wrap" />
             <ItemsRepeater ItemsSource="{x:Bind vm:LightingEditor.Palette, Mode=OneTime}">
                 <ItemsRepeater.Layout>
@@ -56,6 +56,12 @@
                     Content="No light"
                     IsEnabled="{x:Bind Editor.CanPaint, Mode=OneWay}" />
             </StackPanel>
+            <local:ChoiceBox
+                MinWidth="220"
+                AutomationProperties.AutomationId="KeyEffect"
+                Header="Effect on the selected keys"
+                Choice="{x:Bind Editor.KeyEffect, Mode=OneWay}"
+                IsEnabled="{x:Bind Editor.CanPaint, Mode=OneWay}" />
             <TextBlock
                 AutomationProperties.AutomationId="ColourCount"
                 AutomationProperties.LiveSetting="Polite"
@@ -70,6 +76,7 @@
         </StackPanel>
 
         <StackPanel Spacing="8" Visibility="{x:Bind Editor.IsEffect, Mode=OneWay}">
+            <TextBlock AutomationProperties.AutomationId="EffectTitle" Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Editor.EffectTitle, Mode=OneWay}" TextWrapping="Wrap" />
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <local:ChoiceBox
                     MinWidth="110"

@@ -48,6 +48,7 @@ A file has at most 4096 bytes: a longer one damages the next (F). Every file tak
 ### Lighting list and layers
 
 List: `69 6c`, a two-byte count, then for each layer `08 00 ..` (R). At most five layers (F, R).
+Each layer has its own keys. A key that is in several shows the first of them in the list (F). The app gives each key to one layer only.
 
 Layer (R, and F for what is accepted):
 `type (2, high byte first)  flags  speed  direction  00  count of colours  colours  count of keys  keys`.

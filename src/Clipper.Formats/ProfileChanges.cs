@@ -10,7 +10,7 @@ public static class ProfileChanges
         return
         [
             .. before.HasSame("name", after) || after.Name is null ? (Detail[])[] : [new("Name", after.Name)],
-            .. before.HasSame("lighting", after) || after.Lighting is null ? [] : Lighting(before.Lighting?.VisibleColours(isIso), after.Lighting, board),
+            .. before.HasSame("lighting", after) || after.Lighting is null ? [] : Lighting(KeyLights.Of(before.Lighting, isIso), after.Lighting, board, isIso),
             .. Indicators(before.Indicators, after.Indicators),
             .. ByKey(before, after, OwnAction).Select(line => new Detail(line.Name, line.Value)),
             .. ByKey(before, after, FnAction).Select(line => new Detail($"Fn+{line.Name}", line.Value)),
@@ -20,11 +20,12 @@ public static class ProfileChanges
         ];
     }
 
-    private static IEnumerable<Detail> Lighting(KeyMap<string>? before, LightingSettings after, string[] board)
+    private static IEnumerable<Detail> Lighting(KeyLights? before, LightingSettings after, string[] board, bool isIso)
     {
-        if (after.Layers is { } layers)
+        KeyLights? now = KeyLights.Of(after, isIso);
+        if (now is null || AnimatedEffect.Of(after) is not null)
         {
-            foreach (LayerSettings layer in layers)
+            foreach (LayerSettings layer in after.Layers ?? [])
             {
                 yield return new("Lighting", layer.Keys is null ? $"{layer.Effect} on all keys" : $"{layer.Effect} on {layer.Keys.Count} keys");
             }
@@ -32,14 +33,15 @@ public static class ProfileChanges
             yield break;
         }
 
-        string? Before(string key) => before?.TryGet(key, out string? colour) == true ? colour : null;
-        string? After(string key) => after.Keys?.TryGet(key, out string? colour) == true ? colour : null;
-        bool wasAnimated = before is null;
-        foreach (var group in board.Where(key => wasAnimated || Before(key) != After(key)).GroupBy(After))
+        foreach (var group in board.Where(key => before is null || !KeyLights.IsSame(before.Look(key), now.Look(key))).GroupBy(key => KeyLights.IdOf(now.Look(key))))
         {
-            yield return group.Key is null
-                ? new("No light", KeyList(group, board))
-                : new($"Colour {Rgba.Parse(group.Key)}", KeyList(group, board), Rgba.Parse(group.Key));
+            string keys = KeyList(group, board);
+            yield return now.Look(group.First()) switch
+            {
+                null => new("No light", keys),
+                { } look when KeyLights.IsStill(look) => new($"Colour {Rgba.Parse(look.Colours[0])}", keys, Rgba.Parse(look.Colours[0])),
+                { } effect => new(ProfileDescriptions.Capital(effect.Effect), keys),
+            };
         }
     }
 

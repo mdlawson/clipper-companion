@@ -109,17 +109,16 @@ public static class ProfileDescriptions
 
     private static string Millimetres(double value) => $"{value:0.0} mm";
 
-    private static string Capital(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
+    internal static string Capital(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
 
     // Lighting
 
-    /// <summary>The key's layers, highest first, with their numbers counted from 1.</summary>
+    /// <summary>The key's layers, the one that shows first, with their numbers counted from 1.</summary>
     private static IEnumerable<(int Number, Effect Effect)> LayersOf(Profile profile, byte key) =>
         (profile.Lighting.Value?.Layers ?? [])
             .Select((layer, i) => (Number: i + 1, Effect: layer.Value))
             .Where(layer => layer.Effect?.Keys.Contains(key) == true)
-            .Select(layer => (layer.Number, layer.Effect!))
-            .Reverse();
+            .Select(layer => (layer.Number, layer.Effect!));
 
     private static (string Caption, Rgba? Colour) LightingCaption(Profile profile, byte key)
     {
@@ -171,9 +170,9 @@ public static class ProfileDescriptions
     {
         var details = new List<Detail>();
         IReadOnlyList<Part<Effect>> layers = profile.Lighting.Value?.Layers ?? [];
-        for (int i = layers.Count - 1; i >= 0; i--)
+        for (int i = 0; i < layers.Count; i++)
         {
-            string title = $"Layer {i + 1}{(i == layers.Count - 1 && i > 0 ? " (on top)" : "")}";
+            string title = $"Layer {i + 1}{(i == 0 && layers.Count > 1 ? " (on top)" : "")}";
             if (layers[i].Value is not { } effect)
             {
                 details.Add(new(title, Unreadable));

@@ -48,7 +48,7 @@ internal static class ProfileDocumentReader
         {
             return new LightingSettings(null, [.. layers.Select(layer => new LayerSettings(
                 layer.Name, layer.Flags, layer.Speed, layer.Direction, [.. layer.Colours.Select(Hex)],
-                layer.Keys.Count >= 60 ? null : [.. layer.Keys.Where(board.Contains).Select(Keys.Label)]))]);
+                board.All(layer.Keys.Contains) ? null : [.. layer.Keys.Where(board.Contains).Select(Keys.Label)]))]);
         }
 
         var keys = new KeyMap<string>();

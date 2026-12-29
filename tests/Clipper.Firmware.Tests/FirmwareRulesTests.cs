@@ -250,6 +250,78 @@ public sealed class FirmwareRulesTests : IDisposable
         Assert.Equal([0], LayersAfterSaving([Layer(type, flags, chosen, speed: 0, direction: directions[0])]));
     }
 
+    /// <summary>Not for the effects that need typing: the emulator has no key scanning, so they stay dark.</summary>
+    [FirmwareTheory]
+    [InlineData(0x6500, 0, 0, 4)] // horizon
+    [InlineData(0x4cb9, 0, 0, 4)] // rainbow wave
+    [InlineData(0x87ab, 0, 0, 6)] // spiral rainbow
+    [InlineData(0x2200, 1, 3, 0)] // watercolour
+    [InlineData(0xff7b, 1, 2, 4)] // colour wave
+    [InlineData(0xc090, 1, 2, 4)] // visor
+    [InlineData(0xfaa5, 1, 2, 0)] // colour shift
+    [InlineData(0x4fad, 1, 2, 0)] // colour pulse
+    public void AnEffectStaysOnItsKeys(int type, int flags, int colours, int direction)
+    {
+        byte[] some = [20, 26, 8], still = [4, 5];
+        byte[][] chosen = [.. Enumerable.Range(1, colours).Select(Colour)];
+        LayersAfterSaving([Layer(type, flags, chosen, some, direction: direction), Layer(0x7e20, 1, [Colour(1)], still, speed: 0)]);
+        int colour = _keyboard.Light(4);
+        Assert.NotEqual(0, colour);
+        var seen = new HashSet<int>();
+        for (int i = 0; i < 100; i++)
+        {
+            _keyboard.Draw(frames: 1);
+            seen.Add(_keyboard.Light(20));
+            Assert.All(still, key => Assert.Equal(colour, _keyboard.Light(key)));
+            Assert.All(AllKeys.Except(some).Except(still), key => Assert.Equal(0, _keyboard.Light(key)));
+        }
+
+        Assert.True(seen.Count > 5, $"{seen.Count} colours");
+    }
+
+    [FirmwareFact]
+    public void WhereLayersOverlapTheFirstOneShows()
+    {
+        byte[] one = Layer(0x7e20, 1, [Colour(1)], [4, 5], speed: 0), two = Layer(0x7e20, 1, [Colour(2)], [5, 6], speed: 0);
+        LayersAfterSaving([one, two]);
+        Assert.NotEqual(_keyboard.Light(4), _keyboard.Light(6));
+        Assert.Equal(_keyboard.Light(4), _keyboard.Light(5));
+        LayersAfterSaving([two, one]);
+        Assert.Equal(_keyboard.Light(6), _keyboard.Light(5));
+    }
+
+    /// <summary>One profile after the other on the same keyboard, each with up to five layers of any kind that share no key.</summary>
+    [FirmwareTheory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void MixedLayersDoNotCrash(int seed)
+    {
+        var random = new Random(seed);
+        (int Type, int Flags, int Colours, int Direction)[] kinds =
+        [
+            (0x7e20, 1, 1, 0), (0x6500, 0, 0, 4), (0x4cb9, 0, 0, 1), (0x87ab, 0, 0, 7), (0x2200, 3, 1, 0), (0x2200, 1, 3, 0), (0xff7b, 1, 2, 2), (0xff7b, 2, 0, 5), (0xc090, 1, 2, 4),
+            (0xc090, 2, 0, 4), (0xa209, 1, 2, 0), (0xa209, 2, 0, 0), (0xf9b1, 1, 2, 0), (0xf9b1, 2, 0, 0), (0xfaa5, 1, 2, 0), (0xfaa5, 2, 0, 0), (0x4fad, 1, 2, 0), (0x4fad, 2, 0, 0),
+        ];
+        byte[][][] sets =
+        [
+            .. Enumerable.Range(0, 40).Select(_ =>
+            {
+                int count = random.Next(1, 6);
+                byte[] keys = [.. AllKeys];
+                random.Shuffle(keys);
+                return Enumerable.Range(0, count).Select(i =>
+                {
+                    (int type, int flags, int colours, int direction) = kinds[random.Next(kinds.Length)];
+                    byte[] own = i == 0 ? [keys[0]] : [.. keys.Skip(1).Where((_, at) => at % count == i)]; // the first has one key only
+                    return Layer(type, flags, [.. Enumerable.Range(1, colours).Select(Colour)], own, speed: type == 0x7e20 ? 0 : random.Next(3, 6), direction: direction);
+                }).ToArray();
+            }),
+        ];
+        Assert.Equal(sets.Select(set => set.Length), LayersAfterSaving(sets));
+        Assert.Empty(_keyboard.TakeWarnings());
+    }
+
     [FirmwareFact]
     public void SixFlashTapPairsAreTheLimit()
     {

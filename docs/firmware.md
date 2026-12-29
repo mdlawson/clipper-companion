@@ -15,6 +15,10 @@ Corsair's firmware, parts of it and recorded answers from it are never committed
 - After a crash the keys, the lights and USB stop until the keyboard is unplugged.
 - More than 32 layers crash at once, each time the profile loads. (Real: this once needed a factory reset. Never try it.)
 - A layer with settings it doesn't accept is left out, without an error.
+- An effect changes only the keys of its own layer. Keys in no layer stay dark. (emulated, for every effect that needs no typing)
+- A key that is in several layers shows the first of them in the list. (emulated)
+- Up to five layers of any mix of effects and still colours, with different keys, loaded one set after the other without a crash. (emulated)
+- Type ripple and type gradient stay dark in the emulator, because it has no key scanning. So it is not known whether typing on other keys lights them.
 
 | Effect | Flags and colours | Directions |
 |---|---|---|

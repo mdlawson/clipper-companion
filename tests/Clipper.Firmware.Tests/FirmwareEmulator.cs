@@ -16,7 +16,7 @@ internal sealed class FirmwareEmulator : IDisposable
 {
     private const uint Program = 0x08006000, Return = 0x08100000, StackTop = 0x20018c00;
     private const uint Request = 0x2001fe00, Answer = 0x20011710, State = 0x2000b604, ProfileSetting = 0x2000b843;
-    private const uint LayerSlots = 0x2001193c, FrameClock = 0x2000d298, SharedBuffer = 0x200111c8, FileTable = 0x200107b0, KeyStates = 0x2000e068;
+    private const uint LayerSlots = 0x2001193c, Lights = 0x20011954, FrameClock = 0x2000d298, SharedBuffer = 0x200111c8, FileTable = 0x200107b0, KeyStates = 0x2000e068;
     private const int StorageSize = 0x100000, BlockSize = 0x1000, KeyStateSize = 48;
 
     /// <summary>For one call, because the firmware can loop forever. A limit in time would make every call 15 ms slower.</summary>
@@ -58,6 +58,13 @@ internal sealed class FirmwareEmulator : IDisposable
     /// <summary>How many lighting layers are running.</summary>
     public int Layers => Slots().Count(slot => slot != 0);
 
+    /// <summary>What a key shows, as red, green and blue. A still colour is a little different from the stored one.</summary>
+    public int Light(int key)
+    {
+        byte[] colour = Read(Lights + (3 * (uint)key), 3);
+        return (colour[0] << 16) | (colour[1] << 8) | colour[2];
+    }
+
     /// <summary>Signs of damage, such as a file written over the next one. Reading them clears them.</summary>
     public IReadOnlyList<string> TakeWarnings()
     {
@@ -89,7 +96,7 @@ internal sealed class FirmwareEmulator : IDisposable
         }
     }
 
-    /// <summary>Draws this many frames of the lighting.</summary>
+    /// <summary>Draws this many frames of the lighting, the last layer first, as the keyboard's own loop does.</summary>
     public void Draw(int frames)
     {
         for (int i = 0; i < frames; i++)

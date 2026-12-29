@@ -4,7 +4,7 @@ using Clipper.GuidedTest;
 
 namespace Clipper.Core.Tests;
 
-/// <summary>Sessions 2 to 4 of the guided test.</summary>
+/// <summary>Sessions 2 to 5 of the guided test.</summary>
 public sealed class GuidedSessionsTests : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("clipper-tests-").FullName;
@@ -65,6 +65,35 @@ public sealed class GuidedSessionsTests : IDisposable
         Assert.Contains("press distance in Game Mode: worked", Result());
         Assert.Contains("Game Mode animation: worked", Result());
         Assert.Contains("exactly as stored in the backup", screen.Text);
+    }
+
+    [Fact]
+    public void EffectsOnChosenKeysAreTriedAndPutBack()
+    {
+        SimulatedKeyboard keyboard = Keyboard();
+        Snapshot before = new(keyboard);
+        var screen = new Person();
+        Assert.True(Run(5, keyboard, screen), screen.Text);
+        before.AssertSame(keyboard);
+        AssertNoMarks();
+        Assert.Equal(2, screen.Saves);
+        Assert.Contains("typing effect on chosen keys: worked", Result());
+
+        StoredProfile original = StoredProfile.ReadAll(keyboard.Files, isIso: true)[1].Profile!;
+        TrySet set = Assert.Single(Sessions.Fifth).Make(original);
+        Assert.Equal(["lighting list"], ProfileEditor.Apply(original, set.Document).DifferencesFrom(original));
+        Assert.Equal(4, ProfileEditor.Apply(original, set.Document).LayerCount);
+    }
+
+    /// <summary>Until the owner has agreed to a kind, a real keyboard isn't even opened for it.</summary>
+    [Fact]
+    public void ARealKeyboardIsNotOpenedForWhatItRefuses()
+    {
+        var real = new RealKeyboard();
+        var screen = new Person();
+        Assert.True(GuidedRuns.Make(5, real, _folder, screen).Run());
+        Assert.Equal((0, 0), (real.TimesOpened, screen.Count));
+        Assert.Contains("still refuses everything in this session", screen.Text);
     }
 
     [Fact]
@@ -312,7 +341,7 @@ public sealed class GuidedSessionsTests : IDisposable
         Assert.Contains("skipped", screen.Text);
     }
 
-    /// <summary>The owner agreed to everything in the guided test, so none of it is left out.</summary>
+    /// <summary>The owner agreed to everything in these sessions, so none of it is left out.</summary>
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
@@ -321,7 +350,6 @@ public sealed class GuidedSessionsTests : IDisposable
     public void ARealKeyboardIsOpenedForEverySession(int session)
     {
         var real = new RealKeyboard();
-        Assert.Empty(real.RefusedKinds);
         Assert.Throws<InvalidOperationException>(() => GuidedRuns.Make(session, real, _folder, new Person()).Run());
         Assert.Equal(1, real.TimesOpened);
         AssertNoMarks();

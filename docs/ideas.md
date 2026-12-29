@@ -3,11 +3,6 @@
 Notes for work that hasn't started. Nothing here was tried on a real keyboard unless it says so. "Emulated" means that the firmware's own code did it in
 an emulator, "read" that it was only seen in the code. Limits are in [firmware.md](firmware.md).
 
-## Animated effects on chosen keys
-
-The firmware supports this: each lighting layer has its own list of keys. Painted keys take one still layer for each colour, so
-three colours leave room for two effects. Five layers in all is the limit, and the app has to show how many are used. Where layers overlap was not looked at.
-
 ## Actions while Ctrl, Alt or Shift is held
 
 - An action has flags 4 for Ctrl, 8 for Alt and 10 for Shift (hexadecimal). Bit 3, 4 or 5 in that key's switches must be cleared. (emulated for Ctrl)

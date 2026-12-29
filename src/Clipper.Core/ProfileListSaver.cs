@@ -84,6 +84,9 @@ public sealed class ProfileListSaver(KeyboardConnector keyboard, string backupFo
     /// <summary>Why profiles can't be created or deleted on this keyboard yet, or null.</summary>
     public string? Problem => keyboard.IsSimulated ? null : NewKinds.ListProblem;
 
+    /// <summary>Why this profile can't be created on this keyboard yet, or null.</summary>
+    public string? ProblemOf(StoredProfile created) => keyboard.IsSimulated ? null : NewKinds.ProblemOf(created);
+
     /// <summary>Why the profile at this position can't be deleted now, or null. Writing the list makes the keyboard load the profile in use by its position.</summary>
     public static string? DeleteProblem(int index, int count, int? active) =>
         count < 2 ? "The last profile can't be deleted."
@@ -93,7 +96,7 @@ public sealed class ProfileListSaver(KeyboardConnector keyboard, string backupFo
 
     public ListResult Save(ListApproval approval, IProgress<BackupProgress>? progress = null)
     {
-        if (Problem is { } refusal)
+        if ((approval.Change.NewProfile is { } created ? ProblemOf(created) : Problem) is { } refusal)
         {
             return new ListResult(ListOutcome.NotChanged, refusal, null, false, false);
         }

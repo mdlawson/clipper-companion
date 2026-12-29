@@ -152,6 +152,33 @@ public sealed record TrySet(string Title, ProfileDocument Document, IReadOnlyLis
         return new TrySet(title, document, steps, missing);
     }
 
+    /// <summary>Four layers: three effects on different keys, and a still colour on the others.</summary>
+    public static TrySet KeyEffects(StoredProfile original)
+    {
+        ProfileDocument document = original.Document.Copy();
+        var lights = new KeyLights();
+        foreach (string key in Keys.OnBoard(original.IsIso).Order().Select(Keys.Label))
+        {
+            lights.SetColour(key, "#0000ff");
+        }
+
+        Give("rainbow wave", ["W", "A", "S", "D"]);
+        Give("colour pulse", ["1", "2", "3", "4", "5"], "#ff0000", "#00ff00");
+        Give("type gradient", ["H", "J", "K", "L"], "#ff0000", "#ffffff");
+        document.Lighting = lights.ToSettings(original.IsIso);
+        return new TrySet("Effects on chosen keys", document,
+        [
+            new("effects on chosen keys", "Look at W, A, S and D, at the numbers 1 to 5, and at the other keys.", "A rainbow moves over W, A, S and D. 1 to 5 pulse in red and green. All others are blue, apart from H, J, K and L."),
+            new("typing effect on chosen keys", "Press H, J, K and L, one after the other. Then press F and G.", "H, J, K and L light up in red or white when pressed. F and G stay blue."),
+        ], []);
+
+        void Give(string effect, string[] keys, params string[] colours)
+        {
+            LayerSettings look = AnimatedEffect.Named(effect)!.With(colours: colours);
+            Array.ForEach(keys, key => lights.SetEffect(key, look));
+        }
+    }
+
     public static TrySet SeveralActions(StoredProfile original)
     {
         const string Kind = "several actions on one key";

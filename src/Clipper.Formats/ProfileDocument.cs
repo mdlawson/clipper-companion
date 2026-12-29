@@ -23,7 +23,8 @@ public sealed record LightingSettings(KeyMap<string>? Keys, IReadOnlyList<LayerS
         var colours = new KeyMap<string>();
         foreach (LayerSettings layer in Layers)
         {
-            foreach (string key in layer.Keys ?? [.. Formats.Keys.OnBoard(isIso).Order().Select(Formats.Keys.Label)])
+            // The first layer of a key is the one that shows.
+            foreach (string key in (layer.Keys ?? [.. Formats.Keys.OnBoard(isIso).Order().Select(Formats.Keys.Label)]).Where(key => !colours.Contains(key)))
             {
                 colours[key] = layer.Colours[0];
             }

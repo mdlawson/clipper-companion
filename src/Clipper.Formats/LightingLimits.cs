@@ -72,9 +72,11 @@ public sealed record AnimatedEffect(string Name, IReadOnlyList<int> Directions, 
         new("visor", [4], 2, 0), new("type gradient", [], 2, 0), new("type ripple", [], 2, 0),
     ];
 
+    public static AnimatedEffect? Named(string name) => All.FirstOrDefault(effect => effect.Name == name);
+
     /// <summary>The effect when it is the whole lighting of a profile and can be edited as such, or null.</summary>
     public static AnimatedEffect? Of(LightingSettings? lighting) =>
-        lighting?.Layers is [{ Keys: null } only] ? All.FirstOrDefault(effect => effect.Name == only.Effect) : null;
+        lighting?.Layers is [{ Keys: null } only] ? Named(only.Effect) : null;
 
     /// <summary>Whether a layer uses random colours.</summary>
     public static bool IsRandom(LayerSettings layer) => (layer.Flags & 2) != 0;

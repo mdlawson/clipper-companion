@@ -53,12 +53,17 @@ public sealed class ProfileEdits
     /// <summary>The number of different colours when every key has a fixed one, or null for other lighting.</summary>
     public int? ColourCount => Document.Lighting?.VisibleColours(Original.IsIso) is { } keys ? keys.Select(key => key.Value).Distinct(StringComparer.OrdinalIgnoreCase).Count() : null;
 
+    /// <summary>The look of each key, or null for lighting that this app can't edit key by key.</summary>
+    public KeyLights? Lights => KeyLights.Of(Document.Lighting, Original.IsIso);
+
     /// <summary>Why the lighting can't be saved yet, or null.</summary>
     public string? LightingProblem => (ColourCount, LayerCount) switch
     {
         (0, _) => "No key has a colour. Give at least one key a colour before saving.",
         (_, <= LightingLimits.MaxLayers) => null,
         ({ } colours, var layers) when colours == layers => $"{colours} colours are in use, and more than {LightingLimits.MaxLayers} can freeze the keyboard. Use fewer before saving.",
+        (null, var layers) when Lights is { } lights && lights.Count == layers =>
+            $"{layers} different colours and effects are in use, and more than {LightingLimits.MaxLayers} can freeze the keyboard. Use fewer before saving.",
         (_, var layers) => $"The lighting has {layers} layers, and more than {LightingLimits.MaxLayers} can freeze the keyboard. Choose other lighting before saving.",
     };
 
@@ -107,40 +112,37 @@ public sealed class ProfileEdits
 
     public void SetName(string name) => Change(document => document.Name = name.Trim());
 
-    /// <param name="colour">Like "#ff8000", or null for no light. Replaces an animated effect.</param>
-    public void SetColour(IEnumerable<byte> keys, string? colour) => Change(document =>
+    /// <param name="colour">Like "#ff8000", or null for no light. Other keys keep their colour or effect.</param>
+    public void SetColour(IEnumerable<byte> keys, string? colour) => ChangeLights(lights =>
     {
-        KeyMap<string> colours = document.Lighting?.VisibleColours(Original.IsIso) ?? [];
         foreach (string key in keys.Select(Keys.Label))
         {
-            if (colour is null)
-            {
-                colours.Remove(key);
-            }
-            else
-            {
-                colours[key] = colour.ToLowerInvariant();
-            }
+            lights.SetColour(key, colour);
         }
-
-        document.Lighting = new LightingSettings(colours, null);
     });
 
-    /// <summary>One colour per key again after an effect: the last colours there were, or else one colour for every key.</summary>
-    public void UseKeyColours(string colour)
-    {
-        KeyMap<string>? last = _undo.Prepend(Original.Document).Append(Document).Select(document => document.Lighting?.VisibleColours(Original.IsIso)).LastOrDefault(colours => colours?.Count > 0);
-        Change(document =>
+    /// <summary>Gives these keys an effect. Other keys keep their colour or effect.</summary>
+    public void SetKeyEffect(IEnumerable<byte> keys, AnimatedEffect effect, int speed = 4, int direction = 0, bool isRandom = false, IReadOnlyList<string>? colours = null) =>
+        ChangeLights(lights =>
         {
-            document.Lighting = new LightingSettings(last ?? [], null);
-            if (last is null)
+            foreach (string key in keys.Select(Keys.Label))
             {
-                foreach (byte key in Board())
-                {
-                    document.Lighting.Keys![Keys.Label(key)] = colour.ToLowerInvariant();
-                }
+                lights.SetEffect(key, effect.With(speed, direction, isRandom, colours));
             }
         });
+
+    /// <summary>A look for each key again after one effect on all: the last looks there were, or else one colour for every key.</summary>
+    public void UseKeyColours(string colour)
+    {
+        KeyLights? last = _undo.Prepend(Original.Document).Append(Document).Where(document => AnimatedEffect.Of(document.Lighting) is null)
+            .Select(document => KeyLights.Of(document.Lighting, Original.IsIso)).LastOrDefault(lights => lights?.IsEmpty == false);
+        ChangeLights(lights =>
+        {
+            foreach (string key in last is null ? Board().Select(Keys.Label) : [])
+            {
+                lights.SetColour(key, colour);
+            }
+        }, last ?? new KeyLights());
     }
 
     public void SetEffect(AnimatedEffect effect, int speed = 4, int direction = 0, bool isRandom = false, IReadOnlyList<string>? colours = null) =>
@@ -391,6 +393,13 @@ public sealed class ProfileEdits
         Show(document);
     }
 
+    private void ChangeLights(Action<KeyLights> change, KeyLights? start = null) => Change(document =>
+    {
+        KeyLights lights = start ?? KeyLights.Of(document.Lighting, Original.IsIso) ?? new KeyLights();
+        change(lights);
+        document.Lighting = lights.ToSettings(Original.IsIso);
+    });
+
     // Anything but the number of colours or layers has to fit the keyboard at every step.
     private void Check(ProfileDocument document)
     {
@@ -408,7 +417,7 @@ public sealed class ProfileEdits
     private void RestoreOrder(ProfileDocument document)
     {
         ProfileDocument original = Original.Document.Copy();
-        document.Lighting = IsBack("lighting") || (Original.LayerCount <= LightingLimits.MaxLayers && LooksLikeOriginal()) ? original.Lighting : document.Lighting;
+        document.Lighting = IsBack("lighting") || (Original.LayerCount <= LightingLimits.MaxLayers && KeyLights.Of(document.Lighting, Original.IsIso) is { } now && KeyLights.Of(original.Lighting, Original.IsIso) is { } then && now.LooksLike(then)) ? original.Lighting : document.Lighting;
         document.Press = IsBack("pressDistance") ? original.Press : document.Press;
         document.RapidTrigger = IsBack("rapidTrigger") ? original.RapidTrigger : document.RapidTrigger;
         document.TapHold = IsBack("tapHold") ? original.TapHold : document.TapHold;
@@ -417,9 +426,6 @@ public sealed class ProfileEdits
         document.MultiAction = IsBack("multiAction") ? original.MultiAction : document.MultiAction;
         document.TapLock = document.TapLock is not null && original.TapLock is not null && document.TapLock.Order().SequenceEqual(original.TapLock.Order())
             ? original.TapLock : document.TapLock;
-
-        bool LooksLikeOriginal() => document.Lighting?.Keys is { } now && original.Lighting?.VisibleColours(Original.IsIso) is { } then
-            && now.Count == then.Count && now.All(key => then.TryGet(key.Key, out string? colour) && colour == key.Value);
 
         // Comparing as JSON ignores the order of an object's properties.
         bool IsBack(string section) => document.SectionText(section) is { } now && original.SectionText(section) is { } then

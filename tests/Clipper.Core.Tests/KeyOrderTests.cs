@@ -11,12 +11,12 @@ public class KeyOrderTests
     private const byte Fn = 122, RightAlt = 111, Space = 44, Menu = 101;
 
     [Theory]
-    [InlineData(true, "b6aca902904e76a0435ea8aa2c60256ffce346cd")]
-    [InlineData(false, "37ee5c424ad1c2784910b50af681f73de88353a7")]
+    [InlineData(true, "ffcaf81bfc2cb3841f1f26751f4c9bb540f51366")]
+    [InlineData(false, "66cca37fea8d1513cbef03973311eb9e403fab32")]
     public void EditsGiveTheSameBytesAsBeforeTheKeysWereMoved(bool isIso, string expected)
     {
         StoredProfile original = StoredProfile.ReadAll(SimulatedKeyboard.WithSampleProfiles().Files, isIso).Single(profile => profile.Id == 28100).Profile!;
-        var result = new StringBuilder(original.Document.ToJson());
+        var result = new StringBuilder();
         foreach (Action<ProfileEdits> edit in (Action<ProfileEdits>[])
         [
             e => e.SetColour([Fn], "#ff0000"),
@@ -29,6 +29,8 @@ public class KeyOrderTests
         ])
         {
             var edits = new ProfileEdits(original);
+            edits.SetColour(Keys.OnBoard(isIso), null); // the lighting of the sample, and the order of its keys, are not what this is about
+            edits.SetColour(Keys.OnBoard(isIso), "#654321");
             edit(edits);
             StoredProfile built = edits.Build();
             result.Append(edits.ToFile()).Append(Convert.ToHexString(built.Raw));

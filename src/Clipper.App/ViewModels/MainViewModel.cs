@@ -544,7 +544,13 @@ public sealed partial class MainViewModel : ObservableObject
             StoredProfile original = edits.Original;
             bool isCopy = kind == ListChangeKind.Copy;
             string name = NewProfiles.FreeName(isCopy ? original.Name : $"Profile {names.Length + 1}", names);
-            return new PlannedListChange(title, null, ProfileListChange.Create(list, isCopy ? NewProfiles.Copy(original, name) : NewProfiles.Plain(original, name)), name,
+            StoredProfile created = isCopy ? NewProfiles.Copy(original, name) : NewProfiles.Plain(original, name);
+            if (_listSaver.ProblemOf(created) is { } notYet)
+            {
+                return Refused(notYet);
+            }
+
+            return new PlannedListChange(title, null, ProfileListChange.Create(list, created), name,
             [
                 new Detail("New profile", $"{name}, in place {names.Length + 1}"),
                 new Detail("Contents", !isCopy ? "Standard keys and press distances, with a moving rainbow"

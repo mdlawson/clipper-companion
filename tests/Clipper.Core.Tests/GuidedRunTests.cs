@@ -253,8 +253,8 @@ public sealed class GuidedRunTests : IDisposable
         SimulatedKeyboard keyboard = SimulatedKeyboard.WithSampleProfiles();
         const ushort Games = 28200;
         keyboard.Files[Games].AsSpan(16, 2).Clear(); // the third profile can be read, but not its distances
-        keyboard.Files[28210] = [0x69, 0x6c, 1, 0, .. keyboard.Files[28210][4..8]];
-        BitConverter.GetBytes((ushort)28211).CopyTo(keyboard.Files[Games], 24);
+        keyboard.Files[28210] = [0x69, 0x6c, 1, 0, .. keyboard.Files[28210][8..12]];
+        BitConverter.GetBytes((ushort)28212).CopyTo(keyboard.Files[Games], 24);
         Assert.Contains(Profiles(keyboard), profile => profile.HasStandInDistances);
         var no = new Person();
         Assert.True(Run(keyboard, no));

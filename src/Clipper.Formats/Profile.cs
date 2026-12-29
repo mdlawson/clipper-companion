@@ -35,7 +35,7 @@ public readonly record struct Rgba(byte R, byte G, byte B, byte Opacity)
     private static byte Hex(string text, int at) => Convert.ToByte(text.Substring(at, 2), 16);
 }
 
-/// <summary>Lighting layers, lowest first. Later layers draw over earlier ones.</summary>
+/// <summary>Lighting layers. A key that is in several shows the first of them.</summary>
 public sealed record Lighting(IReadOnlyList<Part<Effect>> Layers);
 
 public sealed record Effect(ushort Type, byte Flags, byte Speed, byte Direction, IReadOnlyList<Rgba> Colours, IReadOnlyList<byte> Keys)

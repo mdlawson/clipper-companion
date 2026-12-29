@@ -15,7 +15,7 @@ The app matches Corsair's Web Hub for this keyboard, apart from calibration and 
 | Creating, copying and deleting profiles | yes | no | refused until the owner agrees |
 | Corsair's .cprofile files | yes | no | not needed, but never tried with Web Hub |
 
-The installed app of the owner is an older version without the last four rows, the Fn view and the fix for a file left open.
+The installed app of the owner was updated on 29 December 2026 and has all of this. It was not opened yet, so that is still to be checked.
 
 ## Next, in this order
 
@@ -31,8 +31,8 @@ The installed app of the owner is an older version without the last four rows, t
 3. **Guided test 3**: deleting and creating a profile. It has the most risk and needs its own yes. A deleted profile exists only in the backup until it is
    made again, with new file numbers.
 4. **.cprofile files**: open one from Web Hub in the app, and one from the app in Web Hub.
-5. **Update the installed app** once the owner asks. There is no tried way yet to do that from this repository. The backups are in the app's own folder, and
-   uninstalling deletes them, so copy that folder first.
+5. **Open the installed app** with the owner, and check that it lists the older backups. Update it again only when they ask. The backups are in the app's own
+   folder, and uninstalling deletes them, so copy that folder first.
 6. **After that: animated effects on chosen keys**, mixed with painted keys, with a count of the five layers. Then maybe layers for Ctrl, Alt and Shift.
    See `docs/ideas.md`.
 

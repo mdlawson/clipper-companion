@@ -24,8 +24,8 @@ public sealed class GuidedRunTests : IDisposable
 
         AssertPutBack(keyboard, before);
         Assert.False(File.Exists(Mark));
-        Assert.Equal(3, screen.Questions.Count(q => q.StartsWith("Type yes and press Enter to save", StringComparison.Ordinal)));
-        Assert.Equal(10, screen.Choices);
+        Assert.Equal(5, screen.Questions.Count(q => q.StartsWith("Type yes and press Enter to save", StringComparison.Ordinal)));
+        Assert.Equal(13, screen.Choices);
         string result = File.ReadAllText(Assert.Single(Directory.GetFiles(_folder, "result-*.txt")));
         Assert.DoesNotContain("not possible", result);
         Assert.DoesNotContain("FAILED", result);
@@ -50,13 +50,15 @@ public sealed class GuidedRunTests : IDisposable
 
             string[] own = ["Y", "N", "U", "S", "Q", "E", "Enter", "Esc", "Bksp", "Fn"]; // these answer, so they stay as they are
             string[] changed = [.. set.Document.Remap!.Names.Except(original.Document.Remap!.Names), .. set.Document.TapHold!.Names.Except(original.Document.TapHold!.Names),
-                .. set.Document.TapLock!.Except(original.Document.TapLock!), .. set.Document.RapidTrigger!.Names.Except(original.Document.RapidTrigger!.Names)];
+                .. set.Document.TapLock!.Except(original.Document.TapLock!), .. set.Document.RapidTrigger!.Names.Except(original.Document.RapidTrigger!.Names),
+                .. set.Document.Macros!.Names.Except(original.Document.Macros!.Names), .. set.Document.MultiAction!.Names.Except(original.Document.MultiAction!.Names)];
             Assert.NotEmpty(changed);
             Assert.Empty(changed.Intersect(own));
         }
 
         Assert.Equal(
-            ["Fn keys", "FlashTap", "Rapid Trigger", "Tap Lock", "indicator colours", "key combinations", "keys that do nothing", "mouse or media keys", "renaming", "tap and hold"],
+            ["Fn keys", "FlashTap", "Rapid Trigger", "Tap Lock", "indicator colours", "key combinations", "keys that do nothing", "macro", "mouse or media keys", "renaming",
+                "several actions on one key", "tap and hold", "typed text"],
             all.Distinct().Order(StringComparer.Ordinal).OrderBy(kind => kind == "Fn keys" ? 0 : 1));
     }
 
@@ -107,7 +109,7 @@ public sealed class GuidedRunTests : IDisposable
         Assert.Contains("DIDN'T WORK", screen.Text);
     }
 
-    /// <summary>Each of the three saves goes wrong at different moments. The next start puts the profile back first.</summary>
+    /// <summary>Each of the five saves goes wrong at different moments. The next start puts the profile back first.</summary>
     [Theory]
     [InlineData(nameof(SimulatedFault.Refused))]
     [InlineData(nameof(SimulatedFault.Unanswered))]
@@ -119,7 +121,7 @@ public sealed class GuidedRunTests : IDisposable
     {
         SimulatedFault fault = Enum.Parse<SimulatedFault>(kind);
         int notPutBack = 0;
-        for (int save = 1; save <= 3; save++)
+        for (int save = 1; save <= 5; save++)
         {
             foreach (byte command in (byte[])[Command.Open, Command.Create, Command.BeginWrite, Command.WriteMore, Command.Delete, Command.Set])
             {
@@ -186,7 +188,7 @@ public sealed class GuidedRunTests : IDisposable
     [Fact]
     public void AClosedWindowIsPutBackAtTheNextStart()
     {
-        for (int at = 1; at <= 14; at++)
+        for (int at = 1; at <= 19; at++)
         {
             Clear();
             SimulatedKeyboard keyboard = SimulatedKeyboard.WithSampleProfiles();
@@ -242,7 +244,7 @@ public sealed class GuidedRunTests : IDisposable
         }
 
         Assert.True(Run(keyboard, screen, Others));
-        Assert.Equal(3, screen.Saves);
+        Assert.Equal(5, screen.Saves);
         Assert.Contains("Please close: Clipper Companion", screen.Text);
     }
 

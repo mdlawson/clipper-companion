@@ -61,7 +61,7 @@ internal static partial class ActionWriter
         }
 
         uint whileHeld = hasSteps && macro.IsWhileHeld ? AssignmentReader.WhileHeldOption : 0;
-        return new KeyAction(flags, AssignmentReader.PlayOptions | whileHeld, 0, hasText ? TextFile(macro.Text!) : StepsFile(macro.Steps!));
+        return new KeyAction(flags, AssignmentReader.PlayOptions | whileHeld, 0, hasText ? TextFile(macro.Text!) : StepsFile(macro.Steps!, macro.IsWhileHeld));
     }
 
     public static KeyAction[] MultiAction(string key, MultiActionSettings settings)
@@ -112,7 +112,7 @@ internal static partial class ActionWriter
             ? [0xac, 3, 0, 0, 0, 0, (byte)text.Length, (byte)(text.Length >> 8), .. new byte[8], .. Encoding.ASCII.GetBytes(text)]
             : throw new InvalidDataException("Typed text must be 1 to 200 plain letters, digits or signs.");
 
-    private static byte[] StepsFile(IReadOnlyList<string> steps)
+    private static byte[] StepsFile(IReadOnlyList<string> steps, bool isRepeated)
     {
         if (steps.Count is 0 or > MaxSteps)
         {
@@ -137,8 +137,23 @@ internal static partial class ActionWriter
             throw new InvalidDataException($"The macro never releases {Keys.UsageName(down.First())}.");
         }
 
+        if (isRepeated && contents.Count % 8 == 0)
+        {
+            contents.Add(0); // the byte that repeats it needs a place after the last step
+        }
+
         Pad(contents);
         int blocks = contents.Count / 8;
+        if (isRepeated)
+        {
+            if (blocks > AssignmentReader.MaxRepeatedBlocks)
+            {
+                throw new InvalidDataException("A macro that repeats can have about 60 steps at most. With more, the keyboard would send wrong keys.");
+            }
+
+            contents[^1] = AssignmentReader.RepeatAtEnd;
+        }
+
         return [0xac, 0x30, (byte)blocks, (byte)(blocks >> 8), .. new byte[12], .. contents];
 
         static void Pad(List<byte> bytes)

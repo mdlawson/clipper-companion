@@ -34,6 +34,8 @@ Flag 1 means chosen colours and 2 random ones. The speed is 3 to 5. Every layer 
 - A file has at most 4096 bytes. It accepts more without an error, and damages the next file.
 - The key action map takes key codes up to 145. Higher ones overwrite other memory.
 - A key has one action for each trigger. With two, the last one wins.
+- A macro can repeat (see "Key actions" in [formats.md](formats.md)) only up to 16 blocks of eight bytes. In a longer one it sends wrong keys or stops after
+  the first round. One that plays once can be longer. When the key is let go, the keys that the macro holds are released. (emulated)
 - It loads at most five profiles.
 - It takes at most six FlashTap pairs. A seventh overwrites other settings.
 - Without a fourth reference after its name, a profile's seventh and eighth byte of the name count as one. If a file with that number exists,

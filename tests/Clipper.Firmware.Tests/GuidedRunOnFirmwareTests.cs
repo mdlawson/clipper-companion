@@ -45,7 +45,7 @@ public sealed class GuidedRunOnFirmwareTests : IDisposable
         bool isPutBack = Run(1, keyboard, screen);
 
         Assert.True(isPutBack, screen.Text);
-        Assert.Equal(10, screen.Watched);
+        Assert.Equal(13, screen.Watched);
         Assert.Equal(["4: down 225, down 30", "5: ", "6: down 36"], pressed);
         ushort mine = FileReferences.ProfileIds(before[15])[3];
         Dictionary<ushort, byte[]> after = emulator.Files();
@@ -68,7 +68,7 @@ public sealed class GuidedRunOnFirmwareTests : IDisposable
         StoredSettings settings = Settings(keyboard);
         var screen = new Person(_ => AssertHealthy(emulator));
         Assert.True(Run(2, keyboard, screen), screen.Text);
-        Assert.True(screen.Watched == 15, screen.Text);
+        Assert.True(screen.Watched == 12, screen.Text);
         Assert.DoesNotContain("FAILED", screen.Text);
         Assert.Contains("press distance in Game Mode: not possible", screen.Text); // the factory's file isn't one this app can write exactly
         Assert.True(Settings(keyboard).HasSameContents(settings));

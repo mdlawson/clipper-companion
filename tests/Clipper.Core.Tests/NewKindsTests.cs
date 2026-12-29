@@ -54,11 +54,11 @@ public sealed class NewKindsTests : IDisposable
     }
 
     [Theory]
-    [InlineData(AssignmentKind.Macro, true)]
-    [InlineData(AssignmentKind.Text, true)]
-    [InlineData(AssignmentKind.MultiAction, true)]
-    [InlineData(AssignmentKind.TapLock, false)]
-    public void ARealKeyboardIsOpenedForKeysTheOwnerAgreedTo(AssignmentKind kind, bool isUntried)
+    [InlineData(AssignmentKind.Macro)]
+    [InlineData(AssignmentKind.Text)]
+    [InlineData(AssignmentKind.MultiAction)]
+    [InlineData(AssignmentKind.TapLock)]
+    public void ARealKeyboardIsOpenedForKeysTheOwnerAgreedTo(AssignmentKind kind)
     {
         SimulatedKeyboard simulated = SimulatedKeyboard.WithSampleProfiles();
         StoredProfile before = StoredProfile.Collect(simulated.Files[Café], id => simulated.Files.GetValueOrDefault(id), isIso: true);
@@ -70,7 +70,7 @@ public sealed class NewKindsTests : IDisposable
         SaveResult result = Saver(real).Save(new SaveApproval(Café, before.Raw, before, wanted));
         Assert.Equal((SaveOutcome.NothingWritten, 1), (result.Outcome, real.TimesOpened));
         Assert.Null(Saver(real).ProblemOf(before.Document, wanted.Document));
-        Assert.Equal(isUntried, UntriedChanges.Find(before, wanted).Count > 0);
+        Assert.Empty(UntriedChanges.Find(before, wanted));
 
         Assert.Equal(SaveOutcome.Saved, Saver(simulated).Save(new SaveApproval(Café, before.Raw, before, wanted)).Outcome);
         Assert.Empty(StoredProfile.Collect(simulated.Files[Café], id => simulated.Files.GetValueOrDefault(id), isIso: true).DifferencesFrom(wanted));

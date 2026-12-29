@@ -243,15 +243,28 @@ public class ProfileReaderTests
     }
 
     [Theory]
-    [InlineData(0x31, false)]
-    [InlineData(0x71, true)]
-    public void ReadsMacros(uint options, bool isWhileHeld)
+    [InlineData(0x31, 0, false)]
+    [InlineData(0x71, 0, false)] // stops when the key is let go, but plays only once
+    [InlineData(0x71, 1, true)]
+    [InlineData(0x71, 2, true)]
+    [InlineData(0x71, 3, false)]
+    public void ReadsMacros(uint options, byte end, bool isWhileHeld)
     {
         Assign(A, (0, 200, options, 0));
-        _files[200] = [0xac, 0x30, 2, 0, .. new byte[12], 1, 224, 12, 50, 1, 6, 0, 0, 7, 0x2c, 1, 2, 6, 2, 224, 0];
+        _files[200] = [0xac, 0x30, 2, 0, .. new byte[12], 1, 224, 12, 50, 1, 6, 0, 0, 7, 0x2c, 1, 2, 6, 2, 224, end];
         var macro = Assert.IsType<MacroBinding>(Bindings(A).Own);
         Assert.Equal(["L Ctrl down", "50 ms", "C down", "300 ms", "C up", "L Ctrl up"], macro.Steps);
         Assert.Equal(isWhileHeld, macro.IsWhileHeld);
+    }
+
+    [Fact]
+    public void AMacroThatRepeatsWithoutTheKeyIsUnknown()
+    {
+        Assign(A, (0, 200, 0x31, 0));
+        _files[200] = [0xac, 0x30, 1, 0, .. new byte[12], 1, 6, 12, 50, 2, 6, 0, 2];
+        Assert.IsType<UnknownBinding>(Bindings(A).Own);
+        _files[200] = [0xac, 0x30, 1, 0, .. new byte[12], 1, 6, 2, 6, 12, 50, 12, 2]; // the end of a wait, not of the macro
+        Assert.False(Assert.IsType<MacroBinding>(Bindings(A).Own).IsWhileHeld);
     }
 
     [Theory]

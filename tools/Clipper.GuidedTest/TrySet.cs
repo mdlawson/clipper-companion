@@ -118,31 +118,38 @@ public sealed record TrySet(string Title, ProfileDocument Document, IReadOnlyLis
     }
 
     /// <summary>Nothing here can press Enter or a letter that answers one of the questions, apart from the letters of "Clipper".</summary>
-    public static TrySet Macros(StoredProfile original)
+    public static TrySet Macros(StoredProfile original) => Macros(original, "Macros and typed text",
+    [
+        ("macro", new MacroSettings(["1 down", "50 ms", "1 up", "600 ms", "2 down", "50 ms", "2 up"], null, false), "Press {0} once and let go.", "A 1, a short pause, and a 2 show here."),
+        ("typed text", new MacroSettings(null, "Clipper 123", false), "Press {0} once.", "The text Clipper 123 shows here."),
+    ]);
+
+    public static TrySet RepeatingMacro(StoredProfile original) => Macros(original, "A macro that repeats",
+    [
+        ("macro while the key is held", new MacroSettings(["3 down", "50 ms", "3 up", "200 ms"], null, true), "Hold {0} for about two seconds, then let go.",
+            "Several 3 show here, one after the other. They stop when you let go."),
+    ]);
+
+    private static TrySet Macros(StoredProfile original, string title, IReadOnlyList<(string Kind, MacroSettings Macro, string Do, string Expected)> all)
     {
         ProfileDocument document = original.Document.Copy();
         var steps = new List<TryStep>();
         var missing = new List<(string, string)>();
         Queue<string> free = FreeLetters(document, fn: false);
-        Add("macro", new MacroSettings(["1 down", "50 ms", "1 up", "600 ms", "2 down", "50 ms", "2 up"], null, false), key => new(
-            "macro", $"Press {key} once and let go.", "A 1, a short pause, and a 2 show here."));
-        Add("macro while the key is held", new MacroSettings(["3 down", "50 ms", "3 up", "200 ms"], null, true), key => new(
-            "macro while the key is held", $"Hold {key} for about two seconds, then let go.", "Several 3 show here, one after the other. They stop when you let go."));
-        Add("typed text", new MacroSettings(null, "Clipper 123", false), key => new("typed text", $"Press {key} once.", "The text Clipper 123 shows here."));
-        return new TrySet("Macros and typed text", document, steps, missing);
-
-        void Add(string kind, MacroSettings macro, Func<string, TryStep> step)
+        foreach ((string kind, MacroSettings macro, string instruction, string expected) in all)
         {
             if (document.CanChangeActions && document.Macros is not null && free.TryDequeue(out string? key))
             {
                 document.Macros[key] = macro;
-                steps.Add(step(key));
+                steps.Add(new(kind, string.Format(System.Globalization.CultureInfo.InvariantCulture, instruction, key), expected));
             }
             else
             {
                 missing.Add((kind, NoFreeKey));
             }
         }
+
+        return new TrySet(title, document, steps, missing);
     }
 
     public static TrySet SeveralActions(StoredProfile original)

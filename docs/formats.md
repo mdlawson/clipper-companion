@@ -68,7 +68,7 @@ A key has one action for each value of flags, and codes go up to 145 (F).
 | Tap | 200 | 7000 | 0 | R |
 | Hold | 40 | 8004, and 80000 when another key also makes it a hold | 50 to 1000 ms | R |
 | Tap Lock | 0 | 8009 | 150 | R |
-| Macro or text | 0 or 1 | 31, and 40 to repeat while held | 0 | R |
+| Macro or text | 0 or 1 | 31, and 40 to stop a macro when the key is let go | 0 | R, and F for 40 |
 | Several actions, first to fourth | 200, 40, 80, 100 | see below | 0 | R |
 
 Flags and options are in hexadecimal. The times of several actions are bits that are added up (W):
@@ -91,7 +91,10 @@ Files of actions:
 | `ac 30`, number of blocks (2), twelve zeros, blocks of eight bytes | Macro, up to 400 steps (our limit) | R |
 
 Steps of a macro: `01 usage` down, `02 usage` up, `0c ms` a wait below 256, `07 ms (2)` a longer one. A step never crosses the end of a
-block: zeros fill the rest (W). Web Hub also has steps for the mouse, the wheel and waits over 65535 ms, which the app doesn't make.
+block: zeros fill the rest (W). When the last byte of the file is 1 or 2 and no part of a step, the macro starts again at its end (F). With all zeros
+there it plays once, also with option 40: that was seen on the real keyboard. So a macro that repeats while the key is held needs both, and with only
+the last byte it would go on after the key is let go. The app writes 2, in a block of its own when the last one is full, and shows a macro as repeating
+only when it has both. Web Hub also has steps for the mouse, the wheel and waits over 65535 ms, which the app doesn't make.
 
 ### Key switches
 
@@ -169,6 +172,9 @@ times, on the keys named here. The other ones of a kind are stored in the same w
 | With Fn | One letter that sends a digit |
 | Tap and hold | One letter: itself when tapped, a digit after 300 ms |
 | Tap Lock | Right Shift |
+| Macros | One letter: a digit, a wait of 600 ms and another digit |
+| Typed text | One letter that types letters, a space and digits |
+| Several actions on one key | One letter: one digit from press to release, another from deep press to deep release |
 | Press distance | One key |
 | Rapid Trigger | One letter, 0.5 mm, not continuous |
 | FlashTap | Two letters, the last one wins |
@@ -177,6 +183,9 @@ times, on the keys named here. The other ones of a kind are stored in the same w
 | Repairing press distances | One profile without complete distances of its own (`HasStandInDistances`) got them, and its keys work |
 
 Except for the repair, the original profile was put back every time and compared as a whole.
+
+What did not work: a macro that should repeat while its key is held played only once (29 December 2026). It had option 40 but zeros at its end. The app
+stores it differently since then, which repeats in the emulated firmware and was not tried on the real keyboard yet.
 
 ## What the firmware can't check
 

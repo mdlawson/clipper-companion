@@ -109,6 +109,26 @@ internal sealed class FirmwareEmulator : IDisposable
 
     public IReadOnlyList<(string What, int Usage)> Release(int key) => Move(key, isUp: 1, 0x08018984, 0x08018264);
 
+    /// <summary>Lets macros play for this many milliseconds, and returns what the computer gets.</summary>
+    public IReadOnlyList<(string What, int Usage)> Play(int milliseconds)
+    {
+        _typed.Clear();
+        for (int i = 0; i < milliseconds; i++)
+        {
+            Call(0x080140e0); // the waits of all macros
+            Set(0x2000f16d, 0); // USB has taken the last report
+            Set(0x2000d863, 0);
+            Call(0x0800bca0);
+            Set(0x2000d863, 0);
+            Call(0x08015418);
+        }
+
+        return [.. _typed];
+    }
+
+    /// <summary>Whether a key, but not Ctrl, Alt, Shift or Win, is down in the report for the computer.</summary>
+    public bool IsDown(int usage) => (Byte(0x2000ef9a + ((uint)usage / 8)) & (1 << (usage % 8))) != 0;
+
     /// <summary>Cuts the power and starts it again with the same storage.</summary>
     public void Replug()
     {

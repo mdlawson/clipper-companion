@@ -19,7 +19,13 @@ internal static class AssignmentReader
     internal const uint OtherKeyOption = 0x80000;
     internal const uint SendOptions = 0x41;
     internal const uint PlayOptions = 0x31;
-    internal const uint WhileHeldOption = 0x40;
+    internal const uint WhileHeldOption = 0x40; // stops a macro when the key is let go. What repeats it is the end of its file
+
+    /// <summary>The last byte of a macro that starts again. The firmware takes 1 as well.</summary>
+    internal const byte RepeatAtEnd = 2;
+
+    /// <summary>In a longer macro that repeats, the firmware sends wrong keys.</summary>
+    internal const int MaxRepeatedBlocks = 16;
     internal const uint TapLockOptions = 0x8009;
     internal const int TapLockDelay = 150;
     internal const int MaxTextLength = 200;
@@ -131,9 +137,12 @@ internal static class AssignmentReader
                 return new RemapBinding(action.Sends);
             }
 
-            if ((action.Options & ~WhileHeldOption) == PlayOptions && action.MacroSteps is not null)
+            // One that stops when the key is let go, but does not repeat, plays once like any other. Earlier versions of this app stored those.
+            // One that repeats and does not stop then is not something this app knows.
+            bool isWhileHeld = (action.Options & WhileHeldOption) != 0;
+            if ((action.Options & ~WhileHeldOption) == PlayOptions && action.MacroSteps is not null && (isWhileHeld || !action.IsRepeated))
             {
-                return new MacroBinding(action.MacroSteps, (action.Options & WhileHeldOption) != 0);
+                return new MacroBinding(action.MacroSteps, action.IsRepeated);
             }
 
             if (action is { Options: PlayOptions, Text: not null })
@@ -202,13 +211,16 @@ internal static class AssignmentReader
     private static UnknownBinding Unknown(IEnumerable<RawAction> actions) => new([.. actions.Select(a => a.Code)]);
 
     /// <summary>The steps in a macro's file, or null when it has other kinds of steps.</summary>
-    internal static IReadOnlyList<string>? ReadMacro(byte[] file) => RawAction.ReadMacro(file);
+    internal static IReadOnlyList<string>? ReadMacro(byte[] file) => RawAction.ReadMacro(file, out _);
 
     private sealed record RawAction(ushort Flags, uint Options, ushort Delay, string FileKind)
     {
         public string? Sends { get; private init; }
 
         public IReadOnlyList<string>? MacroSteps { get; private init; }
+
+        /// <summary>The macro starts again at its end.</summary>
+        public bool IsRepeated { get; private init; }
 
         public string? Text { get; private init; }
 
@@ -225,10 +237,12 @@ internal static class AssignmentReader
                 [byte first, byte second, ..] => $"file {id} kind {first:x2}{second:x2}",
                 _ => $"file {id} too short",
             };
+            bool isRepeated = false;
             return new RawAction(U16(data, 0), BinaryPrimitives.ReadUInt32LittleEndian(data[4..]), U16(data, 8), kind)
             {
                 Sends = file is [0x6e, 0x07, ..] ? ReadRemap(file) : null,
-                MacroSteps = file is [0xac, 0x30, ..] ? ReadMacro(file) : null,
+                MacroSteps = file is [0xac, 0x30, ..] ? ReadMacro(file, out isRepeated) : null,
+                IsRepeated = isRepeated,
                 Text = file is [0xac, 0x03, ..] ? ReadText(file) : null,
             };
         }
@@ -260,15 +274,21 @@ internal static class AssignmentReader
             }
         }
 
-        internal static List<string>? ReadMacro(byte[] data)
+        internal static List<string>? ReadMacro(byte[] data, out bool isRepeated)
         {
+            isRepeated = false;
             var steps = new List<string>();
             for (int i = 16; i < data.Length;)
             {
                 switch (data[i])
                 {
+                    case var end when i % 8 == 7 && i == data.Length - 1: // no step fits here
+                        isRepeated = end is 1 or RepeatAtEnd;
+                        i++;
+                        break;
                     case 0:
                         i += 8 - (i % 8); // steps are padded to blocks of eight
+                        isRepeated = i == data.Length && data[^1] is 1 or RepeatAtEnd;
                         break;
                     case 1 or 2 when i + 1 < data.Length && Keys.UsageName(data[i + 1]) is { } name:
                         steps.Add(name + (data[i] == 1 ? " down" : " up"));

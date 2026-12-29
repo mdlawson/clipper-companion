@@ -10,7 +10,7 @@ if (session == 0 || args[0] is not ("--real-keyboard" or "--simulate"))
 {
     Console.WriteLine("Use --real-keyboard to test your keyboard, or --simulate to see how it goes without one. Then, if you like, one of these:");
     Console.WriteLine("  --session=1  names, keys, tap and hold and other things that worked before (the default)");
-    Console.WriteLine("  --session=2  macros, typed text, several actions on one key, and the settings outside the profiles");
+    Console.WriteLine("  --session=2  a macro that repeats while its key is held, and the settings outside the profiles");
     Console.WriteLine("  --session=3  creating and deleting a profile");
     return 2;
 }

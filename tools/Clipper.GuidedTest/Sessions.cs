@@ -9,11 +9,11 @@ public sealed record PlannedSet(string? Kind, Func<StoredProfile, TrySet> Make);
 /// <summary>What each start of the guided test tries.</summary>
 public static class Sessions
 {
-    public static IReadOnlyList<PlannedSet> First { get; } = [new(null, TrySet.Simple), new(null, TrySet.Timing)];
+    public static IReadOnlyList<PlannedSet> First { get; } = [new(null, TrySet.Simple), new(null, TrySet.Timing), new(null, TrySet.Macros), new(null, TrySet.SeveralActions)];
 
-    public static IReadOnlyList<PlannedSet> Second { get; } = [new(NewKinds.Macros, TrySet.Macros), new(NewKinds.SeveralActions, TrySet.SeveralActions)];
+    public static IReadOnlyList<PlannedSet> Second { get; } = [new(NewKinds.Macros, TrySet.RepeatingMacro)];
 
-    /// <param name="number">1: what worked already. 2: macros, typed text, several actions, and the settings. 3: creating and deleting a profile.</param>
+    /// <param name="number">1: what worked already. 2: a macro that repeats, and the settings. 3: creating and deleting a profile.</param>
     public static GuidedRun Make(int number, Guide guide, ProfileSaver profiles, SettingsSaver settings, ProfileListSaver list, Action<Backup, StoredProfile, string>? rehearse = null)
     {
         var profilePart = new ProfilePart(guide, profiles, number == 2 ? Second : First, offersRepair: number == 1);

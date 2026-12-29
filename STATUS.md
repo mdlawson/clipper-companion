@@ -10,7 +10,8 @@ The app matches Corsair's Web Hub for this keyboard, apart from calibration and 
 |---|---|---|---|
 | Lighting, key assignments, press distances, names | yes | yes | works, see "What worked on the real keyboard" in `docs/formats.md` |
 | The view of keys with Fn | yes | yes | one letter with its own action works |
-| Macros, typed text, several actions on one key | yes | yes | allowed, not tried yet |
+| Macros, typed text, several actions on one key | yes | yes | works |
+| Macros that repeat while the key is held | yes | yes | played only once on 29 December. Fixed since, and not tried again |
 | Settings of the keyboard and of Game Mode | yes | yes | allowed, not tried yet |
 | Creating, copying and deleting profiles | yes | copying and deleting | refused until the owner agrees |
 | Corsair's .cprofile files | yes | yes | not needed, but never tried with Web Hub |
@@ -24,11 +25,12 @@ The installed app of the owner was updated on 29 December 2026 and has all of th
    of 20, 5 of them right after closing an edited backup as in the test. The cause is not known. If it comes back, look for a click that the app loses
    in `KeyboardView`; don't add a retry to the test, which would hide it.
    Tell the owner before a run: the window can take the focus, and they may be playing. It refuses to start while something is full screen.
-2. **Guided test 2** on the real keyboard: macros, typed text, several actions, then the settings, with the polling rate last. The owner agreed to all of
-   it on 29 December, and it is unlocked. That also lets the app save these kinds, with its warning that they are untried. Waiting for the owner to run
+2. **Guided test 2 again**, on the real keyboard: a macro that repeats while its key is held, then the settings, with the polling rate last. The first run,
+   on 29 December, showed that macros, typed text and several actions work, and that the held macro played only once. Why is in `docs/formats.md`; it is
+   fixed and repeats in the emulated firmware. The run ended before the settings, and the next start put the profile back. Waiting for the owner to run
    `dotnet run --project tools/Clipper.GuidedTest -- --real-keyboard --session=2`. Only the owner starts it.
    What works leaves `UntriedChanges`, which has the settings too (`Find(SettingsPlan)`). `SettingsPanel.xaml` has notices of its own. Game Mode's press distance is not in the test, because the value on the keyboard can't be
-   put back exactly.
+   put back exactly. The installed app still stores held macros the old way, until it is updated.
 3. **Guided test 3**: deleting and creating a profile. It has the most risk and needs its own yes. A deleted profile exists only in the backup until it is
    made again, with new file numbers.
 4. **.cprofile files**: open one from Web Hub in the app, and one from the app in Web Hub.

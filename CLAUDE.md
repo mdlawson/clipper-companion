@@ -102,6 +102,7 @@ The order:
   - When a profile has no fourth reference after its name, bytes 7 and 8 of the name count as a file number (`FileReferences.NameAsFileId`). No real profile seen so far has that reference. Never write a file with the number in any profile's name.
   - The keyboard leaves out a lighting layer with settings it doesn't accept, without an error. `LightingLimits.LayerProblem` has the combinations, and `ProfileEditor` refuses to make others. A stored layer that breaks them stays as it is until the lighting is changed.
   - A key has one action per trigger, and key codes in the action map go up to 145.
+  - A macro repeats because of the last byte of its file, and option 40 stops it when the key is let go. Always write both or neither. At most 16 blocks can repeat.
   - Reading a file needs a describe first (else status 2). Deleting a missing file gives no error. Creating one on a full keyboard gives status 6. An unfinished write of under 256 bytes keeps the old contents.
   - Other limits: at most 6 FlashTap pairs (it edits one), brightness 0 to 1000, polling rate 0 to 7 (this app uses 1 to 7).
 - After an interrupted save, the backup named in `UnfinishedSaves` is the original, not what the keyboard holds.
@@ -122,8 +123,8 @@ Never tried on a real keyboard by this app. These are the only changes that writ
 
 `tools/Clipper.GuidedTest` leads the owner through trying kinds of change on the real keyboard: it saves a set of changes, says what to try, and puts back what was there. `Sessions` has what each start tries:
 
-- `--session=1` (`ProfilePart`): names, keys, tap and hold and the like, which worked on the real keyboard.
-- `--session=2` (`ProfilePart`, then `SettingsPart`): macros, typed text, several actions on one key; then the settings of the keyboard and of Game Mode, each put back before the next, the polling rate last. Allowed on the real keyboard since 29 December 2026, but not run there yet.
+- `--session=1` (`ProfilePart`): names, keys, tap and hold, macros, typed text, several actions on one key and the like, which worked on the real keyboard.
+- `--session=2` (`ProfilePart`, then `SettingsPart`): a macro that repeats while its key is held; then the settings of the keyboard and of Game Mode, each put back before the next, the polling rate last. Allowed on the real keyboard since 29 December 2026. The macro played only once there, and is stored differently since. The settings were not tried yet.
 - `--session=3` (`ListPart`): creates and deletes a copy of a profile. With five profiles it deletes the last one and creates it again from the backup, after doing that on a simulated copy (`Rehearsal`). So far only simulated.
 
 Rules:

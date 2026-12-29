@@ -34,8 +34,8 @@ public sealed class GuidedSessionsTests : IDisposable
         before.AssertSame(keyboard);
         AssertNoMarks();
 
-        // Macros and several actions, then the profile; four kinds of setting, each put back at once.
-        Assert.Equal(3 + 8, screen.Saves);
+        // The macro, then the profile; four kinds of setting, each put back at once.
+        Assert.Equal(2 + 8, screen.Saves);
         Assert.Equal(screen.Saves, screen.Questions.Count(q => q.StartsWith("Type yes and press Enter to save", StringComparison.Ordinal)));
         string result = Result();
         Assert.DoesNotContain("not possible", result);
@@ -43,7 +43,7 @@ public sealed class GuidedSessionsTests : IDisposable
         string[] shown = [.. result.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => line.Trim()[2..].Split(':')[0])];
         Assert.Equal(
             [
-                "macro", "macro while the key is held", "typed text", "several actions on one key",
+                "macro while the key is held",
                 "brightness", "Win lock (Windows key)", "indicator lights (Caps Lock)",
                 "switching to Game Mode", "Game Mode light", "Win lock in Game Mode (Windows key)", "FlashTap in Game Mode", "press distance in Game Mode", "leaving Game Mode",
                 "polling rate in Game Mode", "leaving the polling rate of Game Mode", "polling rate", "everything put back and compared",
@@ -56,11 +56,11 @@ public sealed class GuidedSessionsTests : IDisposable
     {
         SimulatedKeyboard keyboard = Keyboard();
         StoredProfile original = StoredProfile.ReadAll(keyboard.Files, isIso: true)[1].Profile!;
-        foreach (PlannedSet planned in Sessions.Second)
+        foreach (PlannedSet planned in (PlannedSet[])[.. Sessions.Second, .. Sessions.First.Skip(2)])
         {
             TrySet set = planned.Make(original);
             Assert.Empty(set.Missing);
-            Assert.Equal([planned.Kind!], UntriedChanges.Find(original, ProfileEditor.Apply(original, set.Document)));
+            Assert.Equal(planned.Kind is null ? [] : [UntriedChanges.RepeatingMacros], UntriedChanges.Find(original, ProfileEditor.Apply(original, set.Document)));
             string[] changed = [.. set.Document.Macros!.Names.Except(original.Document.Macros!.Names), .. set.Document.MultiAction!.Names.Except(original.Document.MultiAction!.Names)];
             Assert.Equal(set.Steps.Count, changed.Length);
             Assert.Empty(changed.Intersect(["Y", "N", "U", "S", "Q", "E", "Enter", "Esc", "Bksp", "Fn"]));

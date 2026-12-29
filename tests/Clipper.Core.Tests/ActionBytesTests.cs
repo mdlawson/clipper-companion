@@ -18,7 +18,9 @@ public class ActionBytesTests
     [InlineData("a macro", """ "macros":{"Q":{"steps":["Q down","50 ms","Q up"]}} """, 0x14, 0x22,
         "1401 0000 0000 31000000 0000", "ac30 0100 000000000000000000000000 0114 0c32 0214 0000")]
     [InlineData("a macro with long waits, repeated while held", """ "macros":{"Q":{"steps":["C down","255 ms","256 ms","60000 ms","C up"],"whileHeld":true}} """, 0x14, 0x22,
-        "1401 0000 0000 71000000 0000", "ac30 0200 000000000000000000000000 0106 0cff 070001 00 0760ea 0206 000000")]
+        "1401 0000 0000 71000000 0000", "ac30 0200 000000000000000000000000 0106 0cff 070001 00 0760ea 0206 000002")]
+    [InlineData("a full block, repeated while held", """ "macros":{"Q":{"steps":["C down","50 ms","C up","200 ms"],"whileHeld":true}} """, 0x14, 0x22,
+        "1401 0000 0000 71000000 0000", "ac30 0200 000000000000000000000000 0106 0c32 0206 0cc8 0000000000000002")]
     [InlineData("typed text with Fn", """ "macros":{"Fn+Q":{"text":"Hi!"}} """, 0x14, 0x21, "1401 0100 0000 31000000 0000", "ac03 00000000 0300 0000000000000000 486921")]
     [InlineData("several actions", """ "multiAction":{"1":{"deepAt":3.0,"actions":[{"key":"1","when":"press to release"},{"key":"A","when":"deep press"}]}} """, 0x1e, 0x02,
         "1e02 0002 0000 01000400 0000 4000 0000 00050000 0000", "6e07010000000000 01 1e", "6e07010000000000 01 04")]
@@ -65,6 +67,20 @@ public class ActionBytesTests
         Assert.DoesNotContain(after.Parts, part => part.At == Actions);
         Assert.Equal([0, 0], after.Raw[6..8]);
         Assert.Equal((0x22, 0x21), (Part(after, Switches).Bytes[2 + 20], Part(after, Switches).Bytes[2 + 31]));
+    }
+
+    /// <summary>16 blocks with the byte that repeats it: 63 steps of two bytes.</summary>
+    [Fact]
+    public void AMacroThatRepeatsHasALimitOfItsOwn()
+    {
+        StoredProfile before = ProfileEditsTests.Edits(28100).Original;
+        byte[] macro = Part(Apply(before, Repeated(31, "9 ms")), Actions).Files.Single().Bytes;
+        Assert.Equal((144, 16, 0, 2), (macro.Length, macro[2], macro[^2], macro[^1]));
+        Assert.Contains("60 steps", Assert.Throws<InvalidDataException>(() => Apply(before, Repeated(32))).Message);
+        Assert.Equal(16 + 128, Part(Apply(before, Repeated(32).Replace("true", "false", StringComparison.Ordinal)), Actions).Files.Single().Bytes.Length);
+
+        static string Repeated(int presses, params string[] more) =>
+            $$$""" "macros":{"Q":{"steps":[{{{string.Join(",", Enumerable.Repeat("\"A down\",\"A up\"", presses).Concat(more.Select(step => $"\"{step}\"")))}}}],"whileHeld":true}} """;
     }
 
     [Fact]

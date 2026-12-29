@@ -21,8 +21,13 @@ public sealed class UntriedChangesTests
             (d.TapHold ??= [])["B"] = new TapHoldSettings("F5", "F6", 200, false);
             (d.RapidTrigger ??= [])["M"] = new RapidTriggerSettings(0.3, 0.3, false);
         }));
-        Assert.Equal(["macros and typed text"], Find(d => (d.Macros ??= [])["Menu"] = new MacroSettings(null, "Hello", false)));
-        Assert.Equal(["several actions on one key"], Find(d => (d.MultiAction ??= [])["Menu"] = new MultiActionSettings(3, [("A", "press to release")])));
+        Assert.Empty(Find(d =>
+        {
+            (d.Macros ??= [])["Menu"] = new MacroSettings(null, "Hello", false);
+            d.Macros["V"] = new MacroSettings(["A down", "50 ms", "A up"], null, false);
+            (d.MultiAction ??= [])["B"] = new MultiActionSettings(3, [("A", "press to release")]);
+        }));
+        Assert.Equal(["macros that repeat while the key is held"], Find(d => (d.Macros ??= [])["Menu"] = new MacroSettings(["A down", "50 ms", "A up"], null, true)));
     }
 
     private static IReadOnlyList<string> Find(Action<ProfileDocument> change)

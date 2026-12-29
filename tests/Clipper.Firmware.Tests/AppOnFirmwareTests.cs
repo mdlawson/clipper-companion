@@ -61,6 +61,42 @@ public sealed class AppOnFirmwareTests : IDisposable
         AssertHealthy(keyboard, layers: 1);
     }
 
+    /// <summary>The second one repeats in 16 blocks, the most that work. J is 13, 3 is 32, 4 is 33 and 5 is 34.</summary>
+    [FirmwareTheory]
+    [InlineData(1, false)]
+    [InlineData(1, true)]
+    [InlineData(16, true)]
+    public void AMacroPlaysOnceOrRepeatsWhileTheKeyIsHeld(int blocks, bool isWhileHeld)
+    {
+        using var keyboard = new FirmwareKeyboard();
+        Backup before = Read(keyboard);
+        ushort id = FileReferences.ProfileIds(before.Files[15])[0];
+        StoredProfile old = Profile(before, id);
+        string[] steps = [.. Enumerable.Range(0, blocks - 1).SelectMany(i => (string[])[$"{3 + (i % 2)} down", "5 ms", $"{3 + (i % 2)} up", "5 ms"]), "5 down", "20 ms", "5 up"];
+        ProfileDocument document = old.Document.Copy();
+        (document.Macros ??= [])["J"] = new MacroSettings(steps, null, isWhileHeld);
+        Assert.Equal(SaveOutcome.Saved, Saver(keyboard).Save(id, old, ProfileEditor.Apply(old, document)).Outcome);
+        AssertHealthy(keyboard, layers: 1);
+
+        FirmwareEmulator emulator = keyboard.Emulator;
+        int[] round = [.. Enumerable.Range(0, blocks - 1).Select(i => 32 + (i % 2)), 34];
+        emulator.Press(13);
+        int[] sent = [.. emulator.Play(blocks * 60).Where(report => report.What == "down").Select(report => report.Usage)];
+        Assert.True(isWhileHeld ? sent.Length >= 2 * blocks : sent.Length == blocks, $"{sent.Length} presses");
+        Assert.All(sent.Select((usage, i) => (usage, i)), press => Assert.Equal(round[press.i % blocks], press.usage));
+
+        // Let go while the macro holds a key down. Nothing may stay down or come later.
+        for (int i = 0; isWhileHeld && !round.Any(emulator.IsDown); i++)
+        {
+            Assert.True(i < 100);
+            emulator.Play(1);
+        }
+
+        emulator.Release(13);
+        Assert.DoesNotContain(emulator.Play(300), report => report.What == "down");
+        Assert.DoesNotContain(round, emulator.IsDown);
+    }
+
     [FirmwareFact]
     public void EveryAnimatedEffectIsShown()
     {

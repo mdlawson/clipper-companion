@@ -14,7 +14,7 @@ The first run downloads the firmware from Corsair (90 KB) into `.cache` here, wh
 reported as **skipped**, with the reason. Skipped means not checked, never passed. If Corsair refuses the download, the reason says which address
 to open in a browser and where to save the file.
 
-The emulator has no USB, key scanning, real lights or timing. It starts without the settings of Game Mode, and brightness always reads as 0. So a
+The emulator has no USB, key scanning, real lights or timing, and doesn't show what assigned mouse and media keys send. It starts without the settings of Game Mode, and brightness always reads as 0. So a
 passing test doesn't show how a real keyboard feels, or that it accepts everything.
 
 **Never commit the firmware, parts of it, or answers recorded from it.** Write what you learn into `docs/` in your own words.

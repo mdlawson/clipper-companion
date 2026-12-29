@@ -1020,7 +1020,7 @@ public sealed class ProfileSaverTests : IDisposable
 
     /// <summary>A save must follow from a person's yes, never from a start, a refresh or another profile.</summary>
     [Fact]
-    public void TheAppApprovesASaveInOnePlaceOnly()
+    public void SavesAreApprovedInOnePlaceOfTheAppAndOneOfTheGuidedTest()
     {
         DirectoryInfo? root = new(AppContext.BaseDirectory);
         while (root is not null && !File.Exists(Path.Combine(root.FullName, "Clipper.slnx")))
@@ -1028,17 +1028,25 @@ public sealed class ProfileSaverTests : IDisposable
             root = root.Parent;
         }
 
-        string source = Path.Combine(root!.FullName, "src");
-        string[] code = [.. Directory.GetFiles(source, "*.cs", SearchOption.AllDirectories).Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))];
+        string[] code = [.. ((string[])["src", "tools"]).SelectMany(folder => Directory.GetFiles(Path.Combine(root!.FullName, folder), "*.cs", SearchOption.AllDirectories)).Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))];
         foreach (string approval in (string[])["new SaveApproval(", "new SettingsApproval(", "new ListApproval("])
         {
-            Assert.Equal(["MainPage.xaml.cs"], code.Where(file => File.ReadAllText(file).Contains(approval)).Select(Path.GetFileName));
+            string[] expected = approval == "new SaveApproval(" ? ["GuidedRun.cs", "MainPage.xaml.cs"] : ["MainPage.xaml.cs"];
+            Assert.Equal(expected, code.Where(file => File.ReadAllText(file).Contains(approval)).Select(Path.GetFileName).Order());
             string page = File.ReadAllText(code.Single(file => Path.GetFileName(file) == "MainPage.xaml.cs"));
             Assert.Equal(2, page.Split(approval).Length);
             int made = page.IndexOf(approval, StringComparison.Ordinal);
             int ask = page.LastIndexOf("if (await ShowAsync(new ChangesDialog(", made, StringComparison.Ordinal);
             Assert.InRange(made, ask, ask + 400);
         }
+
+        // The guided test has one method for it. It shows the changes, asks, and returns without the word.
+        string guide = File.ReadAllText(code.Single(file => Path.GetFileName(file) == "GuidedRun.cs"));
+        string[] around = guide.Split("new SaveApproval(");
+        Assert.Equal(2, around.Length);
+        string before = around[0][around[0].LastIndexOf("private SaveResult? SaveIfApproved(", StringComparison.Ordinal)..];
+        Assert.Matches(@"(?s)ProfileChanges\.Describe\(.*if \(screen\.Ask\(.*\) != word\)\s*\{\s*return null;\s*\}\s*var approval = $", before);
+        Assert.Equal(2, guide.Split("saver.Save(").Length);
     }
 
     [Fact]

@@ -41,6 +41,11 @@ the colours. It is called "Clipper Companion (dev)" and has its own backups, so 
 
 `tests/ui/ui-tests.ps1 -DesktopIsFree` tests the window with the simulated keyboard. It takes over the mouse and the keyboard for about five minutes.
 
+## Guided test on a real keyboard
+
+`dotnet run --project tools/Clipper.GuidedTest -- --simulate` shows how it goes without a keyboard. With `--real-keyboard` it changes one profile
+of your keyboard, asks you to try some keys, and puts the profile back. It asks before every save.
+
 ## More
 
 - [docs/formats.md](docs/formats.md): the files on the keyboard, and how each fact is known

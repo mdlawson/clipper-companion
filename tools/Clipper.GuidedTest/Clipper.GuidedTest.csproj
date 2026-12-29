@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Leads the owner through trying new kinds of change on the real keyboard. Tests must never reference it, only compile its other files. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks> <!-- for calling Windows in TerminalScreen -->
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Clipper.Core\Clipper.Core.csproj" />
+    <ProjectReference Include="..\..\src\Clipper.Hid\Clipper.Hid.csproj" />
+  </ItemGroup>
+</Project>

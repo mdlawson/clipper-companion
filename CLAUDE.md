@@ -29,7 +29,7 @@ Builds, unit tests and other work that shows nothing on screen can go ahead with
 
 - Never send a command that is not in `SendPolicy`. Never widen `SendPolicy`, or write to the keyboard, without the owner's explicit decision. Some commands erase files or enter the bootloader, which could brick the keyboard.
 - Only `ProtocolChannel` writes to a transport. Only `Clipper.Hid` opens USB, and tests must never reference it.
-- Every save needs a `SaveApproval`: a person's yes to exactly one save of exactly that content. Only `MainPage.AskAndSaveAsync` makes one, right after the person has seen the changes and pressed the button. Never save at a start, a refresh, a profile switch or by itself, and never add another place that approves (a test checks this). Every write passes `SaveGuard`. There is one path for the simulated and the real keyboard, `ProfileSaver`.
+- Every save needs a `SaveApproval`: a person's yes to exactly one save of exactly that content. In the app only `MainPage.AskAndSaveAsync` makes one, right after the person has seen the changes and pressed the button. The one exception outside the app is `GuidedRun.SaveIfApproved`, see "The guided test". Never save at a start, a refresh, a profile switch or by itself, and never add another place that approves (a test checks this). Every write passes `SaveGuard`. There is one path for the simulated and the real keyboard, `ProfileSaver`.
 - You never save to the real keyboard yourself, and never press its button: only the owner does.
 - Trials on the real keyboard passed for one key's colour, an animated effect, what a key sends and a press distance, in a profile in use and one that wasn't. Logs of trials belong in `reports/`, which git ignores. Don't delete any that are there.
 - Only USB 1b1c:2b31 is supported. Other models need testing by someone who owns one.
@@ -107,6 +107,17 @@ Never tried on a real keyboard by this app. These are the only changes that writ
 - New profiles get the numbers 30500 to 30509, one to five in all.
 - A backup is the way back: open it and copy the profile to a new one.
 
+## The guided test
+
+`tools/Clipper.GuidedTest` leads the owner through trying the kinds in `UntriedChanges` on the real keyboard: it saves a set of changes in one profile, says which keys to press, and puts the original back.
+
+- Only the owner starts it with `--real-keyboard`. `--simulate` goes through the same questions without a keyboard.
+- It is the only place outside the app that makes a `SaveApproval`: `GuidedRun.SaveIfApproved` shows the changes and needs a typed "yes" for each save, also for putting the original back. A test checks this. It uses the public `ProfileSaver`, isn't a friend of `Clipper.Core`, and has the same guards and limits as the app. Keep it so.
+- `NewKinds` stays refused there too. Add later sessions as sets in `TrySet`, after the owner has agreed to that kind.
+- The changed keys are never ones that answer its questions, and what they send must be harmless.
+- Its backups, logs and results are in `reports/guided-test`. `to-put-back.json` there says that a profile still has to be put back: never delete it.
+- Tests compile its files except `Program.cs` and `TerminalScreen.cs`, because they must not reference `Clipper.Hid`.
+
 ## Two copies of the app
 
 A checkout registers as "Clipper Companion (dev)" (`Package.appxmanifest`), so that trying it never replaces an installed Clipper Companion or its backups. Keep it that way.
@@ -116,4 +127,5 @@ A checkout registers as "Clipper Companion (dev)" (`Package.appxmanifest`), so t
 - `src/Clipper.Formats`: reads the keyboard's files into profiles, edits them (`ProfileEdits`, `ProfileEditor`), and has the words the app shows for them. No UI and no device access. Check each file's header, report only that part as unreadable, and show unknown codes as unknown: never guess.
 - `src/Clipper.Core`: protocol, session, backup, saving, simulated keyboard. No UI and no USB.
 - `src/Clipper.Hid`: finds and opens the real keyboard with HidSharp.
+- `tools/Clipper.GuidedTest`: the guided test on the real keyboard.
 - `src/Clipper.App`: the WinUI 3 app. `EditorViewModel` and its three subclasses are the controls of each view; every change goes through `ProfileViewModel.Change`. Use Microsoft's `winui` plugin skills when changing it.

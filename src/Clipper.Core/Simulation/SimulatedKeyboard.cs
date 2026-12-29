@@ -183,6 +183,9 @@ public sealed class SimulatedKeyboard : KeyboardConnector
         };
     }
 
+    /// <summary>What Fn+Q to Fn+T do on a real one.</summary>
+    public void SwitchProfile(int position) => Properties[KeyboardSettings.ActiveProfileProperty] = [(byte)position, 0, 0, 0];
+
     /// <summary>A real keyboard may restart when it gets a new polling rate.</summary>
     internal bool RestartsForPollingRate { get; set; }
 

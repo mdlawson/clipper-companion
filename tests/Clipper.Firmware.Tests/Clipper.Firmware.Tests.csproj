@@ -20,6 +20,7 @@
     <Using Include="Xunit" />
     <Compile Include="..\Clipper.Core.Tests\Firmware\Conversation.cs" />
     <Compile Include="..\Clipper.Core.Tests\SaveTestExtensions.cs" />
+    <Compile Include="..\..\tools\Clipper.GuidedTest\GuidedRun.cs;..\..\tools\Clipper.GuidedTest\TrySet.cs;..\..\tools\Clipper.GuidedTest\IGuideScreen.cs" LinkBase="GuidedTest" />
   </ItemGroup>
 
   <ItemGroup>

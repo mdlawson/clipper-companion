@@ -495,3 +495,6 @@ tests/ui/artifacts/
 # Corsair's firmware. Never commit it.
 tests/Clipper.Firmware.Tests/.cache/
 CLIPPERPROMINI60*
+
+# Notes about one PC
+CLAUDE.local.md

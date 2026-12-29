@@ -1,0 +1,58 @@
+# For later: more features and other keyboards
+
+Notes for work that hasn't started. Nothing here was tried on a real keyboard unless it says so. "Emulated" means that the firmware's own code did it in
+an emulator, "read" that it was only seen in the code. Limits are in [firmware.md](firmware.md).
+
+## Animated effects on chosen keys
+
+The firmware supports this: each lighting layer has its own list of keys. Painted keys take one still layer for each colour, so
+three colours leave room for two effects. Five layers in all is the limit, and the app has to show how many are used. Where layers overlap was not looked at.
+
+## Actions while Ctrl, Alt or Shift is held
+
+- An action has flags 4 for Ctrl, 8 for Alt and 10 for Shift (hexadecimal). Bit 3, 4 or 5 in that key's switches must be cleared. (emulated for Ctrl)
+- The PC still sees that Ctrl, Alt or Shift is held. With two of them held, the key does its normal action.
+- Only the physical Ctrl, Alt and Shift keys open these layers, and only while they still have their own function. Another key that sends Ctrl
+  doesn't. (emulated)
+- Holding Caps Lock can't open the Fn layer or another one. What works: tap and hold on Caps Lock, or Caps Lock sending F13 and a program on the
+  PC that uses F13 as a layer.
+
+## More FlashTap pairs
+
+- A file `76 00`, the number of pairs (2), then for each pair eight bytes: mode, first key, second key, unknown, colour (blue, green, red), unknown.
+  Modes are as in property 252. (emulated with two pairs)
+- A profile names it in a fourth reference after its name, and property 251 must be on. Whether Web Hub accepts such a profile is not known.
+- Game Mode has its own list in file 81. (read)
+- At most six. The keyboard doesn't check it, and a seventh pair overwrites other settings.
+
+## A Win lock that blocks more
+
+Property 74 says what is blocked while property 69 is on. Add up: 1 Win keys, 2 Alt+Tab, 4 Alt+F4, 8 Shift+Tab. (emulated, except 4)
+
+## Changing the profile from the PC
+
+Property 110 is the position of the profile in use, from 0. Writing it only stores the number: the keyboard loads that profile when it goes from
+mode 2 back to mode 1. (emulated) The app never writes it now.
+
+## The colour with Fn held
+
+Property 207 of a profile. While Fn is held, the keys that do something with Fn light up in it and the others go out, says Corsair's manual. Web Hub
+sets it with the lighting. It is not one of the five layers.
+
+## Other keyboards
+
+From the table in Corsair's Web Hub (V 1.2.42). None was tried, and the app must not write to one until an owner has tested it. All have the USB
+vendor number 1b1c and use the same kind of files and commands. Limits can differ, so nothing in `firmware.md` counts for them.
+
+| Model | USB | Press distance | Key action format | Also |
+|---|---|---|---|---|
+| Clipper Pro Mini 60 | 2b31 | 0.2 to 3.8 mm | 3 | this app's keyboard |
+| Vanguard Pro 96, and its GUMA edition | 2b0e, 2b54 | 0 to 4 mm | 3 | screen |
+| Vanguard Pro 60 Wireless | 2b30 | 0.1 to 3.5 mm | 3 | wireless, Web Hub allows ten layers |
+| MAKR Pro 75, and its hololive edition | 2b1a, 2b5b | 0 to 4 mm | 2 | wireless, screen |
+| MAKR 75 | 2b04 | none | 2 | wireless, screen |
+| Vanguard 96, 96 Wireless, Air 99 Wireless | 2b0d, 2b0f, 2b21 | none | 2 | screen, two are wireless |
+| Galleon 100 SD | 2b0c | none | 2 | Web Hub allows ten layers |
+| Skiff 100, Skiff 100 Plus | 2b3d, 2b3e | none | not listed | no profiles, lighting in file 28000 |
+
+The three Vanguard Pro models are the closest. They also have several actions on one key, Tap Lock and tap and hold.

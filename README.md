@@ -53,6 +53,8 @@ of your keyboard, asks you to try some keys, and puts the profile back. It asks 
 - [docs/formats.md](docs/formats.md): the files on the keyboard, and how each fact is known
 - [docs/firmware.md](docs/firmware.md): limits and answers of the firmware
 - [docs/fn-layer.md](docs/fn-layer.md): what keys do with Fn
+- [docs/ideas.md](docs/ideas.md): notes on later features and other keyboards
+- [STATUS.md](STATUS.md): what is done and what comes next
 - [CLAUDE.md](CLAUDE.md): the rules for working on this, for Claude and for people. You don't need Claude for anything here.
 
 Never commit a backup or a profile from a real keyboard: macros and typed text are private.

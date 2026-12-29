@@ -3,7 +3,9 @@
 A Windows app for the Corsair Clipper Pro Mini 60 keyboard (USB 1b1c:2b31), meant to replace Corsair's Web Hub.
 It reads and edits profiles (lighting, key assignments, press distances), saves them to the keyboard, backs up, and opens backups, clipper-profile files and Corsair's .cprofile files (`CorsairProfile`; this app's own code for them was not yet tried with Web Hub).
 
-The app is its own source of truth: `docs/formats.md` for what is stored, `docs/firmware.md` for limits and answers, `docs/fn-layer.md` for the Fn layer. Say there how each fact is known, and change them together with the code. No build, test or feature may depend on Web Hub, another program or files outside the repository.
+Start with `STATUS.md`: what is done, what comes next, and what the owner decided. Keep it true.
+
+The app is its own source of truth: `docs/formats.md` for what is stored, `docs/firmware.md` for limits and answers, `docs/fn-layer.md` for the Fn layer. `docs/ideas.md` has notes on later features and other keyboards. Say there how each fact is known, and change them together with the code. No build, test or feature may depend on Web Hub, another program or files outside the repository.
 
 ## Commands
 
@@ -14,6 +16,13 @@ The app is its own source of truth: `docs/formats.md` for what is stored, `docs/
 - UI tests: `tests/ui/ui-tests.ps1 -Sandbox` runs them in Windows Sandbox, away from the owner's mouse and keyboard; `-DesktopIsFree` on this desktop instead. See "Using the desktop" first. The sandbox gets copies of the app's build output and of files that the tests made, never a shared folder. The script closes the sandbox it opened, and refuses to start while another one, or the guided test, is open. Look at every screenshot. Use UI Automation (`invoke`, `set-value`) in them. Only a test of typing or the mouse itself may use real input: mark it `-RealInput`, let it leave everything as it was, and `-NoInput` skips it. Without input the window still opens and takes the focus.
 
 A Stop hook runs the build and the tests above, except the UI tests. Quit a running copy of the app first: it locks the build output.
+
+## Working with the owner
+
+- Lead with the result, in short plain sentences. Say what was checked and what wasn't.
+- Work on `main` in small commits that build and pass the tests, and push them. No force push. No pull request unless asked. Look for private data and firmware in what is new before each push.
+- Steps that can be undone need no question. Ask before anything on the real keyboard, on their desktop, or that others can see.
+- `CLAUDE.local.md`, which git ignores, has the folders and traps of one PC.
 
 ## Using the desktop
 

@@ -46,7 +46,7 @@ Builds, unit tests and other work that shows nothing on screen can go ahead with
 - Only USB 1b1c:2b31 is supported. Other models need testing by someone who owns one.
 - The real keyboard froze several times before the limit of five lighting layers was known (see "Saving a profile"). Read a real keyboard only when the owner asks for it.
 - What was never saved on a real keyboard is listed in `UntriedChanges`, and the app says so before a save. Remove a kind there once the owner has seen it work. Passing tests don't show that it is safe: the simulated keyboard only knows what we worked out or guessed.
-- `NewKinds` lists changes that a real keyboard must refuse: macros, typed text, several actions on one key, every setting outside the profiles, and creating or deleting a profile. `ProfileSaver`, `SettingsSaver` and `ProfileListSaver` check it before opening the keyboard, and only `SimulatedKeyboard` is exempt. `ProtocolChannel` follows the same list. Remove a line there only after the owner agreed to try exactly that kind.
+- `NewKinds` lists changes that a real keyboard must refuse: creating or deleting a profile. The owner agreed to the others (macros, typed text, several actions on one key, and the settings outside the profiles) on 29 December 2026. `UntriedChanges` still names those until they were seen to work. `ProfileSaver`, `SettingsSaver` and `ProfileListSaver` check it before opening the keyboard, and only `SimulatedKeyboard` is exempt. `ProtocolChannel` follows the same list. Remove a line there only after the owner agreed to try exactly that kind.
 - Never run the app without `--simulate`, or read the real keyboard, unless the owner asked for it.
 - Never commit backups, profiles or reports from a real keyboard: they can hold macros. Tests use made-up data.
 - Never commit Corsair's firmware, parts of it, disassembly, or answers recorded from it. Write rules in your own words.
@@ -123,7 +123,7 @@ Never tried on a real keyboard by this app. These are the only changes that writ
 `tools/Clipper.GuidedTest` leads the owner through trying kinds of change on the real keyboard: it saves a set of changes, says what to try, and puts back what was there. `Sessions` has what each start tries:
 
 - `--session=1` (`ProfilePart`): names, keys, tap and hold and the like, which worked on the real keyboard.
-- `--session=2` (`ProfilePart`, then `SettingsPart`): macros, typed text, several actions on one key; then the settings of the keyboard and of Game Mode, each put back before the next, the polling rate last. So far only simulated.
+- `--session=2` (`ProfilePart`, then `SettingsPart`): macros, typed text, several actions on one key; then the settings of the keyboard and of Game Mode, each put back before the next, the polling rate last. Allowed on the real keyboard since 29 December 2026, but not run there yet.
 - `--session=3` (`ListPart`): creates and deletes a copy of a profile. With five profiles it deletes the last one and creates it again from the backup, after doing that on a simulated copy (`Rehearsal`). So far only simulated.
 
 Rules:

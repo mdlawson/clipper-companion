@@ -12,23 +12,17 @@ public sealed class NewKindsTests : IDisposable
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
-    /// <summary>Remove a line only after the owner's yes to exactly that kind.</summary>
+    /// <summary>Remove a line only after the owner's yes to exactly that kind. On 29 December 2026 they agreed to the other six.</summary>
     [Fact]
     public void ARealKeyboardRefusesTheseKinds() => Assert.Equal(
         [
-            "macros and typed text",
-            "several actions on one key",
-            "brightness, Win lock and indicator lights",
-            "Game Mode",
-            "the polling rate of Game Mode",
-            "the polling rate",
             "creating and deleting profiles",
         ],
         NewKinds.Refused);
 
-    /// <summary>Each kind is stopped twice, by the saver and by the connection, whatever the others are.</summary>
+    /// <summary>A real keyboard is opened for each kind of setting, which the app still calls untried. It gets no connection without a change.</summary>
     [Fact]
-    public void EveryKindOfSettingIsRefusedOnItsOwn()
+    public void EveryKindOfSettingIsAllowedButUntried()
     {
         SimulatedKeyboard simulated = SimulatedKeyboard.WithSampleProfiles();
         StoredSettings stored = StoredSettings.Read(simulated.Properties, simulated.Files);
@@ -44,12 +38,15 @@ public sealed class NewKindsTests : IDisposable
         var real = new NotSimulated();
         Assert.Equal(NewKinds.Refused, real.RefusedKinds);
         Assert.Empty(simulated.RefusedKinds);
+        int opened = 0;
         foreach ((string kind, BoardSettings wantedBoard, GameMode wantedGame) in all)
         {
-            Assert.Equal([kind], SettingsPlan.Make(stored, wantedBoard, wantedGame).Kinds);
+            SettingsPlan plan = SettingsPlan.Make(stored, wantedBoard, wantedGame);
+            Assert.Equal([kind], plan.Kinds);
+            Assert.Equal([kind], UntriedChanges.Find(plan));
             SettingsResult result = new SettingsSaver(real, _folder, () => []).Save(new SettingsApproval(stored, wantedBoard, wantedGame));
-            Assert.Equal((SettingsOutcome.NothingWritten, 0), (result.Outcome, real.TimesOpened));
-            Assert.Contains(kind, Assert.Throws<CommandNotAllowedException>(() => ProtocolChannel.ForSettings(new RealTransport(), new SettingsApproval(stored, wantedBoard, wantedGame))).Message);
+            Assert.Equal((SettingsOutcome.NothingWritten, ++opened), (result.Outcome, real.TimesOpened));
+            Assert.NotNull(ProtocolChannel.ForSettings(new RealTransport(), new SettingsApproval(stored, wantedBoard, wantedGame)));
         }
 
         Assert.Throws<CommandNotAllowedException>(() => ProtocolChannel.ForSettings(new RealTransport(), new SettingsApproval(stored, board, game)));
@@ -61,7 +58,7 @@ public sealed class NewKindsTests : IDisposable
     [InlineData(AssignmentKind.Text, true)]
     [InlineData(AssignmentKind.MultiAction, true)]
     [InlineData(AssignmentKind.TapLock, false)]
-    public void ARealKeyboardIsNotEvenOpenedForAKindNobodyAgreedTo(AssignmentKind kind, bool isNew)
+    public void ARealKeyboardIsOpenedForKeysTheOwnerAgreedTo(AssignmentKind kind, bool isUntried)
     {
         SimulatedKeyboard simulated = SimulatedKeyboard.WithSampleProfiles();
         StoredProfile before = StoredProfile.Collect(simulated.Files[Café], id => simulated.Files.GetValueOrDefault(id), isIso: true);
@@ -71,9 +68,9 @@ public sealed class NewKindsTests : IDisposable
 
         var real = new NotSimulated();
         SaveResult result = Saver(real).Save(new SaveApproval(Café, before.Raw, before, wanted));
-        Assert.Equal((SaveOutcome.NothingWritten, isNew ? 0 : 1), (result.Outcome, real.TimesOpened));
-        Assert.Equal(isNew, result.Problem!.Contains("real keyboard yet"));
-        Assert.Equal(isNew, Saver(real).ProblemOf(before.Document, wanted.Document) is not null);
+        Assert.Equal((SaveOutcome.NothingWritten, 1), (result.Outcome, real.TimesOpened));
+        Assert.Null(Saver(real).ProblemOf(before.Document, wanted.Document));
+        Assert.Equal(isUntried, UntriedChanges.Find(before, wanted).Count > 0);
 
         Assert.Equal(SaveOutcome.Saved, Saver(simulated).Save(new SaveApproval(Café, before.Raw, before, wanted)).Outcome);
         Assert.Empty(StoredProfile.Collect(simulated.Files[Café], id => simulated.Files.GetValueOrDefault(id), isIso: true).DifferencesFrom(wanted));

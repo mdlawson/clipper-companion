@@ -178,17 +178,26 @@ public sealed class SettingsTests : IDisposable
     }
 
     [Fact]
-    public void ARealKeyboardGetsNoSettings()
+    public void ARealKeyboardGetsNoSettingsWithoutAChange()
+    {
+        var real = new NotSimulated(_keyboard);
+        SettingsResult result = Save(real);
+        Assert.Equal((SettingsOutcome.NothingWritten, "There is nothing to save.", 0), (result.Outcome, result.Problem, real.TimesOpened));
+
+        // Even if that check were gone, no connection to a real keyboard can write settings then.
+        Assert.Throws<CommandNotAllowedException>(() => WriteSession.StartForSettings(real, Approval()));
+        Assert.Equal((1, 0), (real.TimesOpened, real.Requests));
+    }
+
+    /// <summary>The owner agreed to try every kind of setting on 29 December 2026.</summary>
+    [Fact]
+    public void ARealKeyboardGetsTheSettingsTheOwnerAgreedTo()
     {
         ChangeEverything();
         var real = new NotSimulated(_keyboard);
         SettingsResult result = Save(real);
-        Assert.Equal((SettingsOutcome.NothingWritten, 0), (result.Outcome, real.TimesOpened));
-        Assert.Equal("Changes to brightness, Win lock and indicator lights and Game Mode and the polling rate of Game Mode and the polling rate can't be saved to a real keyboard yet. Changes can be saved to a file.", result.Problem);
-
-        // Even if that check were gone, no connection to a real keyboard can write settings.
-        Assert.Throws<CommandNotAllowedException>(() => WriteSession.StartForSettings(real, Approval()));
-        Assert.Equal((1, 0), (real.TimesOpened, real.Requests));
+        Assert.Equal((SettingsOutcome.Saved, null, 1), (result.Outcome, result.Problem, real.TimesOpened));
+        Assert.True(SettingsPlan.Make(Stored(_keyboard), _edits.Board, _edits.Game).IsEmpty);
     }
 
     [Fact]

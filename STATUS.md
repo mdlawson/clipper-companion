@@ -10,8 +10,8 @@ The app matches Corsair's Web Hub for this keyboard, apart from calibration and 
 |---|---|---|---|
 | Lighting, key assignments, press distances, names | yes | partly | works, see "What worked on the real keyboard" in `docs/formats.md` |
 | The view of keys with Fn | yes | yes, but not changing a key | one letter with its own action works |
-| Macros, typed text, several actions on one key | yes | no | refused until the owner agrees |
-| Settings of the keyboard and of Game Mode | yes | yes | refused until the owner agrees |
+| Macros, typed text, several actions on one key | yes | no | allowed, not tried yet |
+| Settings of the keyboard and of Game Mode | yes | yes | allowed, not tried yet |
 | Creating, copying and deleting profiles | yes | no | refused until the owner agrees |
 | Corsair's .cprofile files | yes | no | not needed, but never tried with Web Hub |
 
@@ -23,9 +23,9 @@ The installed app of the owner is an older version without the last four rows, t
    for copying were checked. Expect to fix things in the first run. The last run on the desktop had 47 passed and 22 failed, from two mistakes in the
    script and one fault in the app. All three are changed and not yet seen working. The screens marked "no" and "partly" above come next, with
    putting back the old version after a cut-off save, the backup list, and the small window. Tell the owner before a run: the window can take the focus, and they may be playing.
-2. **Guided test 2** on the real keyboard: macros, typed text, several actions, then the settings, with the polling rate last. The owner chose "Yes, all of
-   test 2" on 29 December, but nothing was unlocked. Ask once more, for exactly these kinds. After a yes, remove `Macros`, `SeveralActions`, `Board`, `GameMode`, `GamePollingRate`
-   and `PollingRate` from `NewKinds.Refused`, change the tests that guard them, run all tests, and give the owner the command. Only the owner starts it.
+2. **Guided test 2** on the real keyboard: macros, typed text, several actions, then the settings, with the polling rate last. The owner agreed to all of
+   it on 29 December, and it is unlocked. That also lets the app save these kinds, with its warning that they are untried. Waiting for the owner to run
+   `dotnet run --project tools/Clipper.GuidedTest -- --real-keyboard --session=2`. Only the owner starts it.
    What works leaves `UntriedChanges`, which has the settings too (`Find(SettingsPlan)`). `SettingsPanel.xaml` has notices of its own. Game Mode's press distance is not in the test, because the value on the keyboard can't be
    put back exactly.
 3. **Guided test 3**: deleting and creating a profile. It has the most risk and needs its own yes. A deleted profile exists only in the backup until it is

@@ -4,7 +4,7 @@ using Clipper.GuidedTest;
 
 namespace Clipper.Core.Tests;
 
-/// <summary>Sessions 2 and 3 of the guided test, which so far only a simulated keyboard gets.</summary>
+/// <summary>Sessions 2 and 3 of the guided test. A real keyboard still refuses session 3.</summary>
 public sealed class GuidedSessionsTests : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("clipper-tests-").FullName;
@@ -297,16 +297,25 @@ public sealed class GuidedSessionsTests : IDisposable
     }
 
     /// <summary>Until the owner has agreed to a kind, a real keyboard isn't even opened for it.</summary>
-    [Theory]
-    [InlineData(2)]
-    [InlineData(3)]
-    public void ARealKeyboardIsNotOpenedForWhatItRefuses(int session)
+    [Fact]
+    public void ARealKeyboardIsNotOpenedForWhatItRefuses()
     {
         var real = new RealKeyboard();
         var screen = new Person();
-        Assert.True(GuidedRuns.Make(session, real, _folder, screen).Run());
+        Assert.True(GuidedRuns.Make(3, real, _folder, screen).Run());
         Assert.Equal((0, 0), (real.TimesOpened, screen.Count));
         Assert.Contains("still refuses everything in this session", screen.Text);
+    }
+
+    /// <summary>The owner agreed to everything in session 2, so none of it is left out.</summary>
+    [Fact]
+    public void ARealKeyboardIsOpenedForSession2()
+    {
+        var real = new RealKeyboard();
+        Assert.All(Sessions.Second, set => Assert.DoesNotContain(set.Kind, real.RefusedKinds));
+        Assert.Throws<InvalidOperationException>(() => GuidedRuns.Make(2, real, _folder, new Person()).Run());
+        Assert.Equal(1, real.TimesOpened);
+        AssertNoMarks();
     }
 
     [Fact]

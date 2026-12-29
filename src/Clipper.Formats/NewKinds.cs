@@ -20,12 +20,6 @@ public static class NewKinds
     /// </summary>
     public static IReadOnlyList<string> Refused { get; } =
     [
-        Macros,
-        SeveralActions,
-        Board,
-        GameMode,
-        GamePollingRate,
-        PollingRate,
         Profiles,
     ];
 

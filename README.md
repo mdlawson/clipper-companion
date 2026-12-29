@@ -46,7 +46,7 @@ With `-Sandbox` instead, it runs in Windows Sandbox. That has to be turned on in
 
 `dotnet run --project tools/Clipper.GuidedTest -- --simulate` shows how it goes without a keyboard. With `--real-keyboard` it changes one profile
 of your keyboard, asks you to try some keys, and puts the profile back. It asks before every save. `--session=2` (macros and settings) and `--session=3`
-(creating and deleting a profile) follow the same steps, but a real keyboard still refuses those changes.
+(creating and deleting a profile) follow the same steps, but a real keyboard still refuses the changes of `--session=3`.
 
 ## More
 

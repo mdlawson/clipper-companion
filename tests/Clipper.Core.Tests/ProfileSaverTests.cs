@@ -36,7 +36,7 @@ public sealed class ProfileSaverTests : IDisposable
     public void SavingAgainMovesToAnotherBankAndTidiesUp()
     {
         SimulatedKeyboard keyboard = SimulatedKeyboard.WithSampleProfiles();
-        keyboard.Files[29650] = [1, 2, 3]; // left over in the bank that comes next
+        keyboard.Files[29650] = [1, 2, 3]; // it can be no file at all, so the bank that comes next is left alone
         Save(keyboard, Café, out _);
         int count = keyboard.Files.Count;
 
@@ -44,9 +44,9 @@ public sealed class ProfileSaverTests : IDisposable
 
         Assert.Equal(SaveOutcome.Saved, result.Outcome);
         Assert.Empty(Read(keyboard, Café).DifferencesFrom(wanted));
-        Assert.All(keyboard.Files.Keys.Where(SaveGuard.IsOwn), id => Assert.InRange(id, 29500, 29649));
-        Assert.Equal(count - 1, keyboard.Files.Count);
-        Assert.DoesNotContain((ushort)29650, keyboard.Files.Keys);
+        Assert.All(keyboard.Files.Keys.Where(SaveGuard.IsOwn), id => Assert.False(id is >= 29600 and < 29700 && id != 29650));
+        Assert.Equal(count, keyboard.Files.Count);
+        Assert.Equal([1, 2, 3], keyboard.Files[29650]);
     }
 
     [Fact]
@@ -318,7 +318,10 @@ public sealed class ProfileSaverTests : IDisposable
         SimulatedKeyboard keyboard = SimulatedKeyboard.WithSampleProfiles();
         Save(keyboard, Café, out _);
         byte[] unknown = [9, 8, 7];
-        keyboard.Files[29650] = unknown;
+        for (ushort id = 29650; id < 30500; id += SaveGuard.BankSize)
+        {
+            keyboard.Files[id] = unknown; // only when every free bank has some are they removed
+        }
 
         SaveResult result = Save(keyboard, Café, out _, name: "Again");
 
@@ -938,7 +941,7 @@ public sealed class ProfileSaverTests : IDisposable
         using WriteSession session = WriteSession.Start(keyboard, Approval(keyboard), _ => { });
         session.Guard = Guard();
         int sent = keyboard.Requests.Count;
-        Assert.Throws<CommandNotAllowedException>(() => session.WriteFile(SaveGuard.FirstOwnId, new byte[4097], canCreate: true));
+        Assert.Throws<CommandNotAllowedException>(() => session.WriteFile(SaveGuard.FirstOwnId, new byte[4097], isNew: true));
         Assert.Equal(sent, keyboard.Requests.Count);
         Assert.Equal(0, keyboard.WritesOverNextFile);
     }
@@ -1011,7 +1014,7 @@ public sealed class ProfileSaverTests : IDisposable
         Assert.Throws<CommandNotAllowedException>(() => ProtocolChannel.ForList(new OtherTransport(), new ListApproval(null!)));
         Assert.Throws<ArgumentNullException>(() => ProtocolChannel.ForSaving(new OtherTransport(), null!));
         Assert.Equal(
-            ["Clipper.Core.Tests", "Clipper.Hid"],
+            ["Clipper.Core.Tests", "Clipper.Firmware.Tests", "Clipper.Hid"],
             typeof(ProfileSaver).Assembly.GetCustomAttributes<System.Runtime.CompilerServices.InternalsVisibleToAttribute>().Select(a => a.AssemblyName).Order());
     }
 

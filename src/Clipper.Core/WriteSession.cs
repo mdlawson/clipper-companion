@@ -98,7 +98,11 @@ internal sealed class WriteSession : IDisposable
     public void CloseFile() => Reader.Unbind();
 
     /// <summary>Replaces a file's contents and reads them back. The keyboard gives no error for a write that isn't finished.</summary>
-    public void WriteFile(ushort id, byte[] contents, bool canCreate)
+    /// <param name="isNew">
+    /// Whether to create it. Then it must not open before: creating a file twice leaves an empty second one, and the keyboard also opens
+    /// some numbers that are no files, where writing would damage others.
+    /// </param>
+    public void WriteFile(ushort id, byte[] contents, bool isNew)
     {
         if (contents.Length > SaveGuard.MaxFileLength)
         {
@@ -107,20 +111,21 @@ internal sealed class WriteSession : IDisposable
 
         Reader.Unbind();
         byte status = Reader.OpenFile(id);
-        if (status != 0)
+        if (isNew && status == 0)
         {
-            // Creating a file that exists would leave an empty second one with the same number.
-            if (!canCreate || status != Frame.NoSuchFile)
-            {
-                throw new KeyboardReplyException($"File {id} could not be opened (status {status}).");
-            }
+            TryDo(Reader.Unbind);
+            throw new KeyboardReplyException($"File {id} is already there. Unplug the keyboard, plug it in again and try once more.");
+        }
 
+        if (isNew && status == Frame.NoSuchFile)
+        {
             Check(Reader.Send(Command.Create, (byte)id, (byte)(id >> 8)), $"Creating file {id}");
             status = Reader.OpenFile(id);
-            if (status != 0)
-            {
-                throw new KeyboardReplyException($"File {id} could not be opened (status {status}).");
-            }
+        }
+
+        if (status != 0)
+        {
+            throw new KeyboardReplyException($"File {id} could not be opened (status {status}).");
         }
 
         try

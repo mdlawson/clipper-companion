@@ -1,9 +1,10 @@
+using Clipper.Core;
+using Clipper.Core.Tests;
 using Clipper.Formats;
 
-namespace Clipper.Core.Tests.Firmware;
+namespace Clipper.Firmware.Tests;
 
 /// <summary>The app's own reading and saving, done to the keyboard's firmware in an emulator.</summary>
-[Trait("Category", "Firmware")]
 public sealed class AppOnFirmwareTests : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("clipper-tests-").FullName;
@@ -27,7 +28,7 @@ public sealed class AppOnFirmwareTests : IDisposable
     [FirmwareFact]
     public void AFactoryKeyboardIsUnderstoodCompletely()
     {
-        using var keyboard = FirmwareKeyboard.Start();
+        using var keyboard = new FirmwareKeyboard();
         Backup backup = Read(keyboard);
         Assert.Empty(backup.Problems);
         var profiles = StoredProfile.ReadAll(backup.Files, isIso: true);
@@ -40,7 +41,7 @@ public sealed class AppOnFirmwareTests : IDisposable
     [MemberData(nameof(Changes))]
     public void ASavedProfileRuns(string change, int layers, int key, int sends)
     {
-        using var keyboard = FirmwareKeyboard.Start();
+        using var keyboard = new FirmwareKeyboard();
         Backup before = Read(keyboard);
         ushort id = FileReferences.ProfileIds(before.Files[15])[0]; // the one in use
         StoredProfile old = Profile(before, id);
@@ -51,10 +52,11 @@ public sealed class AppOnFirmwareTests : IDisposable
         Assert.Equal((SaveOutcome.Saved, null, false), (result.Outcome, result.Problem, result.IsModeUncertain));
         Assert.Empty(Profile(Read(keyboard), id).DifferencesFrom(wanted));
         AssertHealthy(keyboard, layers);
-        Assert.Equal(sends == 0 ? [] : [sends], keyboard.Emulator.Press(key));
+        Assert.Equal(sends == 0 ? [] : [("down", sends)], keyboard.Emulator.Press(key));
 
         // And back again.
-        result = Saver(keyboard).Save(id, wanted, ProfileEditor.Apply(wanted, old.Document));
+        StoredProfile stored = Profile(Read(keyboard), id);
+        result = Saver(keyboard).Save(id, stored, ProfileEditor.Apply(stored, old.Document));
         Assert.Equal((SaveOutcome.Saved, null), (result.Outcome, result.Problem));
         AssertHealthy(keyboard, layers: 1);
     }
@@ -62,7 +64,7 @@ public sealed class AppOnFirmwareTests : IDisposable
     [FirmwareFact]
     public void EveryAnimatedEffectIsShown()
     {
-        using var keyboard = FirmwareKeyboard.Start();
+        using var keyboard = new FirmwareKeyboard();
         Backup before = Read(keyboard);
         ushort id = FileReferences.ProfileIds(before.Files[15])[0];
         StoredProfile profile = Profile(before, id);
@@ -87,10 +89,11 @@ public sealed class AppOnFirmwareTests : IDisposable
     [FirmwareFact]
     public void SettingsAreSaved()
     {
-        using var keyboard = FirmwareKeyboard.Start();
+        using var keyboard = new FirmwareKeyboard();
+        SetGameMode(keyboard);
         Backup backup = Read(keyboard);
         var edits = new SettingsEdits(StoredSettings.Read(backup.Properties, backup.Files));
-        edits.Change((BoardSettings board) => board with { Brightness = 40, WinLock = true });
+        edits.Change((BoardSettings board) => board with { WinLock = true } /* brightness always reads as 0 in the emulator */);
         edits.Change((GameMode game) => game with { WinLock = false, FlashTap = new GameFlashTap(true, ["Q", "E"], "first", "#010203") });
         SettingsResult result = new SettingsSaver(keyboard, _folder, () => []) { Wait = _ => { } }.Save(new SettingsApproval(edits.Original, edits.Board, edits.Game));
         Assert.Equal((SettingsOutcome.Saved, null), (result.Outcome, result.Problem));
@@ -103,7 +106,7 @@ public sealed class AppOnFirmwareTests : IDisposable
     [FirmwareFact]
     public void AProfileIsDeletedAndCreatedAgain()
     {
-        using var keyboard = FirmwareKeyboard.Start();
+        using var keyboard = new FirmwareKeyboard();
         Backup before = Read(keyboard);
         ushort last = FileReferences.ProfileIds(before.Files[15])[^1];
         StoredProfile profile = Profile(before, last);
@@ -115,6 +118,25 @@ public sealed class AppOnFirmwareTests : IDisposable
         Backup after = Read(keyboard);
         Assert.Equal(5, FileReferences.ProfileIds(after.Files[15]).Count);
         Assert.Equal("Copy", Profile(after, FileReferences.ProfileIds(after.Files[15])[^1]).Name);
+    }
+
+    /// <summary>A real keyboard comes with these settings of Game Mode. The emulator starts with zeros.</summary>
+    private static void SetGameMode(FirmwareKeyboard keyboard)
+    {
+        IHidTransport transport = keyboard.Open();
+        byte session = Send(0, Command.Session, 1, 1, 2, 3, 4, 0)[9];
+        foreach ((byte id, byte high, byte value) in ((byte, byte, byte)[])[(229, 0, 4), (1, 1, 1), (3, 1, 4), (4, 1, 7)])
+        {
+            Assert.Equal(0, Send(session, Command.Set, id, high, value, 0, 0, 0)[Frame.StatusOffset]);
+        }
+
+        Send(session, Command.Session, 2, 0, 0, 0, 0, session);
+
+        byte[] Send(byte number, byte command, params byte[] data)
+        {
+            transport.Write([0, 1, number, command, .. data, .. new byte[60 - data.Length]]);
+            return transport.Read(TimeSpan.Zero)!;
+        }
     }
 
     private void Change(FirmwareKeyboard keyboard, ProfileListChange change)
@@ -146,9 +168,9 @@ public sealed class AppOnFirmwareTests : IDisposable
 
         void AssertState()
         {
-            FirmwareState state = keyboard.Emulator.State();
-            Assert.Equal((1, layers, false), (state.Mode, state.Layers, state.IsFileOpen));
-            Assert.Empty(state.Warnings);
+            FirmwareEmulator emulator = keyboard.Emulator;
+            Assert.Equal((1, layers, false), (emulator.Mode, emulator.Layers, emulator.IsFileOpen));
+            Assert.Empty(emulator.TakeWarnings());
         }
     }
 }

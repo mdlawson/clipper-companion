@@ -13,22 +13,4 @@ public class ConversationTests
         SimulatedKeyboard keyboard = SimulatedKeyboard.WithSampleProfiles();
         Conversation.All[name](new Conversation(keyboard.Open(), keyboard.Wait));
     }
-
-    [FirmwareTheory]
-    [MemberData(nameof(Names))]
-    [Trait("Category", "Firmware")]
-    public void TheFirmwareFollowsTheRulesAndTheSimulatedKeyboardAnswersTheSame(string name)
-    {
-        using var firmware = FirmwareKeyboard.Start();
-        using KeyboardSession session = KeyboardSession.Start(firmware);
-        Backup factory = BackupReader.Read(session);
-        session.End();
-        var real = new Conversation(firmware.Open(), firmware.Emulator.Wait);
-        Conversation.All[name](real);
-
-        SimulatedKeyboard simulated = SimulatedKeyboard.FromBackup(factory);
-        var copy = new Conversation(simulated.Open(), simulated.Wait);
-        Conversation.All[name](copy);
-        Assert.Equal(real.Answers, copy.Answers);
-    }
 }

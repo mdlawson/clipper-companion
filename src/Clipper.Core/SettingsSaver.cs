@@ -99,7 +99,7 @@ public sealed class SettingsSaver(KeyboardConnector keyboard, string backupFolde
                     if (plan.GameFile is not null)
                     {
                         outcome = SettingsOutcome.SomeWritten;
-                        session.WriteFile(StoredSettings.GameFileId, plan.GameFile, canCreate: false);
+                        session.WriteFile(StoredSettings.GameFileId, plan.GameFile, isNew: false);
                     }
 
                     foreach (PropertyChange change in plan.Properties)

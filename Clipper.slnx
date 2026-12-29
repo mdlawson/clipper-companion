@@ -7,6 +7,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Clipper.Core.Tests/Clipper.Core.Tests.csproj" />
+    <Project Path="tests/Clipper.Firmware.Tests/Clipper.Firmware.Tests.csproj" />
     <Project Path="tests/Clipper.Formats.Tests/Clipper.Formats.Tests.csproj" />
   </Folder>
 </Solution>

@@ -10,7 +10,7 @@ The app is its own source of truth: `docs/formats.md` for what is stored, `docs/
 - Core tests: `dotnet test tests/Clipper.Core.Tests` and `dotnet test tests/Clipper.Formats.Tests`
 - Build the app: `dotnet build src/Clipper.App`
 - Run with a simulated keyboard: `winapp run src/Clipper.App --detach -- --simulate` (also `--simulate=missing`, `--simulate=conflict`, `--simulate=freeze` and `--simulate=sixlayers`, and `--theme=light` or `--theme=dark`)
-- Tests against the real firmware (`tests/Clipper.Core.Tests/Firmware`) wait for an emulator, see `tools/firmware/README.md`. Until then `dotnet test` skips them: say so, never count them as passed.
+- Tests against the real firmware: `dotnet test tests/Clipper.Firmware.Tests` (its README says how). Skipped means not checked: say so, never count them as passed. Never reference Unicorn or that project from anything else.
 - UI tests: `tests/ui/ui-tests.ps1 -DesktopIsFree`. See "Using the desktop" first. Look at every screenshot.
 
 A Stop hook runs the build and the tests above, except the UI tests. Quit a running copy of the app first: it locks the build output.

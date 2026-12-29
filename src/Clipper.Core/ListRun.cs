@@ -46,23 +46,24 @@ internal sealed class ListRun(WriteSession session, VerifiedBackup backup, Profi
 
         HashSet<ushort> inUse = [.. _files.OfOthers(change.List, 0)];
         HashSet<ushort> forbidden = _files.NumbersInNames(change.List, wanted);
-        ushort id = Enumerable.Range(ListGuard.FirstNewProfileId, ListGuard.NewProfileIds).Select(number => (ushort)number).First(number => !inUse.Contains(number) && !forbidden.Contains(number));
-        ushort bank = ProfileFiles.FreeBank(inUse);
+        ushort id = Enumerable.Range(ListGuard.FirstNewProfileId, ListGuard.NewProfileIds).Select(number => (ushort)number).Where(number => !inUse.Contains(number) && !forbidden.Contains(number)).OrderBy(number => session.Reader.ReadFile(number) is not null).First();
+        bool isNew = session.Reader.ReadFile(id) is null; // or left from a time when this was cut off
+        (ushort bank, List<ushort> leftovers) = _files.FreeBank(inUse);
         (List<(ushort Id, byte[] Bytes)> files, byte[] profile) = ProfileFiles.LayOut(wanted, bank, forbidden, now);
         _files.CheckName(profile, []);
         SavePrecautions.RequireSpace(session.Reader.GetProperty(SavePrecautions.FreeSpaceProperty), [.. files.Select(file => file.Bytes.Length), profile.Length]);
         _newList = NewList([.. ids, id]);
         var guard = new ListGuard(backup, _newList, id, bank, inUse, forbidden);
-        IEnumerable<ushort> restOfBank = Enumerable.Range(bank, SaveGuard.BankSize).Select(number => (ushort)number).Except(files.Select(file => file.Id));
+        IEnumerable<ushort> restOfBank = leftovers.Except(files.Select(file => file.Id));
         Hosted(guard, () =>
         {
             foreach ((ushort file, byte[] bytes) in files)
             {
-                session.WriteFile(file, bytes, canCreate: true);
+                session.WriteFile(file, bytes, isNew: !leftovers.Contains(file));
             }
 
             guard.IsProfileUnlocked = true;
-            session.WriteFile(id, profile, canCreate: true);
+            session.WriteFile(id, profile, isNew);
             guard.IsProfileUnlocked = false;
             if (StoredProfile.Collect(session.Reader.ReadFile(id), session.Reader.ReadFile, wanted.IsIso).DifferencesFrom(wanted).Count > 0)
             {
@@ -147,7 +148,7 @@ internal sealed class ListRun(WriteSession session, VerifiedBackup backup, Profi
     {
         _isListTouched = true;
         guard.IsListUnlocked = true;
-        session.WriteFile(FileReferences.ProfileListId, _newList, canCreate: false); // reads it back
+        session.WriteFile(FileReferences.ProfileListId, _newList, isNew: false); // reads it back
         guard.IsListUnlocked = false;
         _isDone = true;
     }

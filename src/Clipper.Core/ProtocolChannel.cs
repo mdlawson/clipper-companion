@@ -47,7 +47,7 @@ internal sealed class ProtocolChannel(IHidTransport transport, TimeSpan? replyTi
     public static ProtocolChannel ForSettings(IHidTransport transport, SettingsApproval approval)
     {
         ArgumentNullException.ThrowIfNull(approval);
-        return transport is SimulatedTransport
+        return transport.IsSimulated
             ? new(transport, maxMissedReplies: 1) { _guard = typeof(SettingsGuard), StopsAtForeignReplies = true }
             : throw new CommandNotAllowedException("Keyboard settings can't be saved to a real keyboard yet.");
     }
@@ -59,7 +59,7 @@ internal sealed class ProtocolChannel(IHidTransport transport, TimeSpan? replyTi
     public static ProtocolChannel ForList(IHidTransport transport, ListApproval approval)
     {
         ArgumentNullException.ThrowIfNull(approval);
-        return transport is SimulatedTransport
+        return transport.IsSimulated
             ? new(transport, maxMissedReplies: 1) { _guard = typeof(ListGuard), StopsAtForeignReplies = true }
             : throw new CommandNotAllowedException(Formats.NewKinds.ListProblem);
     }

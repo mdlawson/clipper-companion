@@ -4,7 +4,7 @@ Firmware 2.0.70 of the Clipper Pro Mini 60, found by reading it and by running i
 was read, it says "read". The emulator has no USB, no key scanning and no timing, so nothing here says how the keyboard feels.
 "Real" means that the real keyboard has shown it too.
 
-Corsair's firmware, parts of it and recorded answers from it are never committed. See [the tests](../tools/firmware/README.md).
+Corsair's firmware, parts of it and recorded answers from it are never committed. See [the tests](../tests/Clipper.Firmware.Tests/README.md).
 
 ## Lighting layers
 
@@ -62,6 +62,10 @@ Byte 1 of an answer is the error of the connection, byte 4 the status of the com
 
 - **A file that is open when its session ends blocks every file until the keyboard is unplugged.** A new session and waiting don't help.
 - Creating a file that exists gives no error and leaves an empty second one. So create only after status 6.
+- **Some numbers open though they are no files.** It looks for a number in memory behind its table of files as well, where a buffer and other
+  things are. 28071 always opens, for example. (Real) Writing or deleting such a "file" would change storage at a random place. So write a
+  new file only after status 6, and put new files only where every number gives status 6.
+- After reading without describing first, that opening of the file is spoiled: describing then gives a length of 65535. Close and open again.
 - An unfinished write gives no error. With less than 256 bytes the old contents stay, otherwise whole blocks of 256 bytes are kept. So always
   read back.
 - A session ends after 120 ticks of a timer without a command, and mode 2 goes back to 1. A tick is about one or two seconds (read).

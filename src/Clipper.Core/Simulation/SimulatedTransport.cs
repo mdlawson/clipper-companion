@@ -39,6 +39,8 @@ internal enum SimulatedFault
 /// </summary>
 internal sealed class SimulatedTransport(SimulatedKeyboard keyboard) : IHidTransport
 {
+    public bool IsSimulated => true;
+
     private const byte StatusOk = 0;
     private const byte StatusNoSuchProperty = 5;
     private const byte StatusNotNow = 3; // made up, for writing in normal mode

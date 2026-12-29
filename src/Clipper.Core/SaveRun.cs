@@ -55,7 +55,7 @@ internal sealed class SaveRun(WriteSession session, VerifiedBackup backup, Unfin
         List<ushort> others = Files.OfOthers(list, _profileId);
         List<ushort> mine = Files.Of(_before);
         HashSet<ushort> inUse = [_profileId, .. others, .. mine];
-        ushort bank = ProfileFiles.FreeBank(inUse);
+        (ushort bank, List<ushort> leftovers) = Files.FreeBank(inUse);
         HashSet<ushort> forbidden = Files.NumbersInNames(list, _wanted);
         List<ushort> onlyMine = [.. mine.Except(others).Where(SaveGuard.IsOwn)];
         IReadOnlyList<ushort> profiles = FileReferences.ProfileIds(list);
@@ -65,7 +65,6 @@ internal sealed class SaveRun(WriteSession session, VerifiedBackup backup, Unfin
         HashSet<ushort> kept = reusable?.Used ?? [];
         List<ushort> unused = [.. onlyMine.Except(kept)];
         Files.CheckName(profile, [.. unused]);
-        List<ushort> leftovers = [.. Enumerable.Range(bank, SaveGuard.BankSize).Select(id => (ushort)id).Where(id => Read(id) is not null)];
         if (leftovers.Any(id => !backup.Contents.Files.ContainsKey(id)))
         {
             throw new UnknownFilesException();
@@ -79,7 +78,7 @@ internal sealed class SaveRun(WriteSession session, VerifiedBackup backup, Unfin
         try
         {
             session.SetMode(SaveGuard.SoftwareMode);
-            Write(guard, files, profile);
+            Write(guard, files, profile, leftovers);
             TidyUp(guard, unused, [.. leftovers.Except(files.Select(file => file.Id))]);
         }
         catch (Exception e) when (e is KeyboardException or IOException or InvalidDataException or CommandNotAllowedException)
@@ -94,12 +93,12 @@ internal sealed class SaveRun(WriteSession session, VerifiedBackup backup, Unfin
         }
     }
 
-    private void Write(SaveGuard guard, List<(ushort Id, byte[] Bytes)> files, byte[] profile)
+    private void Write(SaveGuard guard, List<(ushort Id, byte[] Bytes)> files, byte[] profile, List<ushort> leftovers)
     {
         foreach ((ushort id, byte[] bytes) in files)
         {
             _hasWritten = true;
-            session.WriteFile(id, bytes, canCreate: true);
+            session.WriteFile(id, bytes, isNew: !leftovers.Contains(id));
         }
 
         if (Read(_profileId)?.SequenceEqual(_before) != true)
@@ -110,7 +109,7 @@ internal sealed class SaveRun(WriteSession session, VerifiedBackup backup, Unfin
         _hasWritten = true; // there may have been no other file to write
         _isReplacing = true;
         guard.IsProfileUnlocked = true;
-        session.WriteFile(_profileId, profile, canCreate: false);
+        session.WriteFile(_profileId, profile, isNew: false);
         guard.IsProfileUnlocked = false;
 
         if (ReadProfile().DifferencesFrom(_wanted).Count > 0)

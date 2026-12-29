@@ -1,7 +1,9 @@
-namespace Clipper.Core.Tests.Firmware;
+using Clipper.Core;
+
+namespace Clipper.Firmware.Tests;
 
 /// <summary>Lets the app's code use an emulated keyboard. It has no USB, and can't reach a real keyboard.</summary>
-internal sealed class FirmwareKeyboard(IFirmwareEmulator emulator) : KeyboardConnector, IDisposable
+internal sealed class FirmwareKeyboard : KeyboardConnector, IDisposable
 {
     private const ushort VersionProperty = 0x13;
 
@@ -11,28 +13,24 @@ internal sealed class FirmwareKeyboard(IFirmwareEmulator emulator) : KeyboardCon
         remove { }
     }
 
-    /// <summary>Null when the firmware tests can run.</summary>
-    public static string? WhyNot => "NOT CHECKED against the firmware: the emulator isn't part of the project yet, see tools/firmware/README.md.";
-
-    public IFirmwareEmulator Emulator => emulator;
+    public FirmwareEmulator Emulator { get; } = new();
 
     /// <summary>It is not a real keyboard, so it may get the changes that a real one must still refuse.</summary>
     internal override bool IsSimulated => true;
 
-    /// <summary>The one place that chooses an emulator.</summary>
-    public static FirmwareKeyboard Start() => throw new NotSupportedException(WhyNot);
-
     public override bool IsPresent() => true;
 
-    public void Dispose() => emulator.Dispose();
+    public void Dispose() => Emulator.Dispose();
 
-    internal override IHidTransport Open() => new Transport(emulator);
+    internal override IHidTransport Open() => new Transport(Emulator);
 
-    private sealed class Transport(IFirmwareEmulator emulator) : IHidTransport
+    private sealed class Transport(FirmwareEmulator emulator) : IHidTransport
     {
         private readonly Queue<byte[]> _replies = [];
 
         public string DeviceName => "Firmware in an emulator";
+
+        public bool IsSimulated => true;
 
         public void Write(ReadOnlySpan<byte> request)
         {

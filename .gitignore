@@ -492,6 +492,6 @@ reports/
 # UI test evidence
 tests/ui/artifacts/
 
-# Corsair's firmware and the tools to run it. Never commit these.
-tools/firmware/.cache/
+# Corsair's firmware. Never commit it.
+tests/Clipper.Firmware.Tests/.cache/
 CLIPPERPROMINI60*

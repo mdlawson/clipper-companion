@@ -5,6 +5,9 @@ internal interface IHidTransport : IDisposable
 {
     string DeviceName { get; }
 
+    /// <summary>Only for a keyboard that isn't real. It gets the kinds of change in <see cref="Formats.NewKinds"/>.</summary>
+    bool IsSimulated => false;
+
     void Write(ReadOnlySpan<byte> request);
 
     /// <summary>Returns the next report, or null when the timeout passes.</summary>

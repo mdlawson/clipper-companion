@@ -9,5 +9,6 @@
     <!-- The raw transport is internal, so the app cannot write to the keyboard directly. -->
     <InternalsVisibleTo Include="Clipper.Hid" />
     <InternalsVisibleTo Include="Clipper.Core.Tests" />
+    <InternalsVisibleTo Include="Clipper.Firmware.Tests" />
   </ItemGroup>
 </Project>

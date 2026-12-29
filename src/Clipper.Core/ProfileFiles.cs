@@ -5,12 +5,31 @@ namespace Clipper.Core;
 /// <summary>Finds which files the stored profiles use, and gives the files of a new version their numbers.</summary>
 internal sealed class ProfileFiles(Func<ushort, byte[]?> read)
 {
-    /// <summary>A bank with no file that is in use.</summary>
-    public static ushort FreeBank(IReadOnlySet<ushort> inUse)
+    /// <summary>
+    /// A bank with no file that is in use, and the files there that are left from saves that were cut off. A bank without any comes first,
+    /// because the keyboard can also open a number that is no file at all (docs/firmware.md), which must not be written or deleted.
+    /// </summary>
+    public (ushort Bank, List<ushort> Leftovers) FreeBank(IReadOnlySet<ushort> inUse)
     {
-        ushort bank = Enumerable.Range(0, SaveGuard.BankCount).Select(i => (ushort)(SaveGuard.FirstOwnId + (SaveGuard.BankSize * i)))
-            .FirstOrDefault(first => !inUse.Any(id => id >= first && id < first + SaveGuard.BankSize));
-        return bank != 0 ? bank : throw new KeyboardException("There is no free place for the profile's files.");
+        (ushort Bank, List<ushort> Leftovers)? first = null;
+        for (int i = 0; i < SaveGuard.BankCount; i++)
+        {
+            ushort bank = (ushort)(SaveGuard.FirstOwnId + (SaveGuard.BankSize * i));
+            if (inUse.Any(id => id >= bank && id < bank + SaveGuard.BankSize))
+            {
+                continue;
+            }
+
+            List<ushort> leftovers = [.. Enumerable.Range(bank, SaveGuard.BankSize).Select(id => (ushort)id).Where(id => read(id) is not null)];
+            if (leftovers.Count == 0)
+            {
+                return (bank, leftovers);
+            }
+
+            first ??= (bank, leftovers);
+        }
+
+        return first ?? throw new KeyboardException("There is no free place for the profile's files.");
     }
 
     /// <summary>Every file a profile refers to.</summary>

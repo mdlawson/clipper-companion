@@ -25,8 +25,8 @@ dotnet test tests/Clipper.Formats.Tests
 dotnet test tests/Clipper.Core.Tests
 ```
 
-NuGet gets the packages the first time, in the versions of the `packages.lock.json` files. The core tests report those that need the
-keyboard's firmware as [skipped](tools/firmware/README.md): that is expected.
+NuGet gets the packages the first time, in the versions of the `packages.lock.json` files. `dotnet test tests/Clipper.Firmware.Tests` also runs
+the keyboard's own firmware in an emulator. It [downloads that from Corsair](tests/Clipper.Firmware.Tests/README.md) the first time.
 
 ## Run
 

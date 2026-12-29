@@ -45,7 +45,9 @@ internal sealed class Conversation(IHidTransport transport, Action<int> wait)
         {
             talk.Start();
             talk.Expect(0, 0, Command.Open, [0, .. U16(Profile)]);
-            talk.Expect(0, NothingToRead, Command.Read, 0); // it wants to be asked for the length first
+            talk.Expect(0, NothingToRead, Command.Read, 0); // it wants to be asked for the length first, and then needs a new start
+            talk.Expect(0, 0, Command.Unbind, 1, 0);
+            talk.Expect(0, 0, Command.Open, [0, .. U16(Profile)]);
             talk.Expect(0, 0, Command.Describe, 0);
             talk.Expect(0, 0, Command.Read, 0);
             talk.Expect(0, NothingToRead, Command.Read, 0); // a profile fits into one answer

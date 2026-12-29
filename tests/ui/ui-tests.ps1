@@ -3,6 +3,8 @@
 param(
     # The owner must have said they are ready for this run. No answer is not a yes.
     [switch]$DesktopIsFree,
+    # Leaves out the tests that move the mouse or type (marked -RealInput). The window still opens and takes the focus.
+    [switch]$NoInput,
     [string]$ArtifactDirectory = (Join-Path $PSScriptRoot "artifacts\$(Get-Date -Format 'yyyyMMdd-HHmmss')")
 )
 
@@ -38,7 +40,9 @@ function Wait-Value {
 }
 
 function Test-UI {
-    param([string]$Name, [scriptblock]$Script)
+    param([string]$Name, [scriptblock]$Script, [switch]$RealInput)
+    # Each of these leaves everything as it was, so that later tests work without it. The tray tests are last for that reason.
+    if ($RealInput -and $NoInput) { $results.Add([ordered]@{ name = $Name; status = 'SKIP' }); return }
     try { & $Script | Out-Null; $results.Add([ordered]@{ name = $Name; status = 'PASS' }) }
     catch {
         $results.Add([ordered]@{ name = $Name; status = 'FAIL'; detail = "$_" })
@@ -229,7 +233,7 @@ function Complete-FileDialog {
     }
     if (-not $dialog) { throw 'The file dialog did not open.' }
     Invoke-WinApp @('ui', 'set-value', $Box, $Path, '--type', 'Edit', '-w', "$($dialog.hwnd)")
-    Invoke-WinApp @('ui', 'send-keys', 'enter', '--target', $Box, '--via', 'send-input', '-w', "$($dialog.hwnd)")
+    Invoke-WinApp @('ui', 'invoke', '1', '--type', 'Button', '-w', "$($dialog.hwnd)") # its Open or Save button
 }
 
 function Open-BackupFile { param([string]$Path) Invoke-Ui @('invoke', 'BackupsButton'); Invoke-Ui @('wait-for', 'BackupList', '-t', '5000'); Invoke-Ui @('invoke', 'OpenBackupButton'); Complete-FileDialog $Path 'Open' '1148' }
@@ -302,7 +306,7 @@ try {
         Wait-Value 'DetailsTitle' 'A key'
         Save-Screenshot '03-press'
     }
-    Test-UI 'Arrow keys move between keys' {
+    Test-UI -RealInput 'Arrow keys move between keys' {
         Invoke-Ui @('send-keys', 'right', '--target', 'Key4', '--via', 'send-input')
         Invoke-Ui @('wait-for', 'Key22', '-p', 'HasKeyboardFocus', '--value', 'True', '-t', '3000')
         Invoke-Ui @('send-keys', 'space', '--via', 'send-input')
@@ -388,7 +392,7 @@ try {
         Invoke-Ui @('invoke', 'PrimaryButton')
         Wait-Value 'SourceTitle' 'Profiles'
     }
-    Test-UI 'Ctrl+click adds a key' {
+    Test-UI -RealInput 'Ctrl+click adds a key' {
         Open-View 'LightingView'
         Select-Profile 'Everyday'
         Invoke-Ui @('focus', 'Key26')
@@ -404,18 +408,20 @@ try {
         } finally { [ClipperTests.Keyboard]::keybd_event(0x11, 0x1d, 2, [UIntPtr]::Zero) }
         Wait-Value 'DetailsTitle' '2 keys'
     }
-    Test-UI 'Dragging selects keys' {
+    Test-UI -RealInput 'Dragging selects keys' {
         Invoke-Ui @('drag', 'Key20', 'Key23')
         Wait-Value 'DetailsTitle' '5 keys'
         Save-Screenshot '10-drag'
     }
-    Test-UI 'Ctrl+A selects all keys, and Escape none' {
+    Test-UI -RealInput 'Ctrl+A selects all keys, and Escape none' {
         Send-Keys 'ctrl+a' 'Key26'
         Wait-Value 'DetailsTitle' '62 keys'
         Send-Keys 'esc'
         Wait-Value 'DetailsTitle' 'Whole keyboard'
     }
     Test-UI 'The colour count follows, and a sixth colour stops saving' {
+        Open-View 'LightingView'
+        Select-Profile 'Everyday'
         Wait-Value 'ColourCount' '3 of 5 colours used'
         $colours = 'PaletteRed', 'PaletteOrange', 'PaletteYellow'
         $keys = 'Key20', 'Key8', 'Key21'
@@ -423,12 +429,14 @@ try {
         Wait-Value 'ColourCount' '6 of 5 colours used'
         Wait-Enabled 'SaveButton' $false
         Save-Screenshot '11-six-colours'
-        Send-Keys 'ctrl+z' 'Key21'
+        Invoke-Ui @('invoke', 'UndoButton')
         Wait-Value 'ColourCount' '5 of 5 colours used'
         Wait-Enabled 'SaveButton' $true
+    }
+    Test-UI -RealInput 'Ctrl+Y and Ctrl+Z redo and undo' {
         Send-Keys 'ctrl+y' 'Key21'
         Wait-Value 'ColourCount' '6 of 5 colours used'
-        Invoke-Ui @('invoke', 'UndoButton')
+        Send-Keys 'ctrl+z' 'Key21'
         Wait-Value 'ColourCount' '5 of 5 colours used'
     }
     Test-UI 'Any colour can be picked' {
@@ -473,8 +481,8 @@ try {
         Save-Screenshot '13-remap'
         Invoke-Ui @('invoke', 'FnLayer')
         Wait-Name 'Key26' 'W with Fn, Profile 2, built in'
-        Select-Choice 'WithFn' 'Volume up'
-        Wait-Name 'Key26' 'W with Fn, Volume up, your own action'
+        Select-Choice 'WithFn' 'K'
+        Wait-Name 'Key26' 'W with Fn, K, your own action'
         Wait-Value 'FnReplaced' 'will no longer switch to profile 2' -Contains
         Save-Screenshot '13-fn-own-action'
         Invoke-Ui @('invoke', 'FnTurnOff')
@@ -489,6 +497,12 @@ try {
         Invoke-Ui @('invoke', 'Key26')
         Wait-Name 'Key26' 'W, Esc'
     }
+    Test-UI -RealInput 'Typing finds an item in a long list' {
+        Select-Choice 'RemapSends' 'Volume up'
+        Wait-Name 'Key26' 'W, Volume up'
+        Invoke-Ui @('invoke', 'UndoButton')
+        Wait-Name 'Key26' 'W, Esc'
+    }
     Test-UI 'Tap Lock' {
         Invoke-Ui @('invoke', 'Key22')
         Wait-Value 'DetailsTitle' 'S key'
@@ -496,11 +510,15 @@ try {
         Wait-Name 'Key22' 'S, Tap lock'
         Save-Screenshot '13-tap-lock'
     }
-    Test-UI 'A macro can be typed, and a wrong one is explained' {
+    Test-UI 'A key can play a macro' {
         Invoke-Ui @('invoke', 'Key29')
         Wait-Value 'DetailsTitle' 'Z key'
         Select-Choice 'AssignmentKind' 'Macro'
         Wait-Name 'Key29' 'Z, Macro'
+        Wait-Value 'MacroSteps' '50 ms' -Contains
+        Save-Screenshot '13-macro'
+    }
+    Test-UI -RealInput 'A macro can be typed, and a wrong one is explained' {
         Invoke-Ui @('focus', 'MacroSteps')
         Send-Keys 'ctrl+a text=A\sdown' 'MacroSteps'
         Invoke-Ui @('focus', 'MacroWhileHeld')
@@ -510,9 +528,8 @@ try {
         Invoke-Ui @('invoke', 'MacroWhileHeld')
         Invoke-Ui @('wait-for', 'EditProblem', '--gone', '-t', '3000')
         Wait-Value 'MacroSteps' '50 ms' -Contains
-        Save-Screenshot '13-macro'
     }
-    Test-UI 'A macro can be recorded' {
+    Test-UI -RealInput 'A macro can be recorded' {
         Invoke-Ui @('invoke', 'RecordMacro')
         Wait-Name 'RecordMacro' 'Stop recording'
         Send-Keys 'x space'
@@ -536,7 +553,7 @@ try {
         Select-Choice 'AssignmentKind' 'Several actions'
         Invoke-Ui @('scroll-into-view', 'AddAction')
         Invoke-Ui @('invoke', 'AddAction')
-        Select-Choice 'ActionSends2' 'L Shift'
+        Select-Choice 'ActionSends2' 'K'
         Select-Choice 'ActionTo2' 'Deep release'
         Wait-Name 'Key6' 'C, 2 actions'
         Save-Screenshot '13-several-actions'
@@ -549,18 +566,25 @@ try {
         Invoke-Ui @('invoke', 'SettingsButton')
         Invoke-Ui @('wait-for', 'SettingsTitle', '-t', '3000')
         Save-Screenshot '21-settings'
-        Invoke-Ui @('focus', 'InputBox', '--root', 'Brightness')
-        Send-Keys 'ctrl+a 50 enter'
+        Invoke-Ui @('set-value', 'Brightness', '50')
         Wait-Value 'SettingsNote' '1 change not saved.'
         Invoke-Ui @('invoke', 'ScrollLockLight')
         Wait-Value 'SettingsNote' '2 changes not saved.'
         Invoke-Ui @('invoke', 'GameWinLock')
         Select-Choice 'GameFlashTapMode' 'Neither is sent'
         Invoke-Ui @('scroll-into-view', 'GameDistance')
-        Invoke-Ui @('focus', 'InputBox', '--root', 'GameDistance')
-        Send-Keys 'ctrl+a 1.2 enter'
+        Invoke-Ui @('set-value', 'GameDistance', '1.2')
         Wait-Value 'SettingsNote' '6 changes not saved.'
         Save-Screenshot '21-settings-edited'
+    }
+    Test-UI -RealInput 'A number can be typed' {
+        Invoke-Ui @('scroll-into-view', 'Brightness')
+        foreach ($percent in 30, 50) {
+            Invoke-Ui @('focus', 'InputBox', '--root', 'Brightness')
+            Send-Keys "ctrl+a $percent enter"
+            Invoke-Ui @('wait-for', 'InputBox', '--root', 'Brightness', '--value', "$percent", '-t', '5000')
+        }
+        Wait-Value 'SettingsNote' '6 changes not saved.'
     }
     Test-UI 'Settings are saved after asking' {
         Invoke-Ui @('invoke', 'SaveSettingsButton')
@@ -607,31 +631,39 @@ try {
     Test-UI 'Choosing a profile leaves the settings' {
         Invoke-Ui @('invoke', 'SettingsButton')
         Invoke-Ui @('wait-for', 'SettingsTitle', '-t', '3000')
-        # The one that is already selected, too. That needs a real click.
-        Invoke-Ui @('click', 'Everyday, Active', '--type', 'ListItem', '--root', 'ProfileList')
-        Invoke-Ui @('wait-for', 'SettingsTitle', '--gone', '-t', '3000')
-        Invoke-Ui @('invoke', 'SettingsButton')
-        Invoke-Ui @('wait-for', 'SettingsTitle', '-t', '3000')
         Select-Profile 'Café 日本, Edited'
         Wait-Value 'ProfileTitle' 'Café 日本'
     }
-    Test-UI 'Press distances can be changed for several keys' {
+    Test-UI -RealInput 'Clicking the profile that is already selected leaves the settings' {
+        Invoke-Ui @('invoke', 'SettingsButton')
+        Invoke-Ui @('wait-for', 'SettingsTitle', '-t', '3000')
+        Invoke-Ui @('click', 'Café 日本, Edited', '--type', 'ListItem', '--root', 'ProfileList')
+        Invoke-Ui @('wait-for', 'SettingsTitle', '--gone', '-t', '3000')
+    }
+    Test-UI 'A press distance can be changed' {
         Open-View 'PressView'
+        Invoke-Ui @('invoke', 'Key20')
+        Wait-Value 'DetailsTitle' 'Q key'
+        Invoke-Ui @('set-value', 'PressDistance', '1.2')
+        Wait-Name 'Key20' 'Q, 1.2 mm'
+        Save-Screenshot '14-press-edited'
+    }
+    Test-UI -RealInput 'Press distances can be changed for several keys' {
         Invoke-Ui @('drag', 'Key20', 'Key8')
         Wait-Value 'DetailsTitle' '3 keys'
         Invoke-Ui @('focus', 'InputBox', '--root', 'PressDistance')
-        Send-Keys 'ctrl+a 1.2 enter'
+        Send-Keys 'ctrl+a 1.3 enter'
+        Wait-Name 'Key20' 'Q, 1.3 mm'
+        Wait-Name 'Key8' 'E, 1.3 mm'
+        Invoke-Ui @('invoke', 'UndoButton')
         Wait-Name 'Key20' 'Q, 1.2 mm'
-        Wait-Name 'Key8' 'E, 1.2 mm'
-        Save-Screenshot '14-press-edited'
     }
     Test-UI 'Rapid Trigger' {
         Invoke-Ui @('invoke', 'Key8')
         Wait-Value 'DetailsTitle' 'E key'
         Invoke-Ui @('invoke', 'RapidTrigger')
         Wait-Enabled 'RapidPress' $true
-        Invoke-Ui @('focus', 'InputBox', '--root', 'RapidPress')
-        Send-Keys 'ctrl+a 0.5 enter'
+        Invoke-Ui @('set-value', 'RapidPress', '0.5')
         Invoke-Ui @('wait-for', '0.5 mm', '-t', '3000')
         Save-Screenshot '14-rapid-trigger'
     }
@@ -733,22 +765,22 @@ try {
         if (-not (Get-Process -Id $script:appPid -ErrorAction SilentlyContinue)) { throw 'The app quit.' }
         if (Get-AppWindow) { throw 'The window is still visible.' }
     }
-    Test-UI 'Clicking the tray icon opens the window' {
+    Test-UI -RealInput 'Clicking the tray icon opens the window' {
         Invoke-TrayIcon
         if (-not (Get-AppWindow)) { throw 'The window did not open.' }
     }
-    Test-UI 'Tray menu: Back up' {
+    Test-UI -RealInput 'Tray menu: Back up' {
         Invoke-TrayMenu 'Back up'
         Invoke-Ui @('wait-for', 'BackupProgress', '-t', '3000')
         Invoke-Ui @('wait-for', 'Backup saved', '-t', '30000')
     }
-    Test-UI 'Tray menu: Open' {
+    Test-UI -RealInput 'Tray menu: Open' {
         Invoke-WinApp @('ui', 'invoke', 'Close', '--type', 'Button', '--root', 'AppWindow Custom Title Bar', '-w', $script:hwnd)
         Invoke-TrayMenu 'Open'
         Start-Sleep -Milliseconds 500
         if (-not (Get-AppWindow)) { throw 'The window did not open.' }
     }
-    Test-UI 'Tray menu: Quit asks about unsaved changes' {
+    Test-UI -RealInput 'Tray menu: Quit asks about unsaved changes' {
         Open-View 'LightingView'
         Select-Profile 'Everyday'
         Invoke-Ui @('invoke', 'Key20')
@@ -761,7 +793,7 @@ try {
         Wait-Value 'SaveNote' '1 change not saved.'
         Invoke-Ui @('invoke', 'UndoButton')
     }
-    Test-UI 'Tray menu: Quit during a backup ends the app' {
+    Test-UI -RealInput 'Tray menu: Quit during a backup ends the app' {
         Invoke-Ui @('invoke', 'BackUpButton')
         Invoke-TrayMenu 'Quit'
         Wait-AppExit
@@ -888,5 +920,6 @@ try {
 
 $failed = @($results | Where-Object { $_.status -eq 'FAIL' })
 $results | ForEach-Object { "$($_.status)  $($_.name)$(if ($_.detail) { "`n      $($_.detail)" })" }
-"Passed: $($results.Count - $failed.Count)  Failed: $($failed.Count)  Screenshots: $ArtifactDirectory"
+$skipped = @($results | Where-Object { $_.status -eq 'SKIP' })
+"Passed: $($results.Count - $failed.Count - $skipped.Count)  Failed: $($failed.Count)  Not checked: $($skipped.Count)  Screenshots: $ArtifactDirectory"
 if ($failed.Count) { exit 1 }

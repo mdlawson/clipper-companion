@@ -11,7 +11,7 @@ The app is its own source of truth: `docs/formats.md` for what is stored, `docs/
 - Build the app: `dotnet build src/Clipper.App`
 - Run with a simulated keyboard: `winapp run src/Clipper.App --detach -- --simulate` (also `--simulate=missing`, `--simulate=conflict`, `--simulate=freeze` and `--simulate=sixlayers`, and `--theme=light` or `--theme=dark`)
 - Tests against the real firmware: `dotnet test tests/Clipper.Firmware.Tests` (its README says how). Skipped means not checked: say so, never count them as passed. Never reference Unicorn or that project from anything else.
-- UI tests: `tests/ui/ui-tests.ps1 -DesktopIsFree`. See "Using the desktop" first. Look at every screenshot.
+- UI tests: `tests/ui/ui-tests.ps1 -DesktopIsFree`. See "Using the desktop" first. Look at every screenshot. Use UI Automation (`invoke`, `set-value`) in them. Only a test of typing or the mouse itself may use real input: mark it `-RealInput`, let it leave everything as it was, and `-NoInput` skips it. Without input the window still opens and takes the focus.
 
 A Stop hook runs the build and the tests above, except the UI tests. Quit a running copy of the app first: it locks the build output.
 

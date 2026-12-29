@@ -33,7 +33,7 @@ public sealed class GuidedRunTests : IDisposable
         Assert.Contains("put back and compared: yes", result);
     }
 
-    /// <summary>What it asks about is exactly what the app calls untried, and nothing that a real keyboard still refuses.</summary>
+    /// <summary>These worked on the real keyboard, so the app doesn't warn about them any more.</summary>
     [Fact]
     public void TheStepsMatchTheKindsThatAreSaved()
     {
@@ -44,7 +44,7 @@ public sealed class GuidedRunTests : IDisposable
         {
             TrySet set = make(original);
             StoredProfile wanted = ProfileEditor.Apply(original, set.Document);
-            Assert.Equal(set.Steps.Select(step => step.Kind).Distinct().Order(), UntriedChanges.Find(original, wanted).Order());
+            Assert.Empty(UntriedChanges.Find(original, wanted));
             Assert.Null(NewKinds.ProblemOf(original.Document, wanted.Document));
             all.AddRange(set.Steps.Select(step => step.Kind));
 

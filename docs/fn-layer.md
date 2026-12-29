@@ -1,7 +1,7 @@
 # What keys do with Fn
 
 Source: the table in Corsair's web app and the online manual. Names are for the UK layout. What the keys send, Fn+Q, Fn+R, and which keys do nothing
-were also checked on the firmware in an emulator (`FnLayerOnFirmwareTests`). The other functions were not tried. `FnLayer.cs` has the same table: change
+were also checked on the firmware in an emulator (`FnLayerOnFirmwareTests`). On the real keyboard, a key with its own action with Fn sent that and kept its normal one without Fn. The other functions were not tried. `FnLayer.cs` has the same table: change
 both together.
 The function of a key goes away when the key gets its own action with Fn.
 

@@ -157,6 +157,27 @@ still give the old value, and one 0.3 s later the new one (R).
   - A layer or action file has its position in `t9v3` (four bytes) and its contents in `u2k7`.
   - Checksum: SHA-256 in hexadecimal of the JSON without spaces and without `profileName`, `color` and `z3x9`.
 
+## What worked on the real keyboard
+
+Saved by this app, and then tried by a person typing on it (28 and 29 December 2026, firmware 2.0.70, ISO layout). Each was tried once or a few
+times, on the keys named here. The other ones of a kind are stored in the same way but were not tried.
+
+| Kind | What was tried |
+|---|---|
+| Lighting | The colour of one key, and a rainbow |
+| Key actions | One key that sends another, one mouse button (Forward), one media key (Mute), one combination (L Shift + 1), one key that does nothing |
+| With Fn | One letter that sends a digit |
+| Tap and hold | One letter: itself when tapped, a digit after 300 ms |
+| Tap Lock | Right Shift |
+| Press distance | One key |
+| Rapid Trigger | One letter, 0.5 mm, not continuous |
+| FlashTap | Two letters, the last one wins |
+| Indicator colours | Caps Lock |
+| Name | A new name was stored and read back |
+| Repairing press distances | One profile without complete distances of its own (`HasStandInDistances`) got them, and its keys work |
+
+Except for the repair, the original profile was put back every time and compared as a whole.
+
 ## What the firmware can't check
 
 | What | How it is checked now | Still needed |
@@ -165,6 +186,6 @@ still give the old value, and one 0.3 s later the new one (R).
 | How Web Hub shows a profile that this app saved | Not | Look at one in Web Hub |
 | The app's own JSON files | Own tests | |
 | The window | `tests/ui/ui-tests.ps1` with the simulated keyboard | |
-| Whether this app's saves work on a real keyboard | A colour, a rainbow, a remap and a press distance were saved and worked | Each kind in `UntriedChanges` and `NewKinds` |
+| Whether this app's saves work on a real keyboard | See "What worked on the real keyboard" | Each kind in `UntriedChanges` and `NewKinds` |
 | How it feels: timing of macros, taps and holds, Rapid Trigger, effects | Not | Someone typing on it |
 | USB, unplugging, sleep of the PC | Failures at every step with the simulated keyboard | |

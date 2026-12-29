@@ -4,7 +4,7 @@ namespace Clipper.Core;
 
 /// <summary>
 /// One save, from checking what the keyboard holds to tidying up. The order of the steps is only in <see cref="Execute"/> and
-/// <see cref="Write"/>. It worked on a real keyboard in the trials of 28 and 29 December 2026. See <see cref="UntriedChanges"/> for what they left out.
+/// <see cref="Write"/>. It worked on a real keyboard in the trials of 28 and 29 December 2026. <see cref="UntriedChanges"/> has what they left out.
 /// </summary>
 internal sealed class SaveRun(WriteSession session, VerifiedBackup backup, UnfinishedSaves unfinished, SaveApproval approval, DateTimeOffset now)
 {

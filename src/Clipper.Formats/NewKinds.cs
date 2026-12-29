@@ -19,21 +19,21 @@ public static class NewKinds
     /// What a real keyboard refuses. Each line stands alone: remove one only after the owner's yes to exactly that kind, together with its
     /// line in NewKindsTests. The savers and the connection both follow this list, and then the guided test offers the kind.
     /// </summary>
-    public static IReadOnlyList<string> Refused { get; } =
-    [
-        KeyEffects,
-    ];
+    public static IReadOnlyList<string> Refused { get; } = [];
 
     /// <summary>Why no profile can be created or deleted on a real keyboard yet, or null.</summary>
     public static string? ListProblem => Refused.Contains(Profiles) ? "Profiles can't be created or deleted on a real keyboard yet." : null;
 
     /// <summary>Why this change can't be saved to a real keyboard yet, or null.</summary>
-    public static string? ProblemOf(ProfileDocument before, ProfileDocument after) => Problem(
+    public static string? ProblemOf(ProfileDocument before, ProfileDocument after) => Problem(KindsOf(before, after));
+
+    /// <summary>The kinds in this list that a change of a profile has.</summary>
+    internal static IReadOnlyList<string> KindsOf(ProfileDocument before, ProfileDocument after) =>
     [
         .. before.HasSame("lighting", after) || !HasKeyEffects(after) ? (string[])[] : [KeyEffects],
         .. before.HasSame("macros", after) ? (string[])[] : [Macros],
         .. before.HasSame("multiAction", after) ? (string[])[] : [SeveralActions],
-    ]);
+    ];
 
     /// <summary>Why this profile can't be created on a real keyboard yet, or null.</summary>
     public static string? ProblemOf(StoredProfile created) => ListProblem ?? ProblemOf(new ProfileDocument(), created.Document);

@@ -12,33 +12,34 @@ public sealed class NewKindsTests : IDisposable
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
-    /// <summary>Remove a line only after the owner's yes to exactly that kind. On 29 December 2026 they agreed to all the others.</summary>
+    /// <summary>Remove a line only after the owner's yes to exactly that kind. On 29 December 2026 they agreed to all of them.</summary>
     [Fact]
-    public void ARealKeyboardRefusesTheseKinds() => Assert.Equal(["animated effects on chosen keys"], NewKinds.Refused);
+    public void ARealKeyboardRefusesTheseKinds() => Assert.Equal([], NewKinds.Refused);
 
     /// <summary>One effect on all keys is an old kind. A profile that has the new kind already can still be changed in other ways.</summary>
     [Fact]
-    public void EffectsOnChosenKeysAreRefusedOnEveryWay()
+    public void EffectsOnChosenKeysAreAllowedWithAWarning()
     {
         SimulatedKeyboard simulated = SimulatedKeyboard.WithSampleProfiles();
         StoredProfile before = StoredProfile.ReadAll(simulated.Files, isIso: true)[0].Profile!;
         var edits = new ProfileEdits(before);
         edits.SetEffect(AnimatedEffect.All[0]);
-        Assert.Null(NewKinds.ProblemOf(before.Document, edits.Document));
+        Assert.Empty(UntriedChanges.Of(before.Document, edits.Document));
         edits.SetColour([Q], "#ff0000");
-        Assert.NotNull(NewKinds.ProblemOf(before.Document, edits.Document));
+        Assert.Equal(["animated effects on chosen keys"], UntriedChanges.Of(before.Document, edits.Document));
         ProfileDocument renamed = edits.Document.Copy();
         renamed.Name = "Other";
-        Assert.Null(NewKinds.ProblemOf(edits.Document, renamed));
+        Assert.Empty(UntriedChanges.Of(edits.Document, renamed));
 
         StoredProfile wanted = edits.Build();
         var real = new NotSimulated();
         Assert.Equal(SaveOutcome.NothingWritten, Saver(real).Save(new SaveApproval(28000, before.Raw, before, wanted)).Outcome);
+        Assert.Equal(1, real.TimesOpened);
         ProfileListChange create = ProfileListChange.Create(simulated.Files[15], wanted);
         var list = new ProfileListSaver(real, _folder, new UnfinishedSaves(Path.Combine(_folder, "state")), () => []);
         Assert.Equal(ListOutcome.NotChanged, list.Save(new ListApproval(create)).Outcome);
-        Assert.Equal(0, real.TimesOpened);
-        Assert.Throws<CommandNotAllowedException>(() => ProtocolChannel.ForList(new RealTransport(), new ListApproval(create)));
+        Assert.Equal(2, real.TimesOpened);
+        Assert.NotNull(ProtocolChannel.ForList(new RealTransport(), new ListApproval(create)));
         Assert.Equal(SaveOutcome.Saved, Saver(simulated).Save(new SaveApproval(28000, before.Raw, before, wanted)).Outcome);
     }
 

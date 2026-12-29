@@ -9,7 +9,7 @@ The app matches Corsair's Web Hub for this keyboard, apart from calibration and 
 | Part | Built | Seen on screen | On the real keyboard |
 |---|---|---|---|
 | Lighting, key assignments, press distances, names | yes | yes | works, see "What worked on the real keyboard" in `docs/formats.md` |
-| Animated effects on chosen keys, mixed with colours | yes | yes | refused, until the owner agrees to try it (`--session=5` of the guided test) |
+| Animated effects on chosen keys, mixed with colours | yes | yes | allowed since 29 December 2026, not tried yet (`--session=5` of the guided test) |
 | The view of keys with Fn | yes | yes | one letter with its own action works |
 | Macros, typed text, several actions on one key | yes | yes | works |
 | Macros that repeat while the key is held | yes | yes | works |
@@ -28,7 +28,7 @@ loses in `KeyboardView`; don't add a retry to the test, which would hide it. Tel
 
 ## Next, in this order
 
-1. **Animated effects on chosen keys**: ask the owner whether to try them on the real keyboard. After a yes, remove the line in `NewKinds`.
+1. **Animated effects on chosen keys**: the owner agreed and starts session 5 of the guided test. When it has worked, remove the line in `UntriedChanges` and note it in `docs/formats.md`.
 2. Maybe layers for Ctrl, Alt and Shift. See `docs/ideas.md`.
 
 ## Open decisions, for the owner

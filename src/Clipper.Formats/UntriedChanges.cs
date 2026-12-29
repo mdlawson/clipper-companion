@@ -6,6 +6,11 @@ namespace Clipper.Formats;
 /// </summary>
 public static class UntriedChanges
 {
+    private static readonly string[] ForProfiles = [NewKinds.KeyEffects];
+
+    /// <summary>What a change of a profile has that was never tried.</summary>
+    public static IReadOnlyList<string> Of(ProfileDocument before, ProfileDocument after) => [.. NewKinds.KindsOf(before, after).Intersect(ForProfiles)];
+
     /// <summary>For creating and deleting profiles. Empty: both worked on 29 December 2026.</summary>
     public static IReadOnlyList<string> ForList { get; } = [];
 }

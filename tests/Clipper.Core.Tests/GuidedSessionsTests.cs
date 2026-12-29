@@ -85,17 +85,6 @@ public sealed class GuidedSessionsTests : IDisposable
         Assert.Equal(4, ProfileEditor.Apply(original, set.Document).LayerCount);
     }
 
-    /// <summary>Until the owner has agreed to a kind, a real keyboard isn't even opened for it.</summary>
-    [Fact]
-    public void ARealKeyboardIsNotOpenedForWhatItRefuses()
-    {
-        var real = new RealKeyboard();
-        var screen = new Person();
-        Assert.True(GuidedRuns.Make(5, real, _folder, screen).Run());
-        Assert.Equal((0, 0), (real.TimesOpened, screen.Count));
-        Assert.Contains("still refuses everything in this session", screen.Text);
-    }
-
     [Fact]
     public void TheSetsAreOfTheKindsTheyAreListedUnder()
     {
@@ -347,6 +336,7 @@ public sealed class GuidedSessionsTests : IDisposable
     [InlineData(2)]
     [InlineData(3)]
     [InlineData(4)]
+    [InlineData(5)]
     public void ARealKeyboardIsOpenedForEverySession(int session)
     {
         var real = new RealKeyboard();

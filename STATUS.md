@@ -17,9 +17,9 @@ The app matches Corsair's Web Hub for this keyboard, apart from calibration and 
 | Creating, copying and deleting profiles | yes | copying and deleting | deleting, and creating one from a backup, work |
 | Corsair's .cprofile files | yes | yes | not needed. Files open correctly both ways between the app and Web Hub |
 
-The installed app of the owner was updated again on 29 December 2026 and has all of this, except effects on chosen keys and which layer shows where layers overlap (it shows the last, the keyboard the first).
-Its .cprofile files of simple profiles have one empty entry more than Web Hub's. The owner opened it, and it shows the profiles and backups.
-Macros that repeat and were saved with the version before play once until they are saved again. Update it only when the owner asks, with `tools/update-app.ps1`. Its script side was tried with a test copy and a stand-in program. That the app itself quits when asked has UI tests, which have not run yet.
+The installed app of the owner was updated on 29 December 2026 with `tools/update-app.ps1`, to commit `ed9c947`, and has all of this. Its backups are unchanged. The owner has not opened it since.
+Macros that repeat and were saved with the version before play once until they are saved again. Update it only when the owner asks. That the app quits when the script asks, and asks about unsaved changes first, was seen with the simulated keyboard.
+The UI tests for it have not run yet.
 
 The last full run of the UI tests, in Windows Sandbox on 29 December 2026, passed 76 of 77 in about 13 minutes, and all screenshots were looked at.
 The other one still expected the old number of the top layer. Its screenshot shows the right one, and the test was corrected but not run again. In an earlier run,

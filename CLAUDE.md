@@ -110,7 +110,7 @@ The order:
 
 ## Creating and deleting profiles
 
-Never tried on a real keyboard by this app. These are the only changes that write file 15, the list of profiles.
+Deleting the last profile and creating it again worked on the real keyboard on 29 December 2026, but the owner has not yet said that the new one loads and types. These are the only changes that write file 15, the list of profiles.
 
 - `ProfileListSaver` makes them. It needs a `ListApproval`, which only `MainPage.AskAndChangeListAsync` makes. `ProtocolChannel.ForList` refuses a real keyboard while `NewKinds` has this kind.
 - `ListGuard` allows the list to be written once, exactly as planned, and with one profile more or fewer. The order. New: files, profile, check, then the list. Delete: the list first, then the files that nothing else uses.
@@ -126,7 +126,7 @@ Never tried on a real keyboard by this app. These are the only changes that writ
 - `--session=1` (`ProfilePart`): names, keys, tap and hold, macros, typed text, several actions on one key and the like, which worked on the real keyboard.
 - `--session=2` (`ProfilePart`, then `SettingsPart`): a macro that repeats while its key is held; then the settings of the keyboard and of Game Mode, each put back before the next, the polling rate last. All of it worked on the real keyboard on 29 December 2026, except the press distance and the animation of Game Mode, which were not in it then.
 - `--session=4` (`SettingsPart`): only Game Mode, with those two. They worked on the real keyboard the same day. Its way back writes file 72 exactly as in the backup (`SettingsApproval`'s `gameFile`). `SettingsPlan` allows that only when nothing but the depth where Rapid Trigger starts differs from what the app writes. The app never passes it.
-- `--session=3` (`ListPart`): creates and deletes a copy of a profile. With five profiles it deletes the last one and creates it again from the backup, after doing that on a simulated copy (`Rehearsal`). Allowed on the real keyboard since 29 December 2026, but not run there yet.
+- `--session=3` (`ListPart`): creates and deletes a copy of a profile. With five profiles it deletes the last one and creates it again from the backup, after doing that on a simulated copy (`Rehearsal`). Run on the real keyboard on 29 December 2026. With five profiles it never asks to switch to the one it created.
 
 Rules:
 

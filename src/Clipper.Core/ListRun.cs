@@ -2,7 +2,7 @@ using Clipper.Formats;
 
 namespace Clipper.Core;
 
-/// <summary>Creates or deletes one profile, from checking what the keyboard holds to tidying up. Never tried on a real keyboard.</summary>
+/// <summary>Creates or deletes one profile, from checking what the keyboard holds to tidying up. What was tried on a real keyboard is in docs/formats.md.</summary>
 internal sealed class ListRun(WriteSession session, VerifiedBackup backup, ProfileListChange change, DateTimeOffset now)
 {
     public const string ChangedProblem = "The profiles were changed by something else. Refresh, then try again.";

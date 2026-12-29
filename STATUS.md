@@ -13,7 +13,7 @@ The app matches Corsair's Web Hub for this keyboard, apart from calibration and 
 | Macros, typed text, several actions on one key | yes | yes | works |
 | Macros that repeat while the key is held | yes | yes | works, but not yet in the installed app |
 | Settings of the keyboard and of Game Mode | yes | yes | works |
-| Creating, copying and deleting profiles | yes | copying and deleting | allowed, not tried yet |
+| Creating, copying and deleting profiles | yes | copying and deleting | deleting works; a created one was read back, not yet used |
 | Corsair's .cprofile files | yes | yes | not needed, but never tried with Web Hub |
 
 The installed app of the owner was updated on 29 December 2026 and has all of this, apart from later fixes. The owner opened it, and it seems to work.
@@ -24,9 +24,8 @@ loses in `KeyboardView`; don't add a retry to the test, which would hide it. Tel
 
 ## Next, in this order
 
-1. **Guided test 3**: deleting and creating a profile. The owner agreed to it on 29 December, and it is unlocked, also in the app, with its warning.
-   Waiting for them to run `dotnet run --project tools/Clipper.GuidedTest -- --real-keyboard --session=3`. The keyboard has five profiles, so the last one is
-   deleted and exists only in the backup until it is made again, with new file numbers. When it works, `UntriedChanges` can go.
+1. **The created profile**: guided test 3 ran on 29 December. Profile 5 was deleted, and created again from the backup, and everything was compared.
+   The owner still has to say whether it has its lights and types with Fn+T. If so, remove `UntriedChanges.ForList` with its warning, and say so in the notes.
 2. **.cprofile files**: open one from Web Hub in the app, and one from the app in Web Hub.
 3. **Update the installed app** again only when the owner asks. It still stores macros that repeat the old way, so they play once, and it still warns about
    kinds that work now. The backups are in the app's own folder, and uninstalling deletes them, so copy that folder first.

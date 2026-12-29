@@ -188,8 +188,11 @@ times, on the keys named here. The other ones of a kind are stored in the same w
 | Polling rate in Game Mode | One of its own, 500 or 1000 Hz. Typing works after switching to Game Mode and back |
 | Name | A new name was stored and read back |
 | Repairing press distances | One profile without complete distances of its own (`HasStandInDistances`) got them, and its keys work |
+| Deleting a profile | The last of five. The other four still had their lights and typed |
+| Creating a profile | The deleted one, made again from a backup in the same place. It was stored and read back complete, but nobody has reported switching to it yet |
 
-Except for the repair, what was there before was put back every time and compared as a whole.
+Except for the repair, what was there before was put back every time and compared as a whole. The profile that was created again has a new change time and
+new file numbers.
 
 At first, a macro that should repeat while its key is held played only once: it had option 40 but zeros at its end.
 

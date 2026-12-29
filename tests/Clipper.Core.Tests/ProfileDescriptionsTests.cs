@@ -54,7 +54,7 @@ public sealed class ProfileDescriptionsTests : IDisposable
     [Theory]
     [InlineData(Caps, "Esc / L Ctrl", "Caps Lock, Esc / L Ctrl")]
     [InlineData(E, "L Ctrl + C", "E, L Ctrl + C")]
-    [InlineData(F, "Fn: Volume up", "F, Fn: Volume up")]
+    [InlineData(F, "", "F")]
     [InlineData(G, "Macro", "G, Macro")]
     [InlineData(H, "Text", "H, Text")]
     [InlineData(LeftShift, "Tap lock", "Left Shift, Tap lock")]

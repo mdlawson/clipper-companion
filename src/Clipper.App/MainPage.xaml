@@ -426,6 +426,7 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <SelectorBar
                     x:Name="ViewSelector"
@@ -439,8 +440,18 @@
                     <SelectorBarItem AutomationProperties.AutomationId="AssignmentsView" Text="Key assignments" />
                     <SelectorBarItem AutomationProperties.AutomationId="PressView" Text="Press distances" />
                 </SelectorBar>
-                <ComboBox
+                <SelectorBar
+                    x:Name="LayerSelector"
                     Grid.Column="1"
+                    AutomationProperties.AutomationId="LayerSelector"
+                    AutomationProperties.Name="Layer"
+                    SelectionChanged="OnLayerSelected"
+                    Visibility="{x:Bind local:MainPage.IsView(Viewer.View, 1), Mode=OneWay}">
+                    <SelectorBarItem AutomationProperties.AutomationId="MainLayer" IsSelected="True" Text="Main" />
+                    <SelectorBarItem AutomationProperties.AutomationId="FnLayer" Text="With Fn" />
+                </SelectorBar>
+                <ComboBox
+                    Grid.Column="2"
                     VerticalAlignment="Center"
                     AutomationProperties.AutomationId="LayoutChoice"
                     AutomationProperties.Name="Keyboard layout"

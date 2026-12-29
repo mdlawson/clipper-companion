@@ -453,8 +453,24 @@ try {
         Select-Choice 'AssignmentKind' 'Sends something else'
         Select-Choice 'RemapSends' 'Esc'
         Wait-Name 'Key26' 'W, Esc'
-        Select-Choice 'WithFn' 'Nothing'
         Save-Screenshot '13-remap'
+        Invoke-Ui @('invoke', 'FnLayer')
+        Wait-Name 'Key26' 'W with Fn, Profile 2, built in'
+        Select-Choice 'WithFn' 'Volume up'
+        Wait-Name 'Key26' 'W with Fn, Volume up, your own action'
+        Wait-Value 'FnReplaced' 'will no longer switch to profile 2' -Contains
+        Save-Screenshot '13-fn-own-action'
+        Invoke-Ui @('invoke', 'FnTurnOff')
+        Wait-Name 'Key26' 'W with Fn, turned off'
+        Invoke-Ui @('invoke', 'FnReset')
+        Wait-Name 'Key26' 'W with Fn, Profile 2, built in'
+        Invoke-Ui @('invoke', 'Key10')
+        Wait-Value 'AssignmentHelp' 'turn Game Mode on or off' -Contains
+        Invoke-Ui @('invoke', 'Key10')
+        Save-Screenshot '13-fn-layer'
+        Invoke-Ui @('invoke', 'MainLayer')
+        Invoke-Ui @('invoke', 'Key26')
+        Wait-Name 'Key26' 'W, Esc'
     }
     Test-UI 'Tap Lock' {
         Invoke-Ui @('invoke', 'Key22')

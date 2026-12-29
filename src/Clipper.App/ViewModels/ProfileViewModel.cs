@@ -35,6 +35,10 @@ public sealed partial class ProfileViewModel : ObservableObject
     [ObservableProperty]
     public partial ProfileView View { get; set; }
 
+    /// <summary>Which layer of the key assignments is on show: 0 for the keys on their own, 1 for the keys with Fn held.</summary>
+    [ObservableProperty]
+    public partial int LayerIndex { get; set; }
+
     /// <summary>0 for ISO, 1 for ANSI.</summary>
     [ObservableProperty]
     public partial int LayoutIndex { get; set; }
@@ -79,6 +83,10 @@ public sealed partial class ProfileViewModel : ObservableObject
 
     /// <summary>What saving would change.</summary>
     public IReadOnlyList<Detail> Changes => Edits is null ? [] : ProfileChanges.Describe(Edits.Original.Document, Edits.Document, Edits.Original.IsIso);
+
+    public bool IsFnLayer => Shown == ProfileView.FnLayer;
+
+    private ProfileView Shown => View == ProfileView.Assignments && LayerIndex == 1 ? ProfileView.FnLayer : View;
 
     private bool IsIso => LayoutIndex == 0;
 
@@ -137,6 +145,8 @@ public sealed partial class ProfileViewModel : ObservableObject
 
     partial void OnViewChanged(ProfileView value) => Update();
 
+    partial void OnLayerIndexChanged(int value) => Update();
+
     partial void OnIsBusyChanged(bool value) => Update();
 
     partial void OnLayoutIndexChanged(int value)
@@ -172,7 +182,7 @@ public sealed partial class ProfileViewModel : ObservableObject
             ? _entry?.Problem ?? ""
             : string.Join("\n", (string[])
             [
-                .. ProfileDescriptions.Problem(profile, View) is { } problem ? [problem] : (string[])[],
+                .. ProfileDescriptions.Problem(profile, Shown) is { } problem ? [problem] : (string[])[],
                 .. profile.UnknownParts.Select(part => $"Unknown part: {part}"),
                 .. Edits?.Original.HasStandInDistances == true
                     ? ["The press distances of this profile point at the wrong file on the keyboard. The 2.0 mm shown here is a stand-in. Saving the profile repairs it."] : (string[])[],
@@ -204,9 +214,9 @@ public sealed partial class ProfileViewModel : ObservableObject
         };
         Details = profile is null ? [] : SelectedKeys switch
         {
-            [] => ProfileDescriptions.Summary(profile, View, IsIso),
-            [var key] => ProfileDescriptions.KeyDetails(profile, View, key),
-            _ => [.. SelectedKeys.Select(key => (Key: key, Picture: ProfileDescriptions.Key(profile, View, key)))
+            [] => ProfileDescriptions.Summary(profile, Shown, IsIso),
+            [var key] => ProfileDescriptions.KeyDetails(profile, Shown, key),
+            _ => [.. SelectedKeys.Select(key => (Key: key, Picture: ProfileDescriptions.Key(profile, Shown, key)))
                 .Select(k => new Detail(Keys.SpokenName(k.Key), k.Picture.Caption.Length == 0 ? "Normal" : k.Picture.Caption.Replace("\n", ", "), k.Picture.Colour))],
         };
     }
@@ -221,7 +231,7 @@ public sealed partial class ProfileViewModel : ObservableObject
             {
                 if (key.Code != 0)
                 {
-                    yield return new PlacedKey(key.Code, x, row, key.Width, ProfileDescriptions.Key(profile, View, key.Code));
+                    yield return new PlacedKey(key.Code, x, row, key.Width, ProfileDescriptions.Key(profile, Shown, key.Code));
                 }
 
                 x += key.Width;

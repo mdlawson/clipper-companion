@@ -125,6 +125,7 @@ A checkout registers as "Clipper Companion (dev)" (`Package.appxmanifest`), so t
 ## Layout
 
 - `src/Clipper.Formats`: reads the keyboard's files into profiles, edits them (`ProfileEdits`, `ProfileEditor`), and has the words the app shows for them. No UI and no device access. Check each file's header, report only that part as unreadable, and show unknown codes as unknown: never guess.
+  `FnLayer` has the keyboard's own functions with Fn, and the keys that never get a new action there.
 - `src/Clipper.Core`: protocol, session, backup, saving, simulated keyboard. No UI and no USB.
 - `src/Clipper.Hid`: finds and opens the real keyboard with HidSharp.
 - `tools/Clipper.GuidedTest`: the guided test on the real keyboard.

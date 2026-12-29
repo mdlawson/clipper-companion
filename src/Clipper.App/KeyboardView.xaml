@@ -19,6 +19,13 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <TextBlock Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind Label, Mode=OneTime}" />
+                <FontIcon
+                    Margin="0,2,0,0"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    AutomationProperties.AccessibilityView="Raw"
+                    FontSize="10"
+                    Glyph="{x:Bind local:KeyboardView.MarkGlyph(Mark), Mode=OneTime}" />
                 <TextBlock
                     Grid.Row="1"
                     FontSize="10"

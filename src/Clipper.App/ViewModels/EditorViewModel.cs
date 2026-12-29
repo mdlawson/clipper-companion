@@ -15,6 +15,8 @@ public abstract class EditorViewModel(ProfileViewModel owner) : ObservableObject
 
     protected IReadOnlyList<byte> Selected => owner.SelectedKeys;
 
+    protected bool IsFnLayer => owner.IsFnLayer;
+
     public void Refresh()
     {
         _isRefreshing = true;

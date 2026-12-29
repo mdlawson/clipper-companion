@@ -62,6 +62,15 @@ public sealed partial class KeyboardView : UserControl
 
     public static Visibility SwatchVisibility(Rgba? colour) => colour is null ? Visibility.Collapsed : Visibility.Visible;
 
+    /// <summary>The legend in <see cref="AssignmentPanel"/> has the same symbols.</summary>
+    public static string MarkGlyph(KeyMark mark) => mark switch
+    {
+        KeyMark.OwnAction => "\uE70F", // pencil
+        KeyMark.Off => "\uE711", // cross
+        KeyMark.Fixed => "\uE72E", // lock
+        _ => "",
+    };
+
     private void ShowKeys()
     {
         IReadOnlyList<PlacedKey> keys = Keys ?? [];

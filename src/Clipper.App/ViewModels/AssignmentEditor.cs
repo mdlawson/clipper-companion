@@ -7,6 +7,7 @@ public sealed partial class AssignmentEditor : EditorViewModel
 {
     private const string NormalJob = "Its normal job";
     private const string FnMacro = "Macro";
+    private const string BuiltInJob = "Its built-in function";
 
     private static readonly (AssignmentKind Kind, string Name)[] Kinds =
     [
@@ -29,7 +30,7 @@ public sealed partial class AssignmentEditor : EditorViewModel
         {
             if (name != FnMacro)
             {
-                Change(edits => edits.SetWithFn(Key, name == NormalJob ? null : name));
+                Change(edits => edits.SetWithFn(Key, name == BuiltInJob ? null : name));
             }
         });
         Tap = new Choice(name => ChangeTapHold(both => both with { Tap = name }));
@@ -48,14 +49,34 @@ public sealed partial class AssignmentEditor : EditorViewModel
 
     public ObservableCollection<ActionRow> Actions { get; } = [];
 
-    public bool CanEdit => Edits?.Document.CanChangeActions == true && Selected is [not Keys.Fn];
+    /// <summary>What a key does on its own can be changed.</summary>
+    public bool CanEdit => !IsFnLayer && Edits?.Document.CanChangeActions == true && Selected is [not Keys.Fn];
+
+    /// <summary>What a key does with Fn can be changed.</summary>
+    public bool CanEditWithFn => IsFnLayer && Edits?.Document.CanChangeActions == true && Selected is [var key] && !FnLayer.IsFixed(key);
+
+    /// <summary>What the symbols on the keys mean, while no key is selected.</summary>
+    public bool IsLegendShown => IsFnLayer && Selected.Count == 0;
+
+    public string BuiltInText => !CanEditWithFn ? ""
+        : FnLayer.BuiltIn(Key) is { } fn ? $"Built in: Fn+{Keys.Label(Key)} will {fn.Action}."
+        : $"Fn+{Keys.Label(Key)} has no built-in function.";
+
+    /// <summary>What the key loses, or an empty text.</summary>
+    public string ReplacedText => !CanEditWithFn || !HasFnChange || FnLayer.BuiltIn(Key) is not { } fn ? ""
+        : $"Fn+{Keys.Label(Key)} will no longer {fn.Action}.";
+
+    public bool CanResetFn => CanEditWithFn && HasFnChange;
+
+    public bool CanTurnOffFn => CanEditWithFn && FnLayer.BuiltIn(Key) is not null && Edits!.WithFn(Key) != ProfileDocument.Nothing;
 
     /// <summary>What to do first, or why nothing can be changed.</summary>
     public string Help => Edits is null ? ""
         : !Edits.Document.CanChangeActions ? "This profile has key actions this app does not know. They are all kept as they are."
-        : Selected.Count == 0 ? "Select a key to change what it does."
+        : Selected.Count == 0 ? IsFnLayer ? "Select a key to change what it does with Fn held." : "Select a key to change what it does."
         : Selected.Count > 1 ? "Select a single key to change what it does."
-        : !CanEdit ? "The Fn key can't be changed."
+        : Key == Keys.Fn ? "The Fn key can't be changed."
+        : IsFnLayer && FnLayer.IsFixed(Key) ? $"What {Keys.Label(Key)} does with Fn can't be changed. The keyboard uses it to {FnLayer.BuiltIn(Key)!.Action}."
         : "";
 
     public bool IsRemap => CanEdit && CurrentKind == AssignmentKind.Remap;
@@ -140,6 +161,8 @@ public sealed partial class AssignmentEditor : EditorViewModel
 
     private byte Key => Selected[0];
 
+    private bool HasFnChange => Edits!.HasFnMacro(Key) || Edits.WithFn(Key) is not null;
+
     private MacroSettings? Macro => CanEdit && Edits!.Document.Macros!.TryGet(Keys.Label(Key), out MacroSettings? macro) ? macro : null;
 
     private MultiActionSettings? MultiAction => CanEdit && Edits!.Document.MultiAction!.TryGet(Keys.Label(Key), out MultiActionSettings? several) ? several : null;
@@ -149,6 +172,10 @@ public sealed partial class AssignmentEditor : EditorViewModel
     private AssignmentKind CurrentKind => Edits!.KindOf(Key);
 
     private TapHoldSettings? TapHold => CanEdit && Edits!.Document.TapHold!.TryGet(Keys.Label(Key), out TapHoldSettings? both) ? both : null;
+
+    public void ResetFn() => Change(edits => edits.SetWithFn(Key, null));
+
+    public void TurnOffFn() => Change(edits => edits.SetWithFn(Key, ProfileDocument.Nothing));
 
     public void AddAction() => Change(edits => edits.AddAction(Key));
 
@@ -198,6 +225,12 @@ public sealed partial class AssignmentEditor : EditorViewModel
         }
 
         ActionRow.Show(Actions, MultiAction?.Actions ?? [], ChangeAction);
+        if (CanEditWithFn)
+        {
+            string[] standard = FnLayer.BuiltIn(Key) is null ? [ProfileDocument.Nothing] : [BuiltInJob, ProfileDocument.Nothing];
+            WithFn.Show([.. standard, .. Keys.SendNames], Edits!.HasFnMacro(Key) ? FnMacro : Edits.WithFn(Key) ?? standard[0]);
+        }
+
         if (!CanEdit)
         {
             return;
@@ -205,7 +238,6 @@ public sealed partial class AssignmentEditor : EditorViewModel
 
         Kind.Show([.. Kinds.Select(kind => kind.Name)], Kinds.First(kind => kind.Kind == CurrentKind).Name);
         Sends.Show([ProfileDocument.Nothing, .. Keys.SendNames], Edits!.Document.Remap!.TryGet(Keys.Label(Key), out string? sends) ? sends : null);
-        WithFn.Show([NormalJob, ProfileDocument.Nothing, .. Keys.SendNames], Edits.HasFnMacro(Key) ? FnMacro : Edits.WithFn(Key) ?? NormalJob);
         Tap.Show(Keys.SendNames, TapHold?.Tap);
         Hold.Show(Keys.SendNames, TapHold?.Hold);
     }

@@ -166,11 +166,54 @@
                     Content="Add an action"
                     IsEnabled="{x:Bind Editor.CanAddAction, Mode=OneWay}" />
             </StackPanel>
+        </StackPanel>
+        <StackPanel Spacing="8" Visibility="{x:Bind Editor.IsLegendShown, Mode=OneWay}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <FontIcon AutomationProperties.AccessibilityView="Raw" FontSize="12" Glyph="&#xE70F;" />
+                <TextBlock Text="Your own action" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <FontIcon AutomationProperties.AccessibilityView="Raw" FontSize="12" Glyph="&#xE711;" />
+                <TextBlock Text="Built-in function turned off" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <FontIcon AutomationProperties.AccessibilityView="Raw" FontSize="12" Glyph="&#xE72E;" />
+                <TextBlock Text="Can't be changed" />
+            </StackPanel>
+            <TextBlock
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Style="{StaticResource CaptionTextBlockStyle}"
+                Text="The other names are the keyboard's own functions, and – means nothing. The colour of the Fn keys is under Lighting."
+                TextWrapping="Wrap" />
+        </StackPanel>
+        <StackPanel Spacing="12" Visibility="{x:Bind Editor.CanEditWithFn, Mode=OneWay}">
+            <TextBlock
+                AutomationProperties.AutomationId="FnBuiltIn"
+                Text="{x:Bind Editor.BuiltInText, Mode=OneWay}"
+                TextWrapping="Wrap" />
             <local:ChoiceBox
                 MinWidth="220"
                 AutomationProperties.AutomationId="WithFn"
                 Header="With Fn held"
                 Choice="{x:Bind Editor.WithFn, Mode=OneWay}" />
+            <TextBlock
+                AutomationProperties.AutomationId="FnReplaced"
+                AutomationProperties.LiveSetting="Polite"
+                Text="{x:Bind Editor.ReplacedText, Mode=OneWay}"
+                TextWrapping="Wrap"
+                Visibility="{x:Bind local:MainPage.TextVisibility(Editor.ReplacedText), Mode=OneWay}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button
+                    AutomationProperties.AutomationId="FnReset"
+                    Click="{x:Bind Editor.ResetFn}"
+                    Content="Reset"
+                    IsEnabled="{x:Bind Editor.CanResetFn, Mode=OneWay}" />
+                <Button
+                    AutomationProperties.AutomationId="FnTurnOff"
+                    Click="{x:Bind Editor.TurnOffFn}"
+                    Content="Turn off"
+                    IsEnabled="{x:Bind Editor.CanTurnOffFn, Mode=OneWay}" />
+            </StackPanel>
         </StackPanel>
     </StackPanel>
 </UserControl>

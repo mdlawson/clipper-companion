@@ -84,6 +84,7 @@ public sealed partial class ProfileEditor
         }
 
         CheckConflicts();
+        CheckFixedKeys();
         bool isDeepAffected = HasChanged("pressDistance") && MultiAction.Count > 0;
         if (((string[])["tapHold", "remap", "macros", "tapLock", "multiAction"]).Any(HasChanged) || isDeepAffected)
         {
@@ -296,6 +297,23 @@ public sealed partial class ProfileEditor
         }
     }
 
+    /// <summary>Some keys never get a new action with Fn. One that the profile already has stays.</summary>
+    private void CheckFixedKeys()
+    {
+        IEnumerable<string> changed =
+        [
+            .. Remap.Where(entry => _old.Document.Remap?.TryGet(entry.Key, out string? before) != true || before != entry.Value).Select(entry => entry.Key),
+            .. Macros.Where(entry => !IsUnchanged(_old.Document.Macros, entry.Key, entry.Value)).Select(entry => entry.Key),
+        ];
+        foreach (string name in changed.Where(name => FnPattern().IsMatch(name)))
+        {
+            if (Spot(name).Key is var key && FnLayer.IsFixed(key))
+            {
+                throw new InvalidDataException(ProfileEdits.FixedProblem(key));
+            }
+        }
+    }
+
     private void CheckConflicts()
     {
         var taken = new Dictionary<byte, string>();
@@ -393,7 +411,12 @@ public sealed partial class ProfileEditor
 
         HashSet<byte> wasDeep = [.. (_old.Document.MultiAction ?? []).Names.Select(Code)];
         IEnumerable<byte> wasOff = (_old.Document.Remap ?? []).Where(entry => entry.Value == ProfileDocument.Nothing).Select(entry => Spot(entry.Key).Key);
-        SetKeySwitches([.. before.Keys, .. wasOff, .. actions.Keys, .. off.Select(entry => entry.Key)], actions, off, deep, wasDeep);
+        HashSet<byte> hadFn =
+        [
+            .. before.Where(entry => entry.Value.Any(action => action.Flags == AssignmentReader.FnFlags)).Select(entry => entry.Key),
+            .. (_old.Document.Remap ?? []).Where(entry => entry.Value == ProfileDocument.Nothing && FnPattern().IsMatch(entry.Key)).Select(entry => Spot(entry.Key).Key),
+        ];
+        SetKeySwitches([.. before.Keys, .. wasOff, .. actions.Keys, .. off.Select(entry => entry.Key)], actions, off, deep, wasDeep, hadFn);
         SetDeepPresses(deep, wasDeep);
         BuildActionMap(actions);
 
@@ -439,7 +462,7 @@ public sealed partial class ProfileEditor
     }
 
     private void SetKeySwitches(
-        IEnumerable<byte> keys, OrderedDictionary<byte, List<KeyAction>> actions, HashSet<(byte Key, ushort Flags)> off, Dictionary<byte, int> deep, HashSet<byte> wasDeep)
+        IEnumerable<byte> keys, OrderedDictionary<byte, List<KeyAction>> actions, HashSet<(byte Key, ushort Flags)> off, Dictionary<byte, int> deep, HashSet<byte> wasDeep, HashSet<byte> hadFn)
     {
         byte[] switches = Part(StoredProfile.Switches);
         bool isFnFree = 2 + Keys.Fn < switches.Length && (switches[2 + Keys.Fn] & 2) != 0;
@@ -453,8 +476,10 @@ public sealed partial class ProfileEditor
 
             List<KeyAction> list = actions.GetValueOrDefault(key) ?? [];
             bool isOwnReplaced = list.Any(action => action.Flags != AssignmentReader.FnFlags) || off.Contains((key, AssignmentReader.OwnFlags));
-            bool isFnReplaced = list.Any(action => action.Flags == AssignmentReader.FnFlags) || off.Contains((key, AssignmentReader.FnFlags))
-                || (AssignmentReader.UsuallyOffWithFn.Contains(key) && !isFnFree);
+            bool hasFn = list.Any(action => action.Flags == AssignmentReader.FnFlags) || off.Contains((key, AssignmentReader.FnFlags));
+            bool isFnReplaced = hasFn || (hadFn.Contains(key)
+                ? AssignmentReader.UsuallyOffWithFn.Contains(key) && !isFnFree // as the profile was delivered
+                : (switches[at] & 2) == 0); // nothing about Fn changes
             int bits = (switches[at] & ~3) | (isOwnReplaced ? 0 : 1) | (isFnReplaced ? 0 : 2);
             if (deep.ContainsKey(key))
             {

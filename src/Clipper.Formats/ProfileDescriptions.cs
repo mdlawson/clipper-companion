@@ -5,12 +5,24 @@ public enum ProfileView
     Lighting,
     Assignments,
     Press,
+
+    /// <summary>The key assignments with Fn held.</summary>
+    FnLayer,
+}
+
+/// <summary>A small symbol on a key, always with words for it in the description.</summary>
+public enum KeyMark
+{
+    None,
+    OwnAction,
+    Off,
+    Fixed,
 }
 
 /// <summary>One key as drawn on the keyboard.</summary>
 /// <param name="Caption">Short text under the label. Never only a colour.</param>
 /// <param name="Description">What a screen reader says.</param>
-public sealed record KeyPicture(string Label, string Caption, Rgba? Colour, string Description);
+public sealed record KeyPicture(string Label, string Caption, Rgba? Colour, string Description, KeyMark Mark = KeyMark.None);
 
 /// <summary>One line in the list of details.</summary>
 public sealed record Detail(string Name, string Value, Rgba? Colour = null);
@@ -31,7 +43,7 @@ public static class ProfileDescriptions
                 .. (profile.Lighting.Value?.Layers ?? []).SelectMany((layer, i) => ProblemOf($"lighting layer {i + 1}", layer)),
                 .. ProblemOf("indicator lights", profile.Properties),
             ],
-            ProfileView.Assignments => [.. ProblemOf("key assignments", profile.Assignments), .. ProblemOf("list of keys that are off", profile.KeySwitches)],
+            ProfileView.Assignments or ProfileView.FnLayer => [.. ProblemOf("key assignments", profile.Assignments), .. ProblemOf("list of keys that are off", profile.KeySwitches)],
             _ =>
             [
                 .. ProblemOf("press distances", profile.Press), .. ProblemOf("release distances", profile.Release),
@@ -44,6 +56,11 @@ public static class ProfileDescriptions
 
     public static KeyPicture Key(Profile profile, ProfileView view, byte key)
     {
+        if (view == ProfileView.FnLayer)
+        {
+            return FnPicture(profile, key);
+        }
+
         (string caption, Rgba? colour) = view switch
         {
             ProfileView.Lighting => LightingCaption(profile, key),
@@ -58,6 +75,7 @@ public static class ProfileDescriptions
     {
         ProfileView.Lighting => LightingDetails(profile, key),
         ProfileView.Assignments => AssignmentDetails(profile, key),
+        ProfileView.FnLayer => FnDetails(profile, key),
         _ => PressDetails(profile, key),
     };
 
@@ -69,6 +87,7 @@ public static class ProfileDescriptions
         {
             ProfileView.Lighting => LightingSummary(profile, board),
             ProfileView.Assignments => AssignmentSummary(profile, board),
+            ProfileView.FnLayer => FnSummary(profile, board),
             _ => PressSummary(profile, board),
         };
     }
@@ -181,21 +200,8 @@ public static class ProfileDescriptions
 
     private static KeyBindings? BindingsOf(Profile profile, byte key) => profile.Assignments.Value?.Keys.GetValueOrDefault(key);
 
-    private static string AssignmentCaption(Profile profile, byte key)
-    {
-        if (profile.Assignments.Value is null)
-        {
-            return "?";
-        }
-
-        KeyBindings? bindings = BindingsOf(profile, key);
-        string[] lines =
-        [
-            .. bindings?.Own is { } own ? [ShortBinding(own)] : (string[])[],
-            .. bindings?.WithFn is { } withFn ? [$"Fn: {ShortBinding(withFn)}"] : (string[])[],
-        ];
-        return string.Join("\n", lines);
-    }
+    private static string AssignmentCaption(Profile profile, byte key) =>
+        profile.Assignments.Value is null ? "?" : BindingsOf(profile, key)?.Own is { } own ? ShortBinding(own) : "";
 
     private static string ShortBinding(Binding binding) => binding switch
     {
@@ -270,6 +276,76 @@ public static class ProfileDescriptions
         return details;
 
         static string Count(int keys) => keys switch { 0 => "No keys", 1 => "1 key", _ => $"{keys} keys" };
+    }
+
+    // Key assignments with Fn
+
+    private static KeyPicture FnPicture(Profile profile, byte key)
+    {
+        string label = Keys.Label(key), name = $"{Keys.SpokenName(key)} with Fn";
+        if (key == Keys.Fn)
+        {
+            return new KeyPicture(label, "", null, "Fn, can't be changed", KeyMark.Fixed);
+        }
+
+        if (FnLayer.Of(profile, key) is not { } fn)
+        {
+            return new KeyPicture(label, "?", null, $"{name}, ?");
+        }
+
+        (string caption, string words, KeyMark mark) = fn.State switch
+        {
+            FnState.Own => (ShortBinding(fn.Binding!), $"{ShortBinding(fn.Binding!)}, your own action", KeyMark.OwnAction),
+            FnState.Off => ("Off", "turned off", KeyMark.Off),
+            FnState.Nothing => ("\u2013", "nothing", KeyMark.None),
+            _ => (fn.BuiltIn!.Caption, $"{fn.BuiltIn.Caption}, built in", KeyMark.None),
+        };
+        return new KeyPicture(label, caption, null, $"{name}, {words}{(fn.IsFixed ? ", can't be changed" : "")}", fn.IsFixed ? KeyMark.Fixed : mark);
+    }
+
+    private static List<Detail> FnDetails(Profile profile, byte key)
+    {
+        if (key == Keys.Fn)
+        {
+            return [new("With other keys", "Hold it for what this view shows"), new("Can't be changed", "This key belongs to the keyboard")];
+        }
+
+        if (FnLayer.Of(profile, key) is not { } fn)
+        {
+            return [new("With Fn", Unreadable)];
+        }
+
+        IEnumerable<Detail> now = fn.State switch
+        {
+            FnState.Own => BindingDetails("With Fn", fn.Binding),
+            FnState.Off => [new("With Fn", "Turned off: does nothing")],
+            FnState.Nothing => [new("With Fn", "Nothing")],
+            _ => [new("With Fn", "Its built-in function")],
+        };
+        return
+        [
+            .. now,
+            new("Built-in function", fn.BuiltIn is { } builtIn ? Capital(builtIn.Action) : "None"),
+            .. fn.IsFixed ? [new("Can't be changed", "This app leaves this key as it is")] : (Detail[])[],
+        ];
+    }
+
+    private static List<Detail> FnSummary(Profile profile, IReadOnlySet<byte> board)
+    {
+        if (profile.Assignments.Value is null)
+        {
+            return [new("Keys with Fn", Unreadable)];
+        }
+
+        ILookup<FnState, byte> keys = board.Order().Where(key => key != Keys.Fn).ToLookup(key => FnLayer.Of(profile, key)!.State);
+        return
+        [
+            new("Your own actions", Names(keys[FnState.Own])),
+            new("Turned off", Names(keys[FnState.Off])),
+            new("Can't be changed", Names(board.Order().Where(FnLayer.IsFixed))),
+        ];
+
+        static string Names(IEnumerable<byte> keys) => string.Join(", ", keys.Select(Keys.SpokenName)) is { Length: > 0 } names ? names : "No keys";
     }
 
     // Press distances

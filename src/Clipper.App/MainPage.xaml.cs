@@ -69,6 +69,14 @@ public sealed partial class MainPage : Page
         }
     }
 
+    private void OnLayerSelected(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    {
+        if (sender.SelectedItem is { } item)
+        {
+            Viewer.LayerIndex = sender.Items.IndexOf(item);
+        }
+    }
+
     /// <summary>Asks before unsaved changes are lost. True when it is fine to go on.</summary>
     public async Task<bool> ConfirmLosingChangesAsync(string title, string action)
     {

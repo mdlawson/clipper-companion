@@ -288,10 +288,20 @@ public sealed class ProfileEdits
     /// <summary>True when the key has a macro with Fn. The app doesn't make these, but keeps them.</summary>
     public bool HasFnMacro(byte key) => Document.Macros?.Contains(FnName(key)) == true;
 
-    /// <param name="sends">Null for the key's normal job with Fn.</param>
+    /// <param name="sends">Null for the keyboard's own function. A key that has none does nothing then.</param>
     public void SetWithFn(byte key, string? sends) => Change(document =>
     {
         CheckActions(key);
+        if (FnLayer.IsFixed(key))
+        {
+            throw new InvalidDataException(FixedProblem(key));
+        }
+
+        if (sends == ProfileDocument.Nothing && FnLayer.BuiltIn(key) is null)
+        {
+            sends = null; // that is what it does anyway
+        }
+
         document.Macros!.Remove(FnName(key));
         if (sends is null)
         {
@@ -304,6 +314,8 @@ public sealed class ProfileEdits
     });
 
     public string? WithFn(byte key) => Document.Remap?.TryGet(FnName(key), out string? sends) == true ? sends : null;
+
+    internal static string FixedProblem(byte key) => $"What {Keys.Label(key)} does with Fn can't be changed: {(FnLayer.BuiltIn(key) is { } fn ? $"the keyboard uses it to {fn.Action}" : "it belongs to the keyboard")}.";
 
     private static string FnName(byte key) => "Fn+" + Keys.Label(key);
 

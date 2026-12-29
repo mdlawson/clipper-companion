@@ -1,6 +1,8 @@
 # What keys do with Fn
 
-Source: the table in Corsair's web app and the online manual. Not tested by pressing the keys. Names are for the UK layout.
+Source: the table in Corsair's web app and the online manual. Names are for the UK layout. What the keys send, Fn+Q, Fn+R, and which keys do nothing
+were also checked on the firmware in an emulator (`FnLayerOnFirmwareTests`). The other functions were not tried. `FnLayer.cs` has the same table: change
+both together.
 The function of a key goes away when the key gets its own action with Fn.
 
 | Key | Code | With Fn |
@@ -39,7 +41,10 @@ These do nothing with Fn: A, S, D, F, B, C, V, Y, U, K, X, Space, L Shift, L Ctr
 
 ## Rules
 
-- Keys 10, 29, 107, 108 and 122 (G, Z, L Alt, Win and Fn) never get a new action with Fn. Profiles that already have one keep it.
+- Keys 10, 29, 107, 108 and 122 (G, Z, L Alt, Win and Fn) never get a new action with Fn, not even "Nothing". Profiles that already have one keep it, and the app
+  doesn't change it. A file that would add one is refused as a whole, with the reason. A file without it gives the function back.
 - An action with Fn is an entry with flags 1, and a cleared Fn bit in the byte of that key's switches. Without the entry the key does nothing with Fn.
   To give back the function, remove the entry and set the bit.
-- Profiles 2 to 5 come with the Fn bit cleared on the 15 keys that do nothing and on L Alt. These don't count as switched off.
+- Profiles 2 to 5 come with the Fn bit cleared on the 15 keys that do nothing and on L Alt. These don't count as switched off,
+  except that the app shows L Alt's function as off. Reset puts the bit back to what the profile came with: off for these keys when the bit of the Fn key
+  itself is off, else on (our rule, it fits all five delivered profiles). A key's bit for Fn never changes when only its own action does.

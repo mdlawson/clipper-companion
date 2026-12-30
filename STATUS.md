@@ -28,7 +28,7 @@ loses in `KeyboardView`; don't add a retry to the test, which would hide it. Tel
 
 ## Next
 
-Built on 30 December 2026 because the owner asked, and locked on a real keyboard until the owner agrees to try it: "Use this profile", and moving profiles up and down.
+Built on 30 December 2026 because the owner asked, and not yet tried on a real keyboard, which the owner agreed to: "Use this profile", and moving profiles up and down.
 "Active" now follows the keyboard, and a backup no longer reads everything again. Both were tried only in tests, not on screen or on a real keyboard. At the next full run of the UI tests, look at the ones for quitting before an update and at the corrected one for the top layer.
 
 ## Open decisions, for the owner

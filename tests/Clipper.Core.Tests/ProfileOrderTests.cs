@@ -74,19 +74,21 @@ public sealed class ProfileOrderTests : IDisposable
         Assert.Equal("", Writes(_keyboard));
     }
 
-    /// <summary>Only until the owner has agreed to try each of them.</summary>
+    /// <summary>The owner agreed to try both on 30 December 2026. The app says that they are new until they have worked.</summary>
     [Fact]
-    public void ARealKeyboardIsNotEvenOpened()
+    public void ARealKeyboardIsOpenedForBothWithANote()
     {
         var real = new NotSimulated(_keyboard);
         byte[] list = [.. _keyboard.Files[15]];
-        foreach (ProfileListChange change in (ProfileListChange[])[ProfileListChange.Move(list, Café, 0), ProfileListChange.Use(list, Café)])
+        foreach (Func<ProfileListChange> make in (Func<ProfileListChange>[])[() => ProfileListChange.Move(list, Café, 0), () => ProfileListChange.Use(list, Café)])
         {
-            Assert.Contains("isn't possible on a real keyboard yet", Save(real, change).Problem);
+            ProfileListChange change = make();
+            Assert.Equal((ListOutcome.Done, null), (Save(real, change).Outcome, change.RealKeyboardProblem));
+            list = [.. _keyboard.Files[15]];
             Assert.NotEmpty(UntriedChanges.ForList(change.Kinds));
         }
 
-        Assert.Equal(0, real.TimesOpened);
+        Assert.Equal(2, real.TimesOpened);
         Assert.Empty(UntriedChanges.ForList(ProfileListChange.Delete(list, Café, []).Kinds));
     }
 

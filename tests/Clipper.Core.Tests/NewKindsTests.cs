@@ -12,9 +12,9 @@ public sealed class NewKindsTests : IDisposable
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
-    /// <summary>Remove a line only after the owner's yes to exactly that kind. On 29 December 2026 they agreed to all of them.</summary>
+    /// <summary>Remove a line only after the owner's yes to exactly that kind. On 29 and 30 December 2026 they agreed to all of them.</summary>
     [Fact]
-    public void ARealKeyboardRefusesTheseKinds() => Assert.Equal(["the order of the profiles", "the profile in use"], NewKinds.Refused);
+    public void ARealKeyboardRefusesTheseKinds() => Assert.Equal([], NewKinds.Refused);
 
     /// <summary>One effect on all keys is an old kind. A profile that has the new kind already can still be changed in other ways.</summary>
     [Fact]

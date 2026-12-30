@@ -34,7 +34,7 @@ The owner may be using this PC. Before anything that opens windows, moves the mo
 
 A run in Windows Sandbox also opens a window here, and may take the focus for a moment. Tell the owner before it starts. A game in full screen doesn't stop it: on 30 December 2026 the window took the focus for about a second, then stayed behind the game. The window must not be minimised and the PC must stay unlocked.
 
-The sandbox's window is a remote desktop connection, and it moves this PC's pointer when a program inside moves its own. Only tests marked `-RealInput` do that.
+The sandbox's window is a remote desktop connection, and it moves this PC's pointer when a program inside moves its own. Only tests marked `-RealInput` do that. In a trial on 30 December 2026 it did so three times out of three with the window on the screen, and none out of three with it off the screen, so the script moves it there. No full run has confirmed that yet.
 
 Smart App Control can be on inside a new sandbox and block the app, which isn't signed. The owner agreed on 30 December 2026 that the test script turns it off there, in the sandbox that it started itself. Never change it on the PC.
 

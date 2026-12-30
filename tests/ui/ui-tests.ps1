@@ -350,6 +350,29 @@ function Start-Sandbox {
         $answer = & wsb exec --id $script:sandboxId -r System -c $command --raw | Out-String
         if ($LASTEXITCODE -ne 0 -or ($answer | ConvertFrom-Json).ExitCode -ne 0) { throw "Smart App Control could not be turned off in the sandbox. $answer" }
     }
+    Move-SandboxAway
+}
+
+# The sandbox's window is a remote desktop connection: when a program inside moves the pointer, it moves the one of this PC as well. Tried on
+# 30 December 2026: not when the window is off the screen. Clicks and screenshots inside still work there. A few pixels stay on the screen.
+function Move-SandboxAway {
+    & winapp target exec sandbox -- cmd.exe /c exit 0 | Out-Null # opens the window
+    if ($LASTEXITCODE -ne 0) { throw 'The sandbox did not answer.' }
+    Add-Type -AssemblyName System.Windows.Forms
+    Add-Type -Namespace ClipperTests -Name Windows -MemberDefinition @'
+[System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
+[DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Rect rect);
+[DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+'@
+    $window = @(& winapp ui list-windows --json | ConvertFrom-Json) | ForEach-Object { $_ } | Where-Object { $_.processName -like 'WindowsSandbox*' } | Select-Object -First 1
+    if (-not $window) { throw 'The window of the sandbox was not found.' }
+    $handle = [IntPtr][long]$window.hwnd
+    $rect = New-Object ClipperTests.Windows+Rect
+    [void][ClipperTests.Windows]::GetWindowRect($handle, [ref]$rect)
+    $left = [Windows.Forms.SystemInformation]::VirtualScreen.Right - 10
+    [void][ClipperTests.Windows]::SetWindowPos($handle, [IntPtr]::Zero, $left, $rect.Top, 0, 0, 0x15) # same size and order, and no focus
+    [void][ClipperTests.Windows]::GetWindowRect($handle, [ref]$rect)
+    if ($rect.Left -lt $left) { throw "The window of the sandbox could not be moved off the screen. It is at $($rect.Left)." }
 }
 
 # Shared with the guided test, where someone types answers: these windows could take the focus. Each refuses to start while the other runs.

@@ -14,15 +14,21 @@ public static class NewKinds
     public const string GamePollingRate = "the polling rate of Game Mode";
     public const string PollingRate = "the polling rate";
     public const string Profiles = "creating and deleting profiles";
+    public const string Order = "the order of the profiles";
+    public const string ActiveProfile = "the profile in use";
 
     /// <summary>
     /// What a real keyboard refuses. Each line stands alone: remove one only after the owner's yes to exactly that kind, together with its
     /// line in NewKindsTests. The savers and the connection both follow this list, and then the guided test offers the kind.
     /// </summary>
-    public static IReadOnlyList<string> Refused { get; } = [];
+    public static IReadOnlyList<string> Refused { get; } = [Order, ActiveProfile];
 
     /// <summary>Why no profile can be created or deleted on a real keyboard yet, or null.</summary>
     public static string? ListProblem => Refused.Contains(Profiles) ? "Profiles can't be created or deleted on a real keyboard yet." : null;
+
+    /// <summary>Why a change of the list with these kinds can't be made on a real keyboard yet, or null.</summary>
+    public static string? ListProblemOf(IReadOnlyList<string> kinds) => ListProblem is { } problem && kinds.Contains(Profiles) ? problem
+        : kinds.FirstOrDefault(Refused.Contains) is { } refused ? $"Changing {refused} isn't possible on a real keyboard yet." : null;
 
     /// <summary>Why this change can't be saved to a real keyboard yet, or null.</summary>
     public static string? ProblemOf(ProfileDocument before, ProfileDocument after) => Problem(KindsOf(before, after));

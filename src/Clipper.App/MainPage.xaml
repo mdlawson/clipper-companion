@@ -87,6 +87,7 @@
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <StackPanel>
                     <TextBlock
@@ -128,15 +129,51 @@
                         </DataTemplate>
                     </ListView.ItemTemplate>
                 </ListView>
-                <ToggleButton
+                <Grid
                     Grid.Row="2"
+                    ColumnSpacing="8"
+                    Visibility="{x:Bind local:MainPage.NotVisibility(ViewModel.IsBackupOpen), Mode=OneWay}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button
+                        HorizontalAlignment="Stretch"
+                        AutomationProperties.AutomationId="UseProfileButton"
+                        Click="OnUseProfile"
+                        Content="Use this profile"
+                        IsEnabled="{x:Bind ViewModel.CanUseProfile, Mode=OneWay}" />
+                    <Button
+                        Grid.Column="1"
+                        VerticalAlignment="Stretch"
+                        AutomationProperties.AutomationId="MoveUpButton"
+                        AutomationProperties.Name="Move up"
+                        Click="OnMoveProfileUp"
+                        IsEnabled="{x:Bind ViewModel.CanMoveUp, Mode=OneWay}"
+                        ToolTipService.ToolTip="Move up">
+                        <FontIcon FontSize="14" Glyph="&#xE70E;" />
+                    </Button>
+                    <Button
+                        Grid.Column="2"
+                        VerticalAlignment="Stretch"
+                        AutomationProperties.AutomationId="MoveDownButton"
+                        AutomationProperties.Name="Move down"
+                        Click="OnMoveProfileDown"
+                        IsEnabled="{x:Bind ViewModel.CanMoveDown, Mode=OneWay}"
+                        ToolTipService.ToolTip="Move down">
+                        <FontIcon FontSize="14" Glyph="&#xE70D;" />
+                    </Button>
+                </Grid>
+                <ToggleButton
+                    Grid.Row="3"
                     HorizontalAlignment="Stretch"
                     AutomationProperties.AutomationId="SettingsButton"
                     Content="Keyboard and Game Mode"
                     IsChecked="{x:Bind local:MainPage.Checked(ViewModel.IsSettingsShown), Mode=TwoWay, BindBack=OnSettingsChecked}"
                     IsEnabled="{x:Bind ViewModel.HasSettings, Mode=OneWay}" />
                 <Button
-                    Grid.Row="3"
+                    Grid.Row="4"
                     HorizontalAlignment="Stretch"
                     AutomationProperties.AutomationId="CloseBackupButton"
                     Click="OnCloseBackup"

@@ -45,8 +45,8 @@ Builds, unit tests and other work that shows nothing on screen can go ahead with
 - `docs/formats.md` ("What worked on the real keyboard") says exactly what was tried there. Never claim more than that. Logs of trials belong in `reports/`, which git ignores. Don't delete any that are there.
 - Only USB 1b1c:2b31 is supported. Other models need testing by someone who owns one.
 - The real keyboard froze several times before the limit of five lighting layers was known (see "Saving a profile"). Read a real keyboard only when the owner asks for it.
-- What was never saved on a real keyboard is listed in `UntriedChanges` (empty now), and the app says so before a save. Remove a kind there once the owner has seen it work. Passing tests don't show that it is safe: the simulated keyboard only knows what we worked out or guessed.
-- `NewKinds` lists changes that a real keyboard must refuse. It is empty: the owner agreed to all of them (animated effects on chosen keys, macros, typed text, several actions on one key, the settings outside the profiles, and creating and deleting profiles) on 29 December 2026. A new kind of change goes on it first. `ProfileSaver`, `SettingsSaver` and `ProfileListSaver` check it before opening the keyboard, and only `SimulatedKeyboard` is exempt. `ProtocolChannel` follows the same list. Remove a line there only after the owner agreed to try exactly that kind.
+- What was never saved on a real keyboard is listed in `UntriedChanges` (now the order of the profiles and the profile in use), and the app says so before a save. Remove a kind there once the owner has seen it work. Passing tests don't show that it is safe: the simulated keyboard only knows what we worked out or guessed.
+- `NewKinds` lists changes that a real keyboard must refuse. Now it has the order of the profiles and the profile in use, which wait for the owner's yes to try them. The owner agreed to all others (animated effects on chosen keys, macros, typed text, several actions on one key, the settings outside the profiles, and creating and deleting profiles) on 29 December 2026. A new kind of change goes on it first. `ProfileSaver`, `SettingsSaver` and `ProfileListSaver` check it before opening the keyboard, and only `SimulatedKeyboard` is exempt. `ProtocolChannel` follows the same list. Remove a line there only after the owner agreed to try exactly that kind.
 - Never run the app without `--simulate`, or read the real keyboard, unless the owner asked for it.
 - Never commit backups, profiles or reports from a real keyboard: they can hold macros. Tests use made-up data.
 - Never commit Corsair's firmware, parts of it, disassembly, or answers recorded from it. Write rules in your own words.
@@ -115,10 +115,21 @@ Deleting the last profile and creating it again worked on the real keyboard on 2
 
 - `ProfileListSaver` makes them. It needs a `ListApproval`, which only `MainPage.AskAndChangeListAsync` makes. `ProtocolChannel.ForList` refuses a real keyboard while `NewKinds` has this kind.
 - `ListGuard` allows the list to be written once, exactly as planned, and with one profile more or fewer. The order. New: files, profile, check, then the list. Delete: the list first, then the files that nothing else uses.
-- Writing the list makes the keyboard load the profile in use by its position. So a profile can be deleted only when the one in use is above it, and property 110 is never written.
+- Writing the list makes the keyboard load the profile in use by its position. So a profile can be deleted only when the one in use is above it, and deleting never writes property 110.
 - While any stored profile has more than five lighting layers, these changes and settings are refused: each makes the keyboard load a profile.
 - New profiles get the numbers 30500 to 30509, one to five in all.
 - A backup is the way back: open it and copy the profile to a new one.
+
+## Moving profiles and choosing the one in use
+
+`ProfileListSaver` does both, with a `ListApproval` like the changes above. Only the simulated keyboard gets them until the owner agrees (`NewKinds.Order` and
+`NewKinds.ActiveProfile`). The firmware tests show that they work in the emulator.
+
+- Choosing writes only property 110, in mode 2, and `SwitchGuard` allows nothing else. The return to mode 1 loads the profile. No stored file changes, so there is
+  no backup.
+- Moving writes the list once, then property 110 when the place of the profile in use changed, so that the same one stays in use. For a moment the keyboard loads
+  the one at the old position. `ListGuard` allows exactly one profile to move.
+- Fn+Q, W, E, R and T follow the places in the list.
 
 ## Fast backups
 

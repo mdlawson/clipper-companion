@@ -114,6 +114,16 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial int SelectedIndex { get; set; } = -1;
 
+    /// <summary>Whether the selected profile could be made the one in use.</summary>
+    [ObservableProperty]
+    public partial bool CanUseProfile { get; private set; }
+
+    [ObservableProperty]
+    public partial bool CanMoveUp { get; private set; }
+
+    [ObservableProperty]
+    public partial bool CanMoveDown { get; private set; }
+
     [ObservableProperty]
     public partial string SourceTitle { get; private set; } = "Profiles";
 
@@ -540,16 +550,33 @@ public sealed partial class MainViewModel : ObservableObject
         {
             ListChangeKind.New => "Create a new profile?",
             ListChangeKind.Copy => "Copy this profile?",
-            _ => $"Delete “{(SelectedId is null ? "" : NameOf(_entries, SelectedIndex))}” from the keyboard?",
+            ListChangeKind.Use => $"Use “{Selected()}” now?",
+            ListChangeKind.MoveUp => $"Move “{Selected()}” up?",
+            ListChangeKind.MoveDown => $"Move “{Selected()}” down?",
+            _ => $"Delete “{Selected()}” from the keyboard?",
         };
         if (State != ConnectionState.Connected || IsSaving || _onKeyboard is not { } source || source.StoredFileOf(FileReferences.ProfileListId) is not { } list || SelectedId is not { } id)
         {
             return Refused("Connect the keyboard and choose a profile first.");
         }
 
-        if (_listSaver.Problem is { } problem)
+        if (kind is ListChangeKind.Use or ListChangeKind.MoveUp or ListChangeKind.MoveDown)
         {
-            return Refused(problem);
+            int place = SelectedIndex + (kind == ListChangeKind.MoveUp ? -1 : 1);
+            if (_opened is not null)
+            {
+                return Refused("Only profiles on the keyboard can be used or moved.");
+            }
+
+            if (kind != ListChangeKind.Use && (place < 0 || place >= _entries.Count))
+            {
+                return Refused("There is no other place for this profile.");
+            }
+
+            ProfileListChange change = kind == ListChangeKind.Use ? ProfileListChange.Use(list, id) : ProfileListChange.Move(list, id, place);
+            return _listSaver.ProblemOf(change) is { } locked ? Refused(locked) : new PlannedListChange(title, null, change, Selected(), kind == ListChangeKind.Use
+                ? [new Detail("Now in use", source.Settings.ActiveProfile is { } now && now < _entries.Count ? NameOf(_entries, now) : "Unknown"), new Detail("Afterwards", Selected())]
+                : [new Detail(Selected(), $"{KeysFor(SelectedIndex)} → {KeysFor(place)}"), new Detail(NameOf(_entries, place), $"{KeysFor(place)} → {KeysFor(SelectedIndex)}")]);
         }
 
         if (kind == ListChangeKind.Delete)
@@ -559,8 +586,8 @@ public sealed partial class MainViewModel : ObservableObject
                 return Refused("Only profiles on the keyboard can be deleted.");
             }
 
-            string name = NameOf(_entries, SelectedIndex);
-            return ProfileListSaver.DeleteProblem(SelectedIndex, _entries.Count, source.Settings.ActiveProfile) is { } reason ? Refused(reason) : new PlannedListChange(
+            string name = Selected();
+            return ProfileListSaver.DeleteProblem(SelectedIndex, _entries.Count, source.Settings.ActiveProfile) is { } reason ? Refused(reason) : _listSaver.ProblemOf(ProfileListChange.Delete(list, id, file)) is { } notNow ? Refused(notNow) : new PlannedListChange(
                 title, null, ProfileListChange.Delete(list, id, file), name,
                 [new Detail("Deleted", name), new Detail("Afterwards", "Profiles below it move up one place. To bring it back, open the backup and choose “Copy to a new profile”.")]);
         }
@@ -601,10 +628,14 @@ public sealed partial class MainViewModel : ObservableObject
 
         PlannedListChange Refused(string reason) => new(title, reason, null, "", []);
 
+        string Selected() => SelectedId is null ? "" : NameOf(_entries, SelectedIndex);
+
+        static string KeysFor(int index) => $"Fn+{"QWERT"[index]}";
+
         static string NameOf(IReadOnlyList<ProfileEntry> entries, int index) => entries[index].Profile?.Name ?? $"Profile {index + 1}";
     }
 
-    /// <summary>Creates or deletes the profile that the person has just agreed to. Only the page calls this, after asking.</summary>
+    /// <summary>Creates, deletes, moves or uses the profile that the person has just agreed to. Only the page calls this, after asking.</summary>
     public async Task SaveListAsync(ListApproval approval, string name)
     {
         if (State != ConnectionState.Connected || IsSaving)
@@ -613,7 +644,8 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        bool isDeleted = approval.Change.DeletedId is not null;
+        bool isDeleted = approval.Change.DeletedId is not null, isCreated = approval.Change.NewProfile is not null;
+        string working = isDeleted ? "Deleting the profile" : isCreated ? "Creating the profile" : approval.Change.UsedId is not null ? "Switching to the profile" : "Moving the profile";
         int place = SelectedIndex;
         await _keyboardLock.WaitAsync();
         ListResult result;
@@ -628,7 +660,7 @@ public sealed partial class MainViewModel : ObservableObject
             var progress = new Progress<BackupProgress>(p =>
             {
                 ShowProgress(p);
-                BackupStep = p.Fraction >= 1 ? isDeleted ? "Deleting the profile" : "Creating the profile" : $"Backup first: {BackupStep.ToLowerInvariant()}";
+                BackupStep = p.Fraction >= 1 ? working : $"Backup first: {BackupStep.ToLowerInvariant()}";
             });
             result = await Task.Run(() => _listSaver.Save(approval, progress, known));
             await PruneBackupsAsync();
@@ -644,16 +676,21 @@ public sealed partial class MainViewModel : ObservableObject
         {
             ShowStuck();
         }
+        else if (result is { Outcome: ListOutcome.Done, IsModeUncertain: false, Problem: null } && approval.Change.UsedId is { } used && _onKeyboard is { } source)
+        {
+            source.SwitchTo(FileReferences.ProfileIds(approval.Change.List).ToList().IndexOf(used)); // nothing else changed
+            ShowEdits();
+        }
         else
         {
             await RefreshCommand.ExecuteAsync(null);
-            if (result.IsDone && _opened is null && _entries.Count > 0)
+            if (result.IsDone && (isDeleted || isCreated) && _opened is null && _entries.Count > 0)
             {
                 SelectedIndex = isDeleted ? Math.Clamp(place - 1, 0, _entries.Count - 1) : _entries.Count - 1;
             }
         }
 
-        (OutcomeTitle, OutcomeDetail, Outcome) = SaveMessages.For(result, name, isDeleted);
+        (OutcomeTitle, OutcomeDetail, Outcome) = SaveMessages.For(result, name, approval.Change);
         (_unplugMessage, _isUnplugDone) = (result.IsFrozen || result.IsModeUncertain ? OutcomeDetail : null, result.IsFrozen || State == ConnectionState.NotConnected);
     }
 
@@ -754,6 +791,10 @@ public sealed partial class MainViewModel : ObservableObject
                     .. _opened is null && _saver.Unfinished.Find(_entries[i].FileId) is not null ? ["Save cut off"] : (string[])[]]);
         }
 
+        bool isOnKeyboard = _opened is null && SelectedId is not null && State == ConnectionState.Connected && !IsSaving;
+        CanUseProfile = isOnKeyboard && SelectedIndex != active;
+        CanMoveUp = isOnKeyboard && SelectedIndex > 0;
+        CanMoveDown = isOnKeyboard && SelectedIndex < _entries.Count - 1;
         CanChooseLayout = Current?.HasChanges == false;
         ProfileEdits? shown = Viewer.Edits;
         bool hasSomethingToSave = shown is not null && (shown.IsChanged || shown.Original.HasStandInDistances);

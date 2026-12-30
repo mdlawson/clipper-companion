@@ -42,11 +42,16 @@ internal static class SaveMessages
             : result.Outcome == SettingsOutcome.Saved ? BackupOutcome.SavedWithProblems : BackupOutcome.Failed);
     }
 
-    /// <param name="name">The profile that was created or deleted.</param>
-    public static (string Title, string Detail, BackupOutcome Outcome) For(ListResult result, string name, bool isDeleted)
+    /// <param name="name">The profile that the change was about.</param>
+    public static (string Title, string Detail, BackupOutcome Outcome) For(ListResult result, string name, ProfileListChange change)
     {
+        bool isDeleted = change.DeletedId is not null;
         (string title, string detail) = result.Outcome switch
         {
+            ListOutcome.Done when change.UsedId is not null => ("Profile switched", $"The keyboard now uses “{name}”."),
+            ListOutcome.Done when change.MovedId is not null => ("Profile moved", $"“{name}” is now in place {change.Place + 1}. The keyboard still uses the same profile."),
+            ListOutcome.NotChanged when change.UsedId is not null => ("Not switched", result.Problem ?? ""),
+            ListOutcome.NotChanged when change.MovedId is not null => ("Not moved", $"{result.Problem} The profiles are still in the same order."),
             ListOutcome.Done or ListOutcome.DoneWithLeftovers when isDeleted => ("Profile deleted", $"“{name}” was deleted. Profiles below it moved up one place."),
             ListOutcome.Done or ListOutcome.DoneWithLeftovers => ("Profile created", $"“{name}” was saved to the keyboard and checked."),
             ListOutcome.NotChanged => (isDeleted ? "Not deleted" : "Not created", $"{result.Problem} The keyboard still has the same profiles."),

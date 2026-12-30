@@ -2,10 +2,14 @@ using Clipper.Formats;
 
 namespace Clipper.Core;
 
-/// <summary>Creates or deletes one profile, from checking what the keyboard holds to tidying up. What was tried on a real keyboard is in docs/formats.md.</summary>
-internal sealed class ListRun(WriteSession session, VerifiedBackup backup, ProfileListChange change, DateTimeOffset now)
+/// <summary>Creates, deletes or moves one profile, or makes the keyboard use one, from checking what the keyboard holds to tidying up. What was tried on a real keyboard is in docs/formats.md.</summary>
+/// <param name="backup">Null only for choosing the profile in use, which changes nothing that is stored.</param>
+internal sealed class ListRun(WriteSession session, VerifiedBackup? backup, ProfileListChange change, DateTimeOffset now)
 {
     public const string ChangedProblem = "The profiles were changed by something else. Refresh, then try again.";
+
+    private const int ReadsBack = 6;
+    private static readonly TimeSpan BetweenReads = TimeSpan.FromMilliseconds(200);
 
     private readonly ProfileFiles _files = new(session.Reader.ReadFile);
     private byte[] _newList = [];
@@ -22,13 +26,21 @@ internal sealed class ListRun(WriteSession session, VerifiedBackup backup, Profi
 
     public void Execute()
     {
-        SavePrecautions.RequireKnownState(backup.Contents.Properties);
+        SavePrecautions.RequireKnownState(backup?.Contents.Properties ?? ReadState());
         RequireSameList();
         ProfileList.Check(change.List);
         _files.RequireFewLayers(change.List);
         if (change.NewProfile is { } profile)
         {
             Create(profile);
+        }
+        else if (change.MovedId is { } moved)
+        {
+            Move(moved);
+        }
+        else if (change.UsedId is { } used)
+        {
+            Use(used);
         }
         else
         {
@@ -49,7 +61,7 @@ internal sealed class ListRun(WriteSession session, VerifiedBackup backup, Profi
         ushort id = Enumerable.Range(ListGuard.FirstNewProfileId, ListGuard.NewProfileIds).Select(number => (ushort)number).Where(number => !inUse.Contains(number) && !forbidden.Contains(number)).OrderBy(number => session.Reader.ReadFile(number) is not null).First();
         bool isNew = session.Reader.ReadFile(id) is null; // or left from a time when this was cut off
         (ushort bank, List<ushort> leftovers) = _files.FreeBank(inUse);
-        if (leftovers.Any(file => !backup.Contents.Files.ContainsKey(file)))
+        if (leftovers.Any(file => !backup!.Contents.Files.ContainsKey(file)))
         {
             throw new UnknownFilesException(); // nothing is written yet
         }
@@ -58,7 +70,7 @@ internal sealed class ListRun(WriteSession session, VerifiedBackup backup, Profi
         _files.CheckName(profile, []);
         SavePrecautions.RequireSpace(session.Reader.GetProperty(SavePrecautions.FreeSpaceProperty), [.. files.Select(file => file.Bytes.Length), profile.Length]);
         _newList = NewList([.. ids, id]);
-        var guard = new ListGuard(backup, _newList, id, bank, inUse, forbidden);
+        var guard = new ListGuard(backup!, _newList, id, bank, inUse, forbidden);
         IEnumerable<ushort> restOfBank = leftovers.Except(files.Select(file => file.Id));
         Hosted(guard, () =>
         {
@@ -95,7 +107,7 @@ internal sealed class ListRun(WriteSession session, VerifiedBackup backup, Profi
         HashSet<ushort> inUse = [.. _files.OfOthers(change.List, id)];
         List<ushort> unused = [id, .. _files.Of(change.DeletedFile!).Except(inUse)];
         _newList = NewList([.. ids.Where(other => other != id)]);
-        var guard = new ListGuard(backup, _newList, null, 0, inUse, new HashSet<ushort>());
+        var guard = new ListGuard(backup!, _newList, null, 0, inUse, new HashSet<ushort>());
         Hosted(guard, () =>
         {
             RequireSameList();
@@ -106,8 +118,7 @@ internal sealed class ListRun(WriteSession session, VerifiedBackup backup, Profi
 
         void RequireDeletable()
         {
-            int? active = session.Reader.GetProperty(KeyboardSettings.ActiveProfileProperty) is [var position, ..] ? position : null;
-            if (ProfileListSaver.DeleteProblem(index, ids.Count, active) is { } problem)
+            if (ProfileListSaver.DeleteProblem(index, ids.Count, ReadActive()) is { } problem)
             {
                 throw new KeyboardException(problem);
             }
@@ -119,7 +130,79 @@ internal sealed class ListRun(WriteSession session, VerifiedBackup backup, Profi
         }
     }
 
-    private void Hosted(ListGuard guard, Action write)
+    /// <summary>
+    /// Writing the list makes the keyboard load the profile at the old position. The new position follows at once, and the return to normal
+    /// mode loads that one, so the same profile stays in use.
+    /// </summary>
+    private void Move(ushort id)
+    {
+        IReadOnlyList<ushort> ids = FileReferences.ProfileIds(change.List);
+        if (!ids.Contains(id) || change.Place < 0 || change.Place >= ids.Count || ids[change.Place] == id)
+        {
+            throw new KeyboardException(ChangedProblem);
+        }
+
+        if (ReadActive() is not { } active || active >= ids.Count)
+        {
+            throw new KeyboardException("It isn't known which profile the keyboard is using.");
+        }
+
+        List<ushort> moved = [.. ids.Where(other => other != id)];
+        moved.Insert(change.Place, id);
+        int position = moved.IndexOf(ids[active]);
+        _newList = NewList(moved);
+        var guard = new ListGuard(backup!, _newList, null, 0, new HashSet<ushort>(_files.OfOthers(change.List, 0)), new HashSet<ushort>(), position == active ? null : (byte)position);
+        Hosted(guard, () =>
+        {
+            RequireSameList();
+            if (ReadActive() != active)
+            {
+                throw new KeyboardException("Another profile was chosen on the keyboard meanwhile. Try again.");
+            }
+
+            WriteList(guard);
+            if (position != active)
+            {
+                SetActive(position);
+            }
+        });
+    }
+
+    /// <summary>The keyboard loads the profile at this position when it returns to normal mode.</summary>
+    private void Use(ushort id)
+    {
+        int position = FileReferences.ProfileIds(change.List).ToList().IndexOf(id);
+        if (position < 0)
+        {
+            throw new KeyboardException(ChangedProblem);
+        }
+
+        Hosted(new SwitchGuard((byte)position), () =>
+        {
+            RequireSameList();
+            SetActive(position);
+        });
+    }
+
+    private int? ReadActive() => session.Reader.GetProperty(KeyboardSettings.ActiveProfileProperty) is [var position, ..] ? position : null;
+
+    private void SetActive(int position) => session.SetProperty(KeyboardSettings.ActiveProfileProperty, [(byte)position, 0, 0, 0], ReadsBack, BetweenReads);
+
+    private Dictionary<ushort, byte[]> ReadState()
+    {
+        var state = new Dictionary<ushort, byte[]>();
+        foreach (ushort id in (ushort[])[SaveGuard.ModeProperty, KeyboardInfo.FirmwareProperty])
+        {
+            if (session.Reader.GetProperty(id) is { } value)
+            {
+                state[id] = value;
+            }
+        }
+
+        return state;
+    }
+
+    private void Hosted(IWriteGuard guard, Action write)
     {
         session.Guard = guard;
         try

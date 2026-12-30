@@ -175,6 +175,46 @@ public sealed class AppOnFirmwareTests : IDisposable
         Assert.Equal("Copy", Profile(after, FileReferences.ProfileIds(after.Files[15])[^1]).Name);
     }
 
+    /// <summary>Told apart by what Q sends. The firmware loads the profile itself, so this shows more than the simulated keyboard can.</summary>
+    [FirmwareFact]
+    public void TheChosenProfileRunsAndStaysInUseWhenItMoves()
+    {
+        const int Q = 20, Z = 29;
+        using var keyboard = new FirmwareKeyboard();
+        Backup before = Read(keyboard);
+        byte[] list = before.Files[15];
+        ushort third = FileReferences.ProfileIds(list)[2];
+        StoredProfile old = Profile(before, third);
+        StoredProfile wanted = ProfileEditor.Apply(old, ProfileDocument.Parse("""{"format":"clipper-profile","version":1,"remap":{"Q":"Z"}}"""));
+        Assert.Equal(SaveOutcome.Saved, Saver(keyboard).Save(third, old, wanted).Outcome);
+        Assert.Equal([("down", Q)], keyboard.Emulator.Press(Q));
+
+        Change(keyboard, ProfileListChange.Use(list, third));
+        AssertUses(2, Z);
+
+        Change(keyboard, ProfileListChange.Move(list, third, 0));
+        AssertUses(0, Z);
+        list = Read(keyboard).Files[15];
+        Assert.Equal(third, FileReferences.ProfileIds(list)[0]);
+
+        Change(keyboard, ProfileListChange.Move(list, third, 4));
+        AssertUses(4, Z);
+        list = Read(keyboard).Files[15];
+
+        Change(keyboard, ProfileListChange.Move(list, FileReferences.ProfileIds(list)[0], 1)); // not the one in use
+        AssertUses(4, Z);
+        list = Read(keyboard).Files[15];
+
+        Change(keyboard, ProfileListChange.Use(list, FileReferences.ProfileIds(list)[0]));
+        AssertUses(0, Q);
+
+        void AssertUses(int position, int sends)
+        {
+            Assert.Equal(position, KeyboardInfo.ReadActiveProfile(keyboard));
+            Assert.Equal([("down", sends)], keyboard.Emulator.Press(Q));
+        }
+    }
+
     /// <summary>A real keyboard comes with these settings. The emulator starts with zeros.</summary>
     internal static void SetGameMode(FirmwareKeyboard keyboard)
     {

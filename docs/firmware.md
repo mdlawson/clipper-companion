@@ -76,6 +76,7 @@ Byte 1 of an answer is the error of the connection, byte 4 the status of the com
   read back.
 - A session ends after 120 ticks of a timer without a command, and mode 2 goes back to 1. A tick is about one or two seconds (read).
 - Going back to mode 1 loads the profile at the position in property 110, or the first one when there is none.
+- Writing 110 in mode 2 and going back to mode 1 switches the profile, and it still counts after a new order of the list. (Emulated, seen by what a key sends)
 
 | Property | Accepted |
 |---|---|

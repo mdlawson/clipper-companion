@@ -752,6 +752,34 @@ try {
         Save-Screenshot '22-delete-refused'
         Invoke-Ui @('invoke', 'CloseButton')
     }
+    Test-UI 'Another profile is chosen for the keyboard' {
+        Select-Profile 'Everyday, Active'
+        Wait-Enabled 'UseProfileButton' $false
+        Wait-Enabled 'MoveUpButton' $false
+        Select-Profile 'Games'
+        Invoke-Ui @('invoke', 'UseProfileButton')
+        Invoke-Ui @('wait-for', 'ChangeList', '-t', '3000')
+        Save-Screenshot '31-use-dialog'
+        Confirm-Save 'Profile switched'
+        Invoke-Ui @('wait-for', 'Games, Active', '-t', '3000')
+        Save-Screenshot '31-used'
+    }
+    Test-UI 'A profile moves and the same one stays in use' {
+        Select-Profile 'Games, Active'
+        Invoke-Ui @('invoke', 'MoveUpButton')
+        Invoke-Ui @('wait-for', 'ChangeList', '-t', '3000')
+        Save-Screenshot '32-move-dialog'
+        Confirm-Save 'Profile moved'
+        Wait-Value 'ProfileTitle' 'Games'
+        Invoke-Ui @('wait-for', 'Games, Active', '-t', '3000')
+        Save-Screenshot '32-moved'
+        Invoke-Ui @('invoke', 'MoveDownButton')
+        Confirm-Save 'Profile moved'
+        Select-Profile 'Everyday'
+        Invoke-Ui @('invoke', 'UseProfileButton')
+        Confirm-Save 'Profile switched'
+        Invoke-Ui @('wait-for', 'Everyday, Active', '-t', '3000')
+    }
     Test-UI 'A profile is deleted after asking' {
         Select-Profile 'Everyday 2'
         Invoke-MoreMenu 'DeleteProfileButton'

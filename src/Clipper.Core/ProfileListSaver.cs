@@ -2,7 +2,7 @@ using Clipper.Formats;
 
 namespace Clipper.Core;
 
-/// <summary>One change of which profiles the keyboard has. Make one with <see cref="Create"/> or <see cref="Delete"/>.</summary>
+/// <summary>One change of which profiles the keyboard has, their order, or which one it uses. Make one with the methods below.</summary>
 public sealed class ProfileListChange
 {
     private ProfileListChange(byte[] list) => List = list;
@@ -17,13 +17,32 @@ public sealed class ProfileListChange
     /// <summary>The deleted profile's own file as it was read.</summary>
     public byte[]? DeletedFile { get; private init; }
 
+    public ushort? MovedId { get; private init; }
+
+    /// <summary>The new place of the moved profile, counted from 0.</summary>
+    public int Place { get; private init; }
+
+    /// <summary>The profile that the keyboard should use from now on.</summary>
+    public ushort? UsedId { get; private init; }
+
+    /// <summary>The kinds in <see cref="NewKinds"/> that this has. Moving a profile can also write which position is in use.</summary>
+    public IReadOnlyList<string> Kinds => MovedId is not null ? [NewKinds.Order, NewKinds.ActiveProfile] : UsedId is not null ? [NewKinds.ActiveProfile] : [NewKinds.Profiles];
+
+    /// <summary>Why a real keyboard can't get this yet, or null.</summary>
+    public string? RealKeyboardProblem => NewProfile is { } created ? NewKinds.ProblemOf(created) : NewKinds.ListProblemOf(Kinds);
+
+    /// <param name="place">Counted from 0.</param>
+    public static ProfileListChange Move(byte[] list, ushort id, int place) => new(list) { MovedId = id, Place = place };
+
+    public static ProfileListChange Use(byte[] list, ushort id) => new(list) { UsedId = id };
+
     public static ProfileListChange Create(byte[] list, StoredProfile profile) => new(list) { NewProfile = profile };
 
     public static ProfileListChange Delete(byte[] list, ushort id, byte[] file) => new(list) { DeletedId = id, DeletedFile = file };
 }
 
 /// <summary>
-/// A person's yes to creating or deleting exactly one profile. It works once. Only make one when the person has just seen what will happen
+/// A person's yes to creating, deleting, moving or using exactly one profile. It works once. Only make one when the person has just seen what will happen
 /// and pressed the button for it.
 /// </summary>
 public sealed class ListApproval(ProfileListChange change)
@@ -81,8 +100,8 @@ public sealed class ProfileListSaver(KeyboardConnector keyboard, string backupFo
 
     internal VerifiedBackup? ReadyBackup { get; init; }
 
-    /// <summary>Why profiles can't be created or deleted on this keyboard yet, or null.</summary>
-    public string? Problem => keyboard.IsSimulated ? null : NewKinds.ListProblem;
+    /// <summary>Why this can't be done on this keyboard yet, or null.</summary>
+    public string? ProblemOf(ProfileListChange change) => keyboard.IsSimulated ? null : change.RealKeyboardProblem;
 
     /// <summary>Why this profile can't be created on this keyboard yet, or null.</summary>
     public string? ProblemOf(StoredProfile created) => keyboard.IsSimulated ? null : NewKinds.ProblemOf(created);
@@ -97,7 +116,7 @@ public sealed class ProfileListSaver(KeyboardConnector keyboard, string backupFo
     /// <param name="known">Every file that the profiles and settings used when the app last read them. The backup is then made from that, in a fraction of a second.</param>
     public ListResult Save(ListApproval approval, IProgress<BackupProgress>? progress = null, IReadOnlyDictionary<ushort, byte[]>? known = null)
     {
-        if ((approval.Change.NewProfile is { } created ? ProblemOf(created) : Problem) is { } refusal)
+        if (ProblemOf(approval.Change) is { } refusal)
         {
             return new ListResult(ListOutcome.NotChanged, refusal, null, false, false);
         }
@@ -114,7 +133,11 @@ public sealed class ProfileListSaver(KeyboardConnector keyboard, string backupFo
         try
         {
             using WriteSession session = open = WriteSession.StartForList(keyboard, approval, Wait);
-            backup ??= MakeBackup(session, isFull: known is null || !BackupStore.HasFull(backupFolder));
+            if (approval.Change.UsedId is null) // choosing the profile in use changes nothing that is stored
+            {
+                backup ??= MakeBackup(session, isFull: known is null || !BackupStore.HasFull(backupFolder));
+            }
+
             run = new ListRun(session, backup, approval.Change, (time ?? TimeProvider.System).GetUtcNow());
             try
             {

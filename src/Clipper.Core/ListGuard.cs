@@ -23,12 +23,14 @@ internal sealed class ListGuard : IWriteGuard
     private bool _wasSoftwareModeSet;
     private bool _isProfileCreated;
     private bool _isListWritten;
+    private byte? _position;
 
     /// <param name="backup">Proof that a complete backup was saved and read back.</param>
     /// <param name="list">The new list of profiles.</param>
     /// <param name="newProfile">The number of the new profile, or null when one is deleted.</param>
+    /// <param name="position">Where the profile in use is afterwards, when moving a profile changes that.</param>
     /// <param name="inUse">Every profile that stays, and every file that one refers to.</param>
-    public ListGuard(VerifiedBackup backup, byte[] list, ushort? newProfile, ushort bank, IReadOnlySet<ushort> inUse, IReadOnlySet<ushort> forbidden)
+    public ListGuard(VerifiedBackup backup, byte[] list, ushort? newProfile, ushort bank, IReadOnlySet<ushort> inUse, IReadOnlySet<ushort> forbidden, byte? position = null)
     {
         ArgumentNullException.ThrowIfNull(backup);
         ProfileList.Check(list);
@@ -36,13 +38,18 @@ internal sealed class ListGuard : IWriteGuard
         IReadOnlyList<ushort> wanted = FileReferences.ProfileIds(list);
         bool isOneChange = newProfile is { } added
             ? added is >= FirstNewProfileId and < FirstNewProfileId + NewProfileIds && !now.Contains(added) && !forbidden.Contains(added) && !inUse.Contains(added) && wanted.SequenceEqual([.. now, added])
-            : wanted.Count == now.Count - 1 && now.Where(wanted.Contains).SequenceEqual(wanted);
+            : (wanted.Count == now.Count - 1 && now.Where(wanted.Contains).SequenceEqual(wanted)) || IsOneMove(now, wanted);
+        if (position is { } place && (place >= wanted.Count || !IsOneMove(now, wanted)))
+        {
+            throw new ArgumentException("The profile in use can't be changed like this.");
+        }
+
         if (!isOneChange || !now.Intersect(wanted).All(inUse.Contains) || list.Length != 4 + (2 * wanted.Count))
         {
             throw new ArgumentException("The list of profiles can't be changed safely like this.");
         }
 
-        (_list, _newProfile, _inUse) = (list, newProfile, inUse);
+        (_list, _newProfile, _inUse, _position) = (list, newProfile, inUse, position);
         _files = newProfile is { } id ? new SaveGuard(backup, bank, id, new HashSet<ushort>([.. inUse, id]), forbidden) : null;
     }
 
@@ -74,13 +81,30 @@ internal sealed class ListGuard : IWriteGuard
         ushort id = BinaryPrimitives.ReadUInt16LittleEndian(data);
         return request[Frame.CommandOffset] switch
         {
-            Command.Set => id == SaveGuard.ModeProperty && AllowsMode(data[2..]),
+            Command.Set => id == KeyboardSettings.ActiveProfileProperty ? AllowsPosition(data[2..]) : id == SaveGuard.ModeProperty && AllowsMode(data[2..]),
             Command.Create when id == _newProfile => IsZero(data[2..]) && !_isProfileCreated && (_isProfileCreated = true),
             Command.Delete => _deletable.Contains(id) && IsZero(data[2..]),
             Command.BeginWrite when _openFile == FileReferences.ProfileListId => AllowsList(data),
             Command.Create or Command.BeginWrite or Command.WriteMore => _files?.Allows(request) == true,
             _ => false,
         };
+    }
+
+    /// <summary>The same profiles, with exactly one taken out and put in elsewhere.</summary>
+    private static bool IsOneMove(IReadOnlyList<ushort> now, IReadOnlyList<ushort> wanted) =>
+        now.Count == wanted.Count && !now.SequenceEqual(wanted) && now.Order().SequenceEqual(wanted.Order())
+        && now.Any(moved => now.Where(id => id != moved).SequenceEqual(wanted.Where(id => id != moved)));
+
+    // Only after the list, because the position counts in the new one.
+    private bool AllowsPosition(ReadOnlySpan<byte> value)
+    {
+        if (!_isListWritten || value[0] != _position || !IsZero(value[1..]))
+        {
+            return false;
+        }
+
+        _position = null;
+        return true;
     }
 
     private static bool IsZero(ReadOnlySpan<byte> data) => data.IndexOfAnyExcept((byte)0) < 0;

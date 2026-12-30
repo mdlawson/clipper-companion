@@ -47,6 +47,8 @@ public sealed partial class MainPage : Page
 
     public static Visibility IsView(ProfileView view, int index) => (int)view == index ? Visibility.Visible : Visibility.Collapsed;
 
+    public static Visibility NotVisibility(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
+
     public static Visibility EitherVisibility(bool first, bool second) => first || second ? Visibility.Visible : Visibility.Collapsed;
 
     public static bool IsBusyWithoutPercent(bool isSaving, double percent) => isSaving && (percent <= 0 || percent >= 100);
@@ -148,7 +150,13 @@ public sealed partial class MainPage : Page
 
     private async void OnDeleteProfile(object sender, RoutedEventArgs e) => await AskAndChangeListAsync(ViewModel.PlanListChange(ListChangeKind.Delete), "Delete");
 
-    /// <summary>The only place that approves creating or deleting a profile: right after the person has seen what will happen and pressed the button for it.</summary>
+    private async void OnUseProfile(object sender, RoutedEventArgs e) => await AskAndChangeListAsync(ViewModel.PlanListChange(ListChangeKind.Use), "Use it");
+
+    private async void OnMoveProfileUp(object sender, RoutedEventArgs e) => await AskAndChangeListAsync(ViewModel.PlanListChange(ListChangeKind.MoveUp), "Move");
+
+    private async void OnMoveProfileDown(object sender, RoutedEventArgs e) => await AskAndChangeListAsync(ViewModel.PlanListChange(ListChangeKind.MoveDown), "Move");
+
+    /// <summary>The only place that approves creating, deleting, moving or using a profile: right after the person has seen what will happen and pressed the button for it.</summary>
     private async Task AskAndChangeListAsync(PlannedListChange plan, string button)
     {
         if (plan.Change is null)
@@ -157,7 +165,7 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        if (await ShowAsync(new ChangesDialog(plan.Title, plan.Details, UntriedChanges.ForList, mayFreeze: false, isDamaged: false, button)) == ContentDialogResult.Primary)
+        if (await ShowAsync(new ChangesDialog(plan.Title, plan.Details, UntriedChanges.ForList(plan.Change.Kinds), mayFreeze: false, isDamaged: false, button)) == ContentDialogResult.Primary)
         {
             await ViewModel.SaveListAsync(new ListApproval(plan.Change), plan.Name);
         }

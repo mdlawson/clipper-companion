@@ -1,11 +1,11 @@
 ﻿# UI tests against the simulated keyboard. They run in Windows Sandbox, or on this desktop, and use the mouse and the keyboard at times.
 # They never start the app without --simulate, so they cannot reach a real keyboard.
 param(
-    # Runs in Windows Sandbox. Its window opens on this desktop and may take the focus for a moment. Then it must stay open, but can be behind others. The tests marked -RealInput also move the mouse on this desktop.
+    # Runs in Windows Sandbox. Its window opens on this desktop and may take the focus for a moment. Then it must stay open, but can be behind others. The script moves it off the screen, so that the mouse on this desktop stays where it is.
     [switch]$Sandbox,
     # For a run on this desktop: the owner must have said they are ready for this run. No answer is not a yes.
     [switch]$DesktopIsFree,
-    # Leaves out the tests that move the mouse or type (marked -RealInput). With -Sandbox as well, the mouse on this desktop stays where it is. The window still opens and takes the focus.
+    # Leaves out the tests that move the mouse or type (marked -RealInput). The window still opens and takes the focus.
     [switch]$NoInput,
     [string]$ArtifactDirectory = (Join-Path $PSScriptRoot "artifacts\$(Get-Date -Format 'yyyyMMdd-HHmmss')")
 )

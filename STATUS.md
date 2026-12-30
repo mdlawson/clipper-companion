@@ -21,9 +21,7 @@ The app matches Corsair's Web Hub for this keyboard, apart from calibration and 
 The installed app of the owner was updated on 30 December 2026 with `tools/update-app.ps1`, to commit `d9bea5a`, and has all of this. Its backups are unchanged. The owner has not opened it since.
 Macros that repeat and were saved with the version before play once until they are saved again. Update it only when the owner asks. That the app quits when the script asks, and asks about unsaved changes first, was seen with the simulated keyboard.
 
-UI tests in Windows Sandbox on 30 December 2026: a full run passed 79 of 82. Two of the others were faults in the tests, and the third,
-"Tray menu: Quit during a backup ends the app", failed only because of one of them. After correcting them, the 66 tests without real input all passed, and all screenshots
-were looked at. The 16 with real input did not run again, so that third one was not seen to pass that day; it did on 29 December. In an earlier run,
+UI tests in Windows Sandbox on 30 December 2026: the last full run passed all 82 in about 13 minutes, and all screenshots were looked at. In an earlier run,
 "Ctrl+click adds a key" failed once: its first plain click, on W, selected nothing. The cause is not known. If it comes back, look for a click that the app
 loses in `KeyboardView`; don't add a retry to the test, which would hide it. Tell the owner before a run: the window can take the focus, and they may be playing.
 
@@ -31,9 +29,6 @@ loses in `KeyboardView`; don't add a retry to the test, which would hide it. Tel
 
 Built on 30 December 2026 because the owner asked, and not yet tried on a real keyboard, which the owner agreed to: "Use this profile", and moving profiles up and down.
 "Active" now follows the keyboard, and a backup no longer reads everything again. Both were seen on screen with the simulated keyboard, not on a real one.
-
-The UI tests with real input moved the owner's mouse pointer. In a trial it stayed still while the sandbox's window was off the screen, so the test script now moves it there.
-A full run has to show that this works, with the owner's OK. Until then keep `-NoInput` while they use the PC.
 
 ## Open decisions, for the owner
 

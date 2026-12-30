@@ -40,7 +40,7 @@ winapp run src/Clipper.App --detach -- --simulate
 the colours. It is called "Clipper Companion (dev)" and has its own backups, so it never replaces an installed version. Without `--simulate` it reads the real keyboard. It only writes when you press "Save to keyboard" and confirm.
 
 `tests/ui/ui-tests.ps1 -DesktopIsFree` tests the window with the simulated keyboard. It takes over the mouse and the keyboard for about five minutes.
-With `-Sandbox` instead, it runs in Windows Sandbox. That has to be turned on in Windows and opened once from the Start menu, and its window must not be minimised. Some tests there still move your mouse pointer: `-NoInput` leaves them out. The script turns off Smart App Control inside that sandbox only, because it would block the app.
+With `-Sandbox` instead, it runs in Windows Sandbox. That has to be turned on in Windows and opened once from the Start menu, and its window must not be minimised. The script moves that window off the screen, because otherwise some tests would move your own mouse pointer. The script turns off Smart App Control inside that sandbox only, because it would block the app.
 
 ## Install or update
 

@@ -31,7 +31,7 @@
         <TextBlock
             Grid.Row="2"
             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-            Text="Close Web Hub and the Clipper page first. A full backup is saved before anything changes. Until it is done, don't type on the keyboard or unplug it."
+            Text="{x:Bind Note, Mode=OneTime}"
             TextWrapping="Wrap" />
         <InfoBar
             Grid.Row="3"

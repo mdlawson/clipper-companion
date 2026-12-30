@@ -165,7 +165,7 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        if (await ShowAsync(new ChangesDialog(plan.Title, plan.Details, UntriedChanges.ForList(plan.Change.Kinds), mayFreeze: false, isDamaged: false, button)) == ContentDialogResult.Primary)
+        if (await ShowAsync(new ChangesDialog(plan.Title, plan.Details, UntriedChanges.ForList(plan.Change.Kinds), mayFreeze: false, isDamaged: false, button, hasBackup: plan.Change.UsedId is null)) == ContentDialogResult.Primary)
         {
             await ViewModel.SaveListAsync(new ListApproval(plan.Change), plan.Name);
         }

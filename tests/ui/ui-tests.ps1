@@ -1,11 +1,11 @@
 ﻿# UI tests against the simulated keyboard. They run in Windows Sandbox, or on this desktop, and use the mouse and the keyboard at times.
 # They never start the app without --simulate, so they cannot reach a real keyboard.
 param(
-    # Runs in Windows Sandbox. Its window opens on this desktop and may take the focus for a moment. Then it must stay open, but can be behind others.
+    # Runs in Windows Sandbox. Its window opens on this desktop and may take the focus for a moment. Then it must stay open, but can be behind others. The tests marked -RealInput also move the mouse on this desktop.
     [switch]$Sandbox,
     # For a run on this desktop: the owner must have said they are ready for this run. No answer is not a yes.
     [switch]$DesktopIsFree,
-    # Leaves out the tests that move the mouse or type (marked -RealInput). The window still opens and takes the focus.
+    # Leaves out the tests that move the mouse or type (marked -RealInput). With -Sandbox as well, the mouse on this desktop stays where it is. The window still opens and takes the focus.
     [switch]$NoInput,
     [string]$ArtifactDirectory = (Join-Path $PSScriptRoot "artifacts\$(Get-Date -Format 'yyyyMMdd-HHmmss')")
 )
@@ -266,7 +266,8 @@ function Select-Choice {
 function Confirm-Save {
     param([string]$Message)
     Invoke-Ui @('invoke', 'PrimaryButton')
-    Invoke-Ui @('wait-for', 'BackupProgress', '-t', '5000')
+    # Choosing a profile can be done before anyone could see its progress. The tests then look at which one is active.
+    if ($Message -ne 'Profile switched') { Invoke-Ui @('wait-for', 'BackupProgress', '-t', '5000') }
     Invoke-Ui @('wait-for', $Message, '-t', '60000')
     Invoke-Ui @('wait-for', 'BackupProgress', '--gone', '-t', '10000')
     Wait-Enabled 'BackUpButton' $true
@@ -322,6 +323,7 @@ function Stop-App { Invoke-There { param($id) Stop-Process -Id $id -Force -Error
 
 function Assert-DesktopIsFree {
     if (Get-Process LogonUI -ErrorAction SilentlyContinue) { throw 'The screen is locked.' }
+    if ($Sandbox) { return } # its window can take the focus while it opens, then goes behind the one in use, even behind a game in full screen
     Add-Type -AssemblyName System.Windows.Forms
     $screen = [Windows.Forms.Screen]::PrimaryScreen.Bounds
     $front = @(& winapp ui list-windows --json | ConvertFrom-Json) | ForEach-Object { $_ } | Where-Object { $_.isForeground }
@@ -336,7 +338,18 @@ function Start-Sandbox {
     & winapp target snapshot sandbox | Out-Null
     if (-not (Get-Command wsb -ErrorAction SilentlyContinue)) { throw 'Windows Sandbox is not ready. "winapp target snapshot sandbox" says what is missing.' }
     if (Get-Sandboxes) { throw 'A sandbox is already open. It may be someone''s own, so close it first.' }
+    $script:sandboxId = [guid]::NewGuid().ToString()
+    $env:WINAPP_EXPECT_SANDBOX = $script:sandboxId # winapp then uses no other one
+    & wsb start --id $script:sandboxId | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'The sandbox did not start.' }
     $script:startedSandbox = $true
+
+    # Smart App Control can be on in a new sandbox, also when it is off on this PC, and blocks the app because it isn't signed. The owner agreed
+    # to turn it off there on 30 December 2026. Never do that on the PC: both commands go through "wsb exec" to the sandbox with this number.
+    foreach ($command in 'reg.exe add HKLM\SYSTEM\CurrentControlSet\Control\CI\Policy /v VerifiedAndReputablePolicyState /t REG_DWORD /d 0 /f', 'citool.exe -r -json') {
+        $answer = & wsb exec --id $script:sandboxId -r System -c $command --raw | Out-String
+        if ($LASTEXITCODE -ne 0 -or ($answer | ConvertFrom-Json).ExitCode -ne 0) { throw "Smart App Control could not be turned off in the sandbox. $answer" }
+    }
 }
 
 # Shared with the guided test, where someone types answers: these windows could take the focus. Each refuses to start while the other runs.
@@ -528,7 +541,7 @@ try {
         Select-Profile 'Everyday'
         Wait-Value 'ColourCount' '3 of 5 colours used'
         $colours = 'PaletteRed', 'PaletteOrange', 'PaletteYellow'
-        $keys = 'Key20', 'Key8', 'Key21'
+        $keys = 'Key8', 'Key21', 'Key20' # Key20 may still be selected, and choosing it first would take that away
         for ($i = 0; $i -lt 3; $i++) { Invoke-Ui @('invoke', $keys[$i]); Invoke-Ui @('invoke', $colours[$i]) }
         Wait-Value 'ColourCount' '6 of 5 colours used'
         Wait-Enabled 'SaveButton' $false
@@ -919,6 +932,21 @@ try {
         foreach ($view in 'LightingView', 'AssignmentsView', 'PressView') { Open-View $view; Start-Sleep -Milliseconds 300; Save-Screenshot "18-small-$view" }
         Set-WindowSize 1260 860
     }
+    Test-UI 'An update asks about unsaved changes before the app quits' {
+        Open-View 'LightingView'
+        Select-Profile 'Everyday'
+        Invoke-Ui @('invoke', 'Key21')
+        Invoke-Ui @('invoke', 'PaletteGreen')
+        Wait-Value 'SaveNote' '1 change not saved.'
+        foreach ($time in 1, 2) { # it can be asked again after a no
+            Send-QuitSignal
+            Invoke-Ui @('wait-for', 'CloseButton', '-t', '5000')
+            Invoke-Ui @('invoke', 'CloseButton')
+            Start-Sleep -Milliseconds 500
+        }
+        Wait-Value 'SaveNote' '1 change not saved.'
+        Invoke-Ui @('invoke', 'UndoButton')
+    }
     Test-UI 'Closing keeps the app in the tray' {
         Invoke-WinApp @('ui', 'invoke', 'Close', '--type', 'Button', '--root', 'AppWindow Custom Title Bar', '-w', $script:hwnd)
         Start-Sleep -Milliseconds 500
@@ -950,20 +978,6 @@ try {
         Save-Screenshot '19-quit'
         Invoke-Ui @('invoke', 'CloseButton')
         Start-Sleep -Milliseconds 500
-        Wait-Value 'SaveNote' '1 change not saved.'
-        Invoke-Ui @('invoke', 'UndoButton')
-    }
-    Test-UI 'An update asks about unsaved changes before the app quits' {
-        Open-View 'LightingView'
-        Select-Profile 'Everyday'
-        Invoke-Ui @('invoke', 'Key20')
-        Invoke-Ui @('invoke', 'PaletteGreen')
-        foreach ($time in 1, 2) { # it can be asked again after a no
-            Send-QuitSignal
-            Invoke-Ui @('wait-for', 'CloseButton', '-t', '5000')
-            Invoke-Ui @('invoke', 'CloseButton')
-            Start-Sleep -Milliseconds 500
-        }
         Wait-Value 'SaveNote' '1 change not saved.'
         Invoke-Ui @('invoke', 'UndoButton')
     }
@@ -1103,7 +1117,7 @@ try {
 } finally {
     if ($script:appPid -gt 0) { Stop-App }
     # With --on sandbox any command starts a sandbox when there is none, so nothing may be sent there after a refusal.
-    if ($script:startedSandbox) { Get-Sandboxes | ForEach-Object { & wsb stop --id $_ | Out-Null } }
+    if ($script:startedSandbox) { & wsb stop --id $script:sandboxId | Out-Null }
     elseif (-not $Sandbox) { & winapp ui yield | Out-Null }
     $only.Dispose()
 }

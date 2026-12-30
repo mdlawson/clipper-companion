@@ -13,7 +13,7 @@ The app is its own source of truth: `docs/formats.md` for what is stored, `docs/
 - Build the app: `dotnet build src/Clipper.App`
 - Run with a simulated keyboard: `winapp run src/Clipper.App --detach -- --simulate` (also `--simulate=missing`, `--simulate=conflict`, `--simulate=freeze`, `--simulate=switching` and `--simulate=sixlayers`, and `--theme=light` or `--theme=dark`)
 - Tests against the real firmware: `dotnet test tests/Clipper.Firmware.Tests` (its README says how). Skipped means not checked: say so, never count them as passed. Never reference Unicorn or that project from anything else.
-- UI tests: `tests/ui/ui-tests.ps1 -Sandbox` runs them in Windows Sandbox, away from the owner's mouse and keyboard; `-DesktopIsFree` on this desktop instead. See "Using the desktop" first. The sandbox gets copies of the app's build output and of files that the tests made, never a shared folder. The script closes the sandbox it opened, and refuses to start while another one, or the guided test, is open. Look at every screenshot. Use UI Automation (`invoke`, `set-value`) in them. Only a test of typing or the mouse itself may use real input: mark it `-RealInput`, let it leave everything as it was, and `-NoInput` skips it. Without input the window still opens and takes the focus.
+- UI tests: `tests/ui/ui-tests.ps1 -Sandbox` runs them in Windows Sandbox. Its tests with real input still move the owner's own mouse pointer, so add `-NoInput` while they use the PC; `-DesktopIsFree` on this desktop instead. See "Using the desktop" first. The sandbox gets copies of the app's build output and of files that the tests made, never a shared folder. The script closes the sandbox it opened, and refuses to start while another one, or the guided test, is open. Look at every screenshot. Use UI Automation (`invoke`, `set-value`) in them. Only a test of typing or the mouse itself may use real input: mark it `-RealInput`, let it leave everything as it was, and `-NoInput` skips it. Without input the window still opens and takes the focus.
 
 A Stop hook runs the build, the core tests and the format tests. Run the firmware tests yourself. Quit a running copy of the app first: it locks the build output.
 
@@ -32,7 +32,11 @@ The owner may be using this PC. Before anything that opens windows, moves the mo
 2. Wait until the owner says they are ready. Silence is not a yes. Only then pass `-DesktopIsFree`.
 3. Ask again for each separate session, and group tests so there are few of them. Say when the desktop is free.
 
-A run in Windows Sandbox also opens a window here, and may take the focus for a moment. Tell the owner before it starts. The window must not be minimised and the PC must stay unlocked.
+A run in Windows Sandbox also opens a window here, and may take the focus for a moment. Tell the owner before it starts. A game in full screen doesn't stop it: on 30 December 2026 the window took the focus for about a second, then stayed behind the game. The window must not be minimised and the PC must stay unlocked.
+
+The sandbox's window is a remote desktop connection, and it moves this PC's pointer when a program inside moves its own. Only tests marked `-RealInput` do that.
+
+Smart App Control can be on inside a new sandbox and block the app, which isn't signed. The owner agreed on 30 December 2026 that the test script turns it off there, in the sandbox that it started itself. Never change it on the PC.
 
 Builds, unit tests and other work that shows nothing on screen can go ahead without asking.
 

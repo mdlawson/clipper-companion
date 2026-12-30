@@ -9,7 +9,8 @@ public sealed partial class ChangesDialog : ContentDialog
     /// <param name="untried">Kinds of change that were only saved on the simulated keyboard so far.</param>
     /// <param name="mayFreeze">Adds a warning.</param>
     /// <param name="isDamaged">Whether that is because the stored profile can't be read.</param>
-    public ChangesDialog(string title, IReadOnlyList<Detail> changes, IReadOnlyList<string> untried, bool mayFreeze, bool isDamaged, string button = "Save to keyboard")
+    /// <param name="hasBackup">False when no stored file changes, so that no backup is made.</param>
+    public ChangesDialog(string title, IReadOnlyList<Detail> changes, IReadOnlyList<string> untried, bool mayFreeze, bool isDamaged, string button = "Save to keyboard", bool hasBackup = true)
     {
         FreezeReason = (isDamaged
             ? "The stored profile is damaged, so it isn't known what the keyboard is running."
@@ -18,6 +19,7 @@ public sealed partial class ChangesDialog : ContentDialog
         Untried = $"This save includes {string.Join(", ", untried)}. It has only been tested on the simulated keyboard.";
         HasUntried = untried.Count > 0;
         MayFreeze = mayFreeze;
+        Note = $"Close Web Hub and the Clipper page first.{(hasBackup ? " A full backup is saved before anything changes." : "")} Until it is done, don't type on the keyboard or unplug it.";
         Changes = changes.Count > 0 ? changes : [new Detail("Press distances", "Repaired: 2.0 mm for all keys")];
         InitializeComponent();
         Title = title;
@@ -25,6 +27,8 @@ public sealed partial class ChangesDialog : ContentDialog
     }
 
     public IReadOnlyList<Detail> Changes { get; }
+
+    public string Note { get; }
 
     public string Untried { get; }
 

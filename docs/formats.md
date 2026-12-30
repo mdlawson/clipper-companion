@@ -195,8 +195,9 @@ times, on the keys named here. The other ones of a kind are stored in the same w
 | Repairing press distances | One profile without complete distances of its own (`HasStandInDistances`) got them, and its keys work |
 | Deleting a profile | The last of five. The other four still had their lights and typed |
 | Creating a profile | The deleted one, made again from a backup in the same place. It was read back complete, and works. A copy, and a new profile with the default settings, were made with the app by the owner on 30 December 2026, and work |
+| Choosing the profile in use, and moving a profile | Done with the app by the owner on 30 December 2026. Both worked, and "Active" in the app changed as expected. Which profiles and places were tried wasn't noted |
 
-Except for the repair, what was there before was put back every time and compared as a whole. The profile that was created again has a new change time and
+Except for the repair and what the owner did with the app, what was there before was put back every time and compared as a whole. The profile that was created again has a new change time and
 new file numbers.
 
 At first, a macro that should repeat while its key is held played only once: it had option 40 but zeros at its end.

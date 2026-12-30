@@ -74,9 +74,9 @@ public sealed class ProfileOrderTests : IDisposable
         Assert.Equal("", Writes(_keyboard));
     }
 
-    /// <summary>The owner agreed to try both on 30 December 2026. The app says that they are new until they have worked.</summary>
+    /// <summary>Both worked on the real keyboard on 30 December 2026, so the app no longer says that they are new.</summary>
     [Fact]
-    public void ARealKeyboardIsOpenedForBothWithANote()
+    public void ARealKeyboardIsOpenedForBothWithoutANote()
     {
         var real = new NotSimulated(_keyboard);
         byte[] list = [.. _keyboard.Files[15]];
@@ -85,7 +85,7 @@ public sealed class ProfileOrderTests : IDisposable
             ProfileListChange change = make();
             Assert.Equal((ListOutcome.Done, null), (Save(real, change).Outcome, change.RealKeyboardProblem));
             list = [.. _keyboard.Files[15]];
-            Assert.NotEmpty(UntriedChanges.ForList(change.Kinds));
+            Assert.Empty(UntriedChanges.ForList(change.Kinds));
         }
 
         Assert.Equal(2, real.TimesOpened);

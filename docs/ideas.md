@@ -29,7 +29,7 @@ Property 74 says what is blocked while property 69 is on. Add up: 1 Win keys, 2 
 ## Changing the profile from the PC
 
 Property 110 is the position of the profile in use, from 0. Writing it only stores the number: the keyboard loads that profile when it goes from
-mode 2 back to mode 1. (emulated) The app does this, not yet tried on a real keyboard, see "Moving profiles" in `CLAUDE.md`.
+mode 2 back to mode 1. (emulated) The app does this, and it worked on the real keyboard on 30 December 2026, see "Moving profiles" in `CLAUDE.md`.
 
 ## The colour with Fn held
 

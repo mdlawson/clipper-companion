@@ -49,7 +49,7 @@ Builds, unit tests and other work that shows nothing on screen can go ahead with
 - `docs/formats.md` ("What worked on the real keyboard") says exactly what was tried there. Never claim more than that. Logs of trials belong in `reports/`, which git ignores. Don't delete any that are there.
 - Only USB 1b1c:2b31 is supported. Other models need testing by someone who owns one.
 - The real keyboard froze several times before the limit of five lighting layers was known (see "Saving a profile"). Read a real keyboard only when the owner asks for it.
-- What was never saved on a real keyboard is listed in `UntriedChanges` (now the order of the profiles and the profile in use), and the app says so before a save. Remove a kind there once the owner has seen it work. Passing tests don't show that it is safe: the simulated keyboard only knows what we worked out or guessed.
+- What was never saved on a real keyboard is listed in `UntriedChanges` (now empty), and the app says so before a save. Remove a kind there once the owner has seen it work. Passing tests don't show that it is safe: the simulated keyboard only knows what we worked out or guessed.
 - `NewKinds` lists changes that a real keyboard must refuse. It is empty: the owner agreed to the order of the profiles and the profile in use on 30 December 2026, and to all others (animated effects on chosen keys, macros, typed text, several actions on one key, the settings outside the profiles, and creating and deleting profiles) on 29 December 2026. A new kind of change goes on it first. `ProfileSaver`, `SettingsSaver` and `ProfileListSaver` check it before opening the keyboard, and only `SimulatedKeyboard` is exempt. `ProtocolChannel` follows the same list. Remove a line there only after the owner agreed to try exactly that kind.
 - Never run the app without `--simulate`, or read the real keyboard, unless the owner asked for it.
 - Never commit backups, profiles or reports from a real keyboard: they can hold macros. Tests use made-up data.
@@ -126,8 +126,8 @@ Deleting the last profile and creating it again worked on the real keyboard on 2
 
 ## Moving profiles and choosing the one in use
 
-`ProfileListSaver` does both, with a `ListApproval` like the changes above. The owner agreed on 30 December 2026 to try both on the
-real keyboard (`NewKinds.Order` and `NewKinds.ActiveProfile`). Until they have worked there, `UntriedChanges` has them. The firmware tests show that they work in the emulator.
+`ProfileListSaver` does both, with a `ListApproval` like the changes above. Both (`NewKinds.Order` and
+`NewKinds.ActiveProfile`) worked on the real keyboard on 30 December 2026, and in the emulator.
 
 - Choosing writes only property 110, in mode 2, and `SwitchGuard` allows nothing else. The return to mode 1 loads the profile. No stored file changes, so there is
   no backup.

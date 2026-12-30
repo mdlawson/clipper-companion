@@ -11,7 +11,7 @@ The app is its own source of truth: `docs/formats.md` for what is stored, `docs/
 
 - Core tests: `dotnet test tests/Clipper.Core.Tests` and `dotnet test tests/Clipper.Formats.Tests`
 - Build the app: `dotnet build src/Clipper.App`
-- Run with a simulated keyboard: `winapp run src/Clipper.App --detach -- --simulate` (also `--simulate=missing`, `--simulate=conflict`, `--simulate=freeze` and `--simulate=sixlayers`, and `--theme=light` or `--theme=dark`)
+- Run with a simulated keyboard: `winapp run src/Clipper.App --detach -- --simulate` (also `--simulate=missing`, `--simulate=conflict`, `--simulate=freeze`, `--simulate=switching` and `--simulate=sixlayers`, and `--theme=light` or `--theme=dark`)
 - Tests against the real firmware: `dotnet test tests/Clipper.Firmware.Tests` (its README says how). Skipped means not checked: say so, never count them as passed. Never reference Unicorn or that project from anything else.
 - UI tests: `tests/ui/ui-tests.ps1 -Sandbox` runs them in Windows Sandbox, away from the owner's mouse and keyboard; `-DesktopIsFree` on this desktop instead. See "Using the desktop" first. The sandbox gets copies of the app's build output and of files that the tests made, never a shared folder. The script closes the sandbox it opened, and refuses to start while another one, or the guided test, is open. Look at every screenshot. Use UI Automation (`invoke`, `set-value`) in them. Only a test of typing or the mouse itself may use real input: mark it `-RealInput`, let it leave everything as it was, and `-NoInput` skips it. Without input the window still opens and takes the focus.
 
@@ -84,7 +84,7 @@ The cause of the freezes was found by running the firmware in an emulator. It ha
 
 The order:
 
-1. Before mode 2: no other program found (`OtherPrograms`); a checked backup for every save (every file on the keyboard the first time, after a save that was cut off, or when unknown files are in the chosen bank; otherwise the profiles, their files and the settings); firmware 2.0.70 and normal mode (`SavePrecautions.RequireKnownState`); the list and the profile still hold what was edited; find other profiles' files; pick a free bank of 100 in 29500 to 30499; check the free space (property 62, about 4 KB per file, 1 MiB in all; refuse when the answer is missing or odd); check the stored layers as above; mark the save as unfinished on disk.
+1. Before mode 2: no other program found (`OtherPrograms`); a checked backup for every save (every file on the keyboard the first time, after a save that was cut off, or when unknown files are in the chosen bank; otherwise the profiles, their files and the settings, see "Fast backups"); firmware 2.0.70 and normal mode (`SavePrecautions.RequireKnownState`); the list and the profile still hold what was edited; find other profiles' files; pick a free bank of 100 in 29500 to 30499; check the free space (property 62, about 4 KB per file, 1 MiB in all; refuse when the answer is missing or odd); check the stored layers as above; mark the save as unfinished on disk.
 2. Property 3 = 2, once.
 3. New files, each read back. This app's own files that only this profile uses and that keep their contents stay where they are (`ReusableFiles`), unless too few banks would stay free. Then the profile file, only if it still holds what was read. Then compare the whole profile.
 4. Delete the profile's old files, own ids only and never another profile's, then leftovers in the new bank. If file 15 changed meanwhile, delete nothing.
@@ -119,6 +119,18 @@ Deleting the last profile and creating it again worked on the real keyboard on 2
 - While any stored profile has more than five lighting layers, these changes and settings are refused: each makes the keyboard load a profile.
 - New profiles get the numbers 30500 to 30509, one to five in all.
 - A backup is the way back: open it and copy the profile to a new one.
+
+## Fast backups
+
+The owner found on 30 December 2026 that waiting for a backup before each change isn't needed any more. So the app passes what it read last (`known`) to the
+savers, and `BackupReader.ReadChanging` reads again only the list, each profile's own file, the settings and the files of the profile that changes. The file on
+disk is as complete as before and is still checked. If another profile's own file or the list differs from what is known, everything in use is read again. Without
+`known`, as in the guided test, settings and the list still get a full backup.
+
+## Which profile is in use
+
+`MainWindow` calls `FollowActiveProfileAsync` every 1.5 seconds while the window is in front, never otherwise. It reads property 110 in a session of its own.
+After a failure it stops until the next refresh.
 
 ## The guided test
 

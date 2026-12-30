@@ -64,6 +64,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>True after a save that may have left a lighting layer running, until the keyboard was unplugged.</summary>
     private bool _mayHaveLeftover;
+    private bool _canFollow;
     private ProfileSource? _opened;
     private IReadOnlyList<ProfileEntry> _entries = [];
 
@@ -222,6 +223,40 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Shows which profile the keyboard uses now, because it can be changed with its own keys. Only one setting is read, and nothing after a
+    /// failure until the next refresh.
+    /// </summary>
+    public async Task FollowActiveProfileAsync()
+    {
+        if (State != ConnectionState.Connected || !_canFollow || IsSaving || IsBackingUp || _onKeyboard is not { } source || !_keyboardLock.Wait(0))
+        {
+            return;
+        }
+
+        try
+        {
+            int? active = await Task.Run(() => KeyboardInfo.ReadActiveProfile(_keyboard));
+            if (active != source.Settings.ActiveProfile && source == _onKeyboard)
+            {
+                source.SwitchTo(active);
+                ShowEdits();
+            }
+        }
+        catch (Exception e) when (e is KeyboardException or IOException)
+        {
+            _canFollow = false;
+            if (e is KeyboardFrozenException)
+            {
+                ShowStuck();
+            }
+        }
+        finally
+        {
+            _keyboardLock.Release();
+        }
+    }
+
     /// <summary>Stops a running backup and waits until its session with the keyboard has ended.</summary>
     public async Task StopAsync()
     {
@@ -361,15 +396,16 @@ public sealed partial class MainViewModel : ObservableObject
         {
             Outcome = BackupOutcome.None;
             BackupPercent = 0;
-            BackupStep = "Saving a backup first";
+            BackupStep = "Saving";
             IsSaving = Viewer.IsBusy = true;
             ShowEdits();
+            IReadOnlyDictionary<ushort, byte[]>? known = _onKeyboard?.Files;
             var progress = new Progress<BackupProgress>(p =>
             {
                 ShowProgress(p);
-                BackupStep = p.Fraction >= 1 ? "Saving the settings" : $"Saving a backup first: {BackupStep.ToLowerInvariant()}";
+                BackupStep = p.Fraction >= 1 ? "Saving the settings" : $"Backup first: {BackupStep.ToLowerInvariant()}";
             });
-            result = await Task.Run(() => _settingsSaver.Save(approval, progress));
+            result = await Task.Run(() => _settingsSaver.Save(approval, progress, known));
             await PruneBackupsAsync();
             if (result.Outcome == SettingsOutcome.Saved)
             {
@@ -459,15 +495,16 @@ public sealed partial class MainViewModel : ObservableObject
         {
             Outcome = BackupOutcome.None;
             BackupPercent = 0;
-            BackupStep = "Saving a backup first";
+            BackupStep = "Saving";
             IsSaving = Viewer.IsBusy = true;
             ShowEdits();
+            IReadOnlyDictionary<ushort, byte[]>? known = _onKeyboard?.Files;
             var progress = new Progress<BackupProgress>(p =>
             {
                 ShowProgress(p);
-                BackupStep = p.Fraction >= 1 ? "Saving the profile" : $"Saving a backup first: {BackupStep.ToLowerInvariant()}";
+                BackupStep = p.Fraction >= 1 ? "Saving the profile" : $"Backup first: {BackupStep.ToLowerInvariant()}";
             });
-            result = await Task.Run(() => _saver.Save(approval, progress));
+            result = await Task.Run(() => _saver.Save(approval, progress, known));
             await PruneBackupsAsync();
             if (result.IsSaved)
             {
@@ -584,15 +621,16 @@ public sealed partial class MainViewModel : ObservableObject
         {
             Outcome = BackupOutcome.None;
             BackupPercent = 0;
-            BackupStep = "Saving a backup first";
+            BackupStep = "Saving";
             IsSaving = Viewer.IsBusy = true;
             ShowEdits();
+            IReadOnlyDictionary<ushort, byte[]>? known = _onKeyboard?.Files;
             var progress = new Progress<BackupProgress>(p =>
             {
                 ShowProgress(p);
-                BackupStep = p.Fraction >= 1 ? isDeleted ? "Deleting the profile" : "Creating the profile" : $"Saving a backup first: {BackupStep.ToLowerInvariant()}";
+                BackupStep = p.Fraction >= 1 ? isDeleted ? "Deleting the profile" : "Creating the profile" : $"Backup first: {BackupStep.ToLowerInvariant()}";
             });
-            result = await Task.Run(() => _listSaver.Save(approval, progress));
+            result = await Task.Run(() => _listSaver.Save(approval, progress, known));
             await PruneBackupsAsync();
         }
         finally
@@ -848,6 +886,7 @@ public sealed partial class MainViewModel : ObservableObject
             StatusTitle = "Connected";
             StatusDetail = info.DeviceName;
             State = ConnectionState.Connected;
+            _canFollow = true;
             HideUnplugMessage();
             ShowKeyboardProfiles(source);
         }

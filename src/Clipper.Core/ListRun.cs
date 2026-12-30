@@ -49,6 +49,11 @@ internal sealed class ListRun(WriteSession session, VerifiedBackup backup, Profi
         ushort id = Enumerable.Range(ListGuard.FirstNewProfileId, ListGuard.NewProfileIds).Select(number => (ushort)number).Where(number => !inUse.Contains(number) && !forbidden.Contains(number)).OrderBy(number => session.Reader.ReadFile(number) is not null).First();
         bool isNew = session.Reader.ReadFile(id) is null; // or left from a time when this was cut off
         (ushort bank, List<ushort> leftovers) = _files.FreeBank(inUse);
+        if (leftovers.Any(file => !backup.Contents.Files.ContainsKey(file)))
+        {
+            throw new UnknownFilesException(); // nothing is written yet
+        }
+
         (List<(ushort Id, byte[] Bytes)> files, byte[] profile) = ProfileFiles.LayOut(wanted, bank, forbidden, now);
         _files.CheckName(profile, []);
         SavePrecautions.RequireSpace(session.Reader.GetProperty(SavePrecautions.FreeSpaceProperty), [.. files.Select(file => file.Bytes.Length), profile.Length]);

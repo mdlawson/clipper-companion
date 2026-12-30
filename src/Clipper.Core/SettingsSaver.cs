@@ -52,7 +52,7 @@ public enum SettingsOutcome
 public sealed record SettingsResult(SettingsOutcome Outcome, string? Problem, string? BackupPath, bool IsModeUncertain, bool IsFrozen, bool MayRestart);
 
 /// <summary>
-/// Saves the settings of the whole keyboard and of Game Mode, in this order: a full backup; then what a program may only write while
+/// Saves the settings of the whole keyboard and of Game Mode, in this order: a backup; then what a program may only write while
 /// it controls the keyboard, each value read back; then Game Mode's polling rate; then the keyboard's own, which can make it restart.
 /// </summary>
 /// <param name="findOtherPrograms">Names programs that may be using the keyboard. While there are any, nothing is sent to it.</param>
@@ -69,7 +69,8 @@ public sealed class SettingsSaver(KeyboardConnector keyboard, string backupFolde
     /// <summary>Why this can't be saved to this keyboard yet, or null.</summary>
     public string? ProblemOf(SettingsPlan plan) => keyboard.IsSimulated ? null : NewKinds.ProblemOf(plan);
 
-    public SettingsResult Save(SettingsApproval approval, IProgress<BackupProgress>? progress = null)
+    /// <param name="known">Every file that the profiles and settings used when the app last read them. The backup is then made from that, in a fraction of a second.</param>
+    public SettingsResult Save(SettingsApproval approval, IProgress<BackupProgress>? progress = null, IReadOnlyDictionary<ushort, byte[]>? known = null)
     {
         SettingsOutcome outcome = SettingsOutcome.NothingWritten;
         VerifiedBackup? backup = null;
@@ -91,9 +92,10 @@ public sealed class SettingsSaver(KeyboardConnector keyboard, string backupFolde
 
             using WriteSession session = open = WriteSession.StartForSettings(keyboard, approval, Wait);
             backup = ReadyBackup ?? VerifiedBackup.Create(session.Reader, backupFolder, progress, read =>
-                StoredSettings.Read(read.Properties, read.Files).HasSameContents(approval.Before) ? null : "The settings were changed by something else. Refresh, then try again.");
+                StoredSettings.Read(read.Properties, read.Files).HasSameContents(approval.Before) ? null : "The settings were changed by something else. Refresh, then try again.",
+                isFull: known is null || !BackupStore.HasFull(backupFolder), known);
             SavePrecautions.RequireKnownState(backup.Contents.Properties);
-            new ProfileFiles(id => backup.Contents.Files.GetValueOrDefault(id)).RequireFewLayers(backup.Contents.Files.GetValueOrDefault(FileReferences.ProfileListId)
+            new ProfileFiles(session.Reader.ReadFile).RequireFewLayers(backup.Contents.Files.GetValueOrDefault(FileReferences.ProfileListId)
                 ?? throw new KeyboardException("The list of profiles could not be read."));
             session.Guard = new SettingsGuard(backup, plan);
             if (plan.Properties.Count > 0 || plan.GameFile is not null)

@@ -49,6 +49,8 @@ public sealed partial class MainPage : Page
 
     public static Visibility EitherVisibility(bool first, bool second) => first || second ? Visibility.Visible : Visibility.Collapsed;
 
+    public static bool IsBusyWithoutPercent(bool isSaving, double percent) => isSaving && (percent <= 0 || percent >= 100);
+
     public static bool HasOutcome(BackupOutcome outcome) => outcome != BackupOutcome.None;
 
     public static Visibility OutcomeVisibility(BackupOutcome outcome) =>

@@ -23,7 +23,10 @@ internal sealed class ProfileSource
 
     public IReadOnlyList<ProfileEntry> Entries { get; }
 
-    public KeyboardSettings Settings { get; }
+    public KeyboardSettings Settings { get; private set; }
+
+    /// <summary>Every file that was read.</summary>
+    public IReadOnlyDictionary<ushort, byte[]> Files => _files;
 
     public string Detail { get; }
 
@@ -36,6 +39,9 @@ internal sealed class ProfileSource
     public bool HasUnsavedChanges => SettingsEdits.IsUnsaved || _edits.Values.Any(edits => edits.IsUnsaved);
 
     public bool HasChanges => _edits.Values.Any(edits => edits.IsChanged);
+
+    /// <summary>The person switched to another profile on the keyboard.</summary>
+    public void SwitchTo(int? activeProfile) => Settings = Settings with { ActiveProfile = activeProfile };
 
     public ProfileEdits? EditsOf(ushort id) => _edits.GetValueOrDefault(id);
 

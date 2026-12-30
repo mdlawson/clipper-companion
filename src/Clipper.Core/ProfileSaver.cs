@@ -59,7 +59,8 @@ public sealed class ProfileSaver(
     /// <summary>Why this change can't be saved to this keyboard yet, or null.</summary>
     public string? ProblemOf(ProfileDocument before, ProfileDocument after) => keyboard.IsSimulated ? null : NewKinds.ProblemOf(before, after);
 
-    public SaveResult Save(SaveApproval approval, IProgress<BackupProgress>? progress = null)
+    /// <param name="known">Every file that the profiles and settings used when the app last read them. The backup is then made from that, in a fraction of a second.</param>
+    public SaveResult Save(SaveApproval approval, IProgress<BackupProgress>? progress = null, IReadOnlyDictionary<ushort, byte[]>? known = null)
     {
         // A damaged profile is replaced as a whole by what the keyboard had before, so nothing about it is new.
         if (approval.Before is { } before && ProblemOf(before.Document, approval.Wanted.Document) is { } problem)
@@ -75,7 +76,7 @@ public sealed class ProfileSaver(
         TextWriter? log = ReadyLog ?? OpenLog();
         try
         {
-            return Save(approval, progress, log);
+            return Save(approval, progress, known, log);
         }
         finally
         {
@@ -83,7 +84,7 @@ public sealed class ProfileSaver(
         }
     }
 
-    private SaveResult Save(SaveApproval approval, IProgress<BackupProgress>? progress, TextWriter? log)
+    private SaveResult Save(SaveApproval approval, IProgress<BackupProgress>? progress, IReadOnlyDictionary<ushort, byte[]>? known, TextWriter? log)
     {
         bool wasUnfinished = Unfinished.Find(approval.ProfileId) is not null;
         VerifiedBackup? backup = ReadyBackup;
@@ -93,7 +94,7 @@ public sealed class ProfileSaver(
         try
         {
             using WriteSession session = open = WriteSession.Start(log is null ? keyboard : new LoggingConnector(keyboard, log), approval, Wait, SendTimeout);
-            backup ??= VerifiedBackup.Create(session.Reader, backupFolder, approval.ProfileId, approval.Stored, progress, isFull: wasUnfinished || !BackupStore.HasFull(backupFolder));
+            backup ??= VerifiedBackup.Create(session.Reader, backupFolder, approval.ProfileId, approval.Stored, progress, isFull: wasUnfinished || !BackupStore.HasFull(backupFolder), known);
             run = new SaveRun(session, backup, Unfinished, approval, _time.GetUtcNow());
             try
             {

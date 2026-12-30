@@ -14,7 +14,7 @@ The app matches Corsair's Web Hub for this keyboard, apart from calibration and 
 | Macros, typed text, several actions on one key | yes | yes | works |
 | Macros that repeat while the key is held | yes | yes | works |
 | Settings of the keyboard and of Game Mode | yes | yes | works |
-| Creating, copying and deleting profiles | yes | copying and deleting | deleting, and creating one from a backup, work |
+| Creating, copying and deleting profiles | yes | copying and deleting | all work |
 | Corsair's .cprofile files | yes | yes | not needed. Files open correctly both ways between the app and Web Hub |
 
 The installed app of the owner was updated on 29 December 2026 with `tools/update-app.ps1`, to commit `ed9c947`, and has all of this. Its backups are unchanged. The owner has not opened it since.
@@ -28,7 +28,8 @@ loses in `KeyboardView`; don't add a retry to the test, which would hide it. Tel
 
 ## Next
 
-Nothing is planned. At the next full run of the UI tests, look at the ones for quitting before an update and at the corrected one for the top layer.
+Asked by the owner on 30 December 2026, and waiting for a yes because they write something new to the keyboard: choosing the profile in use, and changing the order of the profiles.
+"Active" now follows the keyboard, and a backup no longer reads everything again. Both were tried only in tests, not on screen or on a real keyboard. At the next full run of the UI tests, look at the ones for quitting before an update and at the corrected one for the top layer.
 
 ## Open decisions, for the owner
 

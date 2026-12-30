@@ -57,6 +57,46 @@ public sealed class BackupReader
         return new Backup(createdAt, session.DeviceName, reader._problems, reader._properties, reader._files);
     }
 
+    /// <summary>
+    /// The same from what was read shortly before, with only what a save is about to change read again: the settings, the list, every
+    /// profile's own file and all files of one profile. Null when the list or another profile isn't what it was.
+    /// </summary>
+    /// <param name="known">Every file that the profiles and settings used then.</param>
+    /// <param name="profileId">The profile that the save replaces or deletes, or null.</param>
+    public static Backup? ReadChanging(KeyboardSession session, IReadOnlyDictionary<ushort, byte[]> known, ushort? profileId)
+    {
+        DateTimeOffset createdAt = DateTimeOffset.Now;
+        var reader = new BackupReader(session, null, default);
+        if (reader.ReadReferenced(FileReferences.ProfileListId) is not { } list || !IsKnown(FileReferences.ProfileListId))
+        {
+            return null;
+        }
+
+        foreach (ushort id in FileReferences.ProfileIds(list))
+        {
+            if (reader.ReadReferenced(id) is null || (id != profileId && !IsKnown(id)))
+            {
+                return null;
+            }
+        }
+
+        reader.ReadReferenced(SettingsFileId);
+        if (profileId is { } changing)
+        {
+            reader.ReadFilesOf(changing);
+        }
+
+        reader.ReadProperties(KnownProperties);
+        foreach ((ushort id, byte[] contents) in known)
+        {
+            reader._files.TryAdd(id, contents);
+        }
+
+        return new Backup(createdAt, session.DeviceName, reader._problems, reader._properties, reader._files);
+
+        bool IsKnown(ushort id) => known.GetValueOrDefault(id)?.AsSpan().SequenceEqual(reader._files[id]) == true;
+    }
+
     /// <summary>Reads only the files that profiles use.</summary>
     public static IReadOnlyDictionary<ushort, byte[]> ReadProfileFiles(KeyboardSession session, CancellationToken cancellation = default)
     {
@@ -91,31 +131,36 @@ public sealed class BackupReader
 
         foreach (ushort profileId in FileReferences.ProfileIds(list))
         {
-            if (ReadReferenced(profileId) is not { } profile)
-            {
-                _problems.Add($"Profile file {profileId} could not be read.");
-                continue;
-            }
+            ReadFilesOf(profileId);
+        }
+    }
 
-            foreach (ushort id in FileReferences.ProfileReferences(profile))
+    private void ReadFilesOf(ushort profileId)
+    {
+        if (ReadReferenced(profileId) is not { } profile)
+        {
+            _problems.Add($"Profile file {profileId} could not be read.");
+            return;
+        }
+
+        foreach (ushort id in FileReferences.ProfileReferences(profile))
+        {
+            ReadReferenced(id);
+        }
+
+        if (Contents(FileReferences.LightingListId(profile)) is { } lighting)
+        {
+            foreach (ushort id in FileReferences.LightingEffectIds(lighting))
             {
                 ReadReferenced(id);
             }
+        }
 
-            if (Contents(FileReferences.LightingListId(profile)) is { } lighting)
+        if (Contents(FileReferences.AssignmentMapId(profile)) is { } map)
+        {
+            foreach (ushort id in FileReferences.ActionFileIds(map))
             {
-                foreach (ushort id in FileReferences.LightingEffectIds(lighting))
-                {
-                    ReadReferenced(id);
-                }
-            }
-
-            if (Contents(FileReferences.AssignmentMapId(profile)) is { } map)
-            {
-                foreach (ushort id in FileReferences.ActionFileIds(map))
-                {
-                    ReadReferenced(id);
-                }
+                ReadReferenced(id);
             }
         }
     }

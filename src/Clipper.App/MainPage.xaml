@@ -165,6 +165,7 @@
                     <ProgressBar
                         AutomationProperties.AutomationId="BackupProgress"
                         AutomationProperties.Name="Backup progress"
+                        IsIndeterminate="{x:Bind local:MainPage.IsBusyWithoutPercent(ViewModel.IsSaving, ViewModel.BackupPercent), Mode=OneWay}"
                         Value="{x:Bind ViewModel.BackupPercent, Mode=OneWay}" />
                     <TextBlock
                         AutomationProperties.AutomationId="BackupStep"

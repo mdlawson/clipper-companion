@@ -1001,6 +1001,15 @@ try {
     }
     Stop-App
 
+    Start-App '--simulate=switching'
+    Test-UI 'Active follows the profile that is chosen on the keyboard' {
+        Invoke-Ui @('wait-for', 'Café 日本, Active', '-t', '20000')
+        Invoke-Ui @('wait-for', 'Everyday, Active', '--gone', '-t', '3000')
+        Wait-Value 'ProfileTitle' 'Everyday' # what is on show stays
+        Save-Screenshot '30-switched'
+    }
+    Stop-App
+
     Start-App '--simulate=sixlayers'
     Test-UI 'A profile with six layers opens with a note' {
         Wait-Value 'StatusTitle' 'Connected'

@@ -94,7 +94,8 @@ public sealed class ProfileListSaver(KeyboardConnector keyboard, string backupFo
         : active >= index ? "The keyboard is using this profile or one below it. Change it to a profile above this one with Fn and Q, W, E, R or T, then refresh."
         : null;
 
-    public ListResult Save(ListApproval approval, IProgress<BackupProgress>? progress = null)
+    /// <param name="known">Every file that the profiles and settings used when the app last read them. The backup is then made from that, in a fraction of a second.</param>
+    public ListResult Save(ListApproval approval, IProgress<BackupProgress>? progress = null, IReadOnlyDictionary<ushort, byte[]>? known = null)
     {
         if ((approval.Change.NewProfile is { } created ? ProblemOf(created) : Problem) is { } refusal)
         {
@@ -113,10 +114,19 @@ public sealed class ProfileListSaver(KeyboardConnector keyboard, string backupFo
         try
         {
             using WriteSession session = open = WriteSession.StartForList(keyboard, approval, Wait);
-            backup ??= VerifiedBackup.Create(session.Reader, backupFolder, progress, read =>
-                read.Files.GetValueOrDefault(FileReferences.ProfileListId)?.SequenceEqual(approval.Change.List) == true ? null : ListRun.ChangedProblem);
+            backup ??= MakeBackup(session, isFull: known is null || !BackupStore.HasFull(backupFolder));
             run = new ListRun(session, backup, approval.Change, (time ?? TimeProvider.System).GetUtcNow());
-            run.Execute();
+            try
+            {
+                run.Execute();
+            }
+            catch (UnknownFilesException)
+            {
+                backup = MakeBackup(session, isFull: true);
+                run = new ListRun(session, backup, approval.Change, (time ?? TimeProvider.System).GetUtcNow());
+                run.Execute();
+            }
+
             done = run.HasLeftovers ? ListOutcome.DoneWithLeftovers : ListOutcome.Done;
             session.End(); // here a missing answer matters, even to the last request
             return Result(done.Value, null);
@@ -125,6 +135,9 @@ public sealed class ProfileListSaver(KeyboardConnector keyboard, string backupFo
         {
             return Result(done ?? run?.FailedOutcome ?? ListOutcome.NotChanged, e.Message);
         }
+
+        VerifiedBackup MakeBackup(WriteSession session, bool isFull) => VerifiedBackup.Create(session.Reader, backupFolder, progress, read =>
+            read.Files.GetValueOrDefault(FileReferences.ProfileListId)?.SequenceEqual(approval.Change.List) == true ? null : ListRun.ChangedProblem, isFull, known, approval.Change.DeletedId);
 
         ListResult Result(ListOutcome outcome, string? problem)
         {

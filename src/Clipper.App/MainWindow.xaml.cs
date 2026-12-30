@@ -18,7 +18,10 @@ public sealed partial class MainWindow : Window
     private const int MinimumWidthInDips = 900;
     private const int MinimumHeightInDips = 640;
 
+    private static readonly TimeSpan BetweenLooks = TimeSpan.FromSeconds(1.5);
+
     private readonly MainPage _page;
+    private readonly DispatcherTimer _follow = new() { Interval = BetweenLooks };
 
     public MainWindow(MainViewModel viewModel)
     {
@@ -40,6 +43,9 @@ public sealed partial class MainWindow : Window
         _page = new MainPage(viewModel);
         PageHost.Content = _page;
 
+        // Only while the window is in front, so that nothing is sent during a game.
+        _follow.Tick += (_, _) => _ = viewModel.FollowActiveProfileAsync();
+        Activated += OnActivated;
         AppWindow.Closing += OnClosing;
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
     }
@@ -83,9 +89,22 @@ public sealed partial class MainWindow : Window
         Application.Current.Exit();
     }
 
+    private void OnActivated(object sender, WindowActivatedEventArgs args)
+    {
+        if (args.WindowActivationState == WindowActivationState.Deactivated)
+        {
+            _follow.Stop();
+            return;
+        }
+
+        _ = ViewModel.FollowActiveProfileAsync();
+        _follow.Start();
+    }
+
     private void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
         args.Cancel = true;
+        _follow.Stop();
         sender.Hide();
     }
 

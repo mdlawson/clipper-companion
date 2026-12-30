@@ -194,7 +194,7 @@ times, on the keys named here. The other ones of a kind are stored in the same w
 | Name | A new name was stored and read back |
 | Repairing press distances | One profile without complete distances of its own (`HasStandInDistances`) got them, and its keys work |
 | Deleting a profile | The last of five. The other four still had their lights and typed |
-| Creating a profile | The deleted one, made again from a backup in the same place. It was read back complete, and works. A copy, or a new profile with the default settings, was not tried |
+| Creating a profile | The deleted one, made again from a backup in the same place. It was read back complete, and works. A copy, and a new profile with the default settings, were made with the app by the owner on 30 December 2026, and work |
 
 Except for the repair, what was there before was put back every time and compared as a whole. The profile that was created again has a new change time and
 new file numbers.

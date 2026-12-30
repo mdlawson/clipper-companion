@@ -36,6 +36,13 @@ public sealed record KeyboardInfo(
         return new KeyboardInfo(session.DeviceName, firmware, files, KeyboardSettings.Read(properties), StoredSettings.Read(properties, files), session.IgnoredReplies);
     }
 
+    /// <summary>The position of the profile in use, which changes when the person presses Fn with Q, W, E, R or T. Null when the keyboard doesn't say.</summary>
+    public static int? ReadActiveProfile(KeyboardConnector keyboard)
+    {
+        using KeyboardSession session = KeyboardSession.Start(keyboard);
+        return session.GetProperty(KeyboardSettings.ActiveProfileProperty) is [byte position, ..] ? position : null;
+    }
+
     internal static string? Firmware(byte[]? value) =>
         value is { Length: 4 } ? $"{value[0]}.{value[1]}.{BinaryPrimitives.ReadUInt16LittleEndian(value.AsSpan(2))}" : null;
 }

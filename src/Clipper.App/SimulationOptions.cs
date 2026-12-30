@@ -5,7 +5,7 @@ using Windows.Storage;
 
 namespace ClipperCompanion;
 
-/// <summary>Launch options for UI tests: --simulate, --simulate=missing, --simulate=conflict, --simulate=freeze or --simulate=sixlayers, and --theme=light or --theme=dark.</summary>
+/// <summary>Launch options for UI tests: --simulate, --simulate=missing, --simulate=conflict, --simulate=freeze, --simulate=sixlayers or --simulate=switching, and --theme=light or --theme=dark.</summary>
 internal sealed record SimulationOptions(string Mode, ElementTheme Theme)
 {
     private const string Option = "--simulate";
@@ -38,6 +38,12 @@ internal sealed record SimulationOptions(string Mode, ElementTheme Theme)
         if (Mode == "sixlayers")
         {
             keyboard.UseSixLayers();
+        }
+
+        if (Mode == "switching")
+        {
+            // As if somebody pressed Fn+W a while after the start.
+            _ = Task.Delay(TimeSpan.FromSeconds(8)).ContinueWith(_ => keyboard.SwitchProfile(1), TaskScheduler.Default);
         }
 
         return keyboard;

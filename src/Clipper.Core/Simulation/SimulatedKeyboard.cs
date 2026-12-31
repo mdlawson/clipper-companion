@@ -183,6 +183,16 @@ public sealed class SimulatedKeyboard : KeyboardConnector
         };
     }
 
+    /// <summary>Unplugs it, and plugs it in again after a while. Like a real one, it does not answer at once then.</summary>
+    /// <param name="unanswered">How many requests get no answer.</param>
+    public async Task ReplugAsync(TimeSpan away, int unanswered)
+    {
+        IsConnected = false;
+        await Task.Delay(away).ConfigureAwait(false);
+        Fault = (_, _) => unanswered-- > 0 ? SimulatedFault.Unanswered : SimulatedFault.None;
+        IsConnected = true;
+    }
+
     /// <summary>What Fn+Q to Fn+T do on a real one.</summary>
     public void SwitchProfile(int position) => Properties[KeyboardSettings.ActiveProfileProperty] = [(byte)position, 0, 0, 0];
 

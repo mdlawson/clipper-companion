@@ -23,7 +23,7 @@ The app matches Corsair's Web Hub for this keyboard, apart from calibration and 
 The installed app of the owner was updated on 31 December 2026 with `tools/update-app.ps1`, to commit `7cb0bc5`, and has all of this. Its backups are unchanged. The owner switched and moved profiles with the version before.
 Macros that repeat and were saved with the version before play once until they are saved again. Update it only when the owner asks. That the app quits when the script asks, and asks about unsaved changes first, was seen with the simulated keyboard.
 
-UI tests in Windows Sandbox on 31 December 2026: the last full run passed all 88, and all screenshots were looked at. In an earlier run,
+UI tests in Windows Sandbox on 31 December 2026: the last full run passed all 89, and all screenshots were looked at. In an earlier run,
 "Ctrl+click adds a key" failed once: its first plain click, on W, selected nothing. The cause is not known. If it comes back, look for a click that the app
 loses in `KeyboardView`; don't add a retry to the test, which would hide it. Tell the owner before a run: the window can take the focus, and they may be playing.
 
@@ -44,9 +44,12 @@ When the app quits during a game, the keyboard stays on the profile of the game.
   Unicorn is GPL 2 and this project MIT. Only `tests/Clipper.Firmware.Tests` uses it.
 - **Other keyboards.** Suggested: only view them until someone who owns one has tested. See `docs/ideas.md`.
 
+The owner found on 31 December 2026 that the app works after the PC slept, but showed "did not reply" after the keyboard was plugged in again, until a refresh. It now
+tries for some seconds (`KeyboardInfo.ReadWhenReady`). That worked with the simulated keyboard, and wasn't tried on the real one yet.
+
 ## Never checked
 
-Unplugging during use, sleep of the PC, a real clash with Web Hub, how Web Hub shows a profile that the app saved, high contrast, screen readers, the tray menu
+Unplugging during a save or a backup, a real clash with Web Hub, how Web Hub shows a profile that the app saved, high contrast, screen readers, the tray menu
 and the notification after a backup from it, a release build, an installer. The new icon was only seen in the window, not in the tray, the taskbar or the Start menu.
 
 ## What the owner has decided

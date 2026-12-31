@@ -5,7 +5,7 @@ using Windows.Storage;
 
 namespace ClipperCompanion;
 
-/// <summary>Launch options for UI tests: --simulate, --simulate=missing, --simulate=conflict, --simulate=freeze, --simulate=sixlayers or --simulate=switching, --theme=light or --theme=dark, and --tray to start as Windows would.</summary>
+/// <summary>Launch options for UI tests: --simulate, --simulate=missing, --simulate=conflict, --simulate=freeze, --simulate=sixlayers, --simulate=switching or --simulate=replug, --theme=light or --theme=dark, and --tray to start as Windows would.</summary>
 internal sealed record SimulationOptions(string Mode, ElementTheme Theme, bool IsInTray)
 {
     private const string Option = "--simulate";
@@ -44,6 +44,11 @@ internal sealed record SimulationOptions(string Mode, ElementTheme Theme, bool I
         {
             // As if somebody pressed Fn+W a while after the start.
             _ = Task.Delay(TimeSpan.FromSeconds(8)).ContinueWith(_ => keyboard.SwitchProfile(1), TaskScheduler.Default);
+        }
+
+        if (Mode == "replug")
+        {
+            _ = Task.Delay(TimeSpan.FromSeconds(8)).ContinueWith(_ => keyboard.ReplugAsync(TimeSpan.FromSeconds(5), unanswered: 2), TaskScheduler.Default);
         }
 
         return keyboard;

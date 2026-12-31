@@ -54,6 +54,9 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _isShowingSource;
     private readonly BackupStore _store;
     private readonly SemaphoreSlim _keyboardLock = new(1, 1);
+    private readonly CancellationTokenSource _stopping = new();
+    private bool _isCheckingPresence;
+    private bool _mayPresenceDiffer;
     private ProfileSource? _onKeyboard;
     private ProfileSource? _lastOnKeyboard;
 
@@ -414,6 +417,7 @@ public sealed partial class MainViewModel : ObservableObject
     public async Task StopAsync()
     {
         BackUpCancelCommand.Execute(null);
+        _stopping.Cancel();
         await _keyboardLock.WaitAsync();
     }
 
@@ -1055,7 +1059,10 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(CanRefresh))]
-    private async Task RefreshAsync()
+    private Task RefreshAsync() => ReadKeyboardAsync(isJustPluggedIn: false);
+
+    /// <param name="isJustPluggedIn">Then it may need some seconds before it answers.</param>
+    private async Task ReadKeyboardAsync(bool isJustPluggedIn)
     {
         await _keyboardLock.WaitAsync();
         try
@@ -1065,8 +1072,7 @@ public sealed partial class MainViewModel : ObservableObject
             StatusDetail = "";
             (KeyboardInfo info, ProfileSource source) = await Task.Run(() =>
             {
-                using KeyboardSession session = KeyboardSession.Start(_keyboard);
-                KeyboardInfo read = KeyboardInfo.Read(session);
+                KeyboardInfo read = isJustPluggedIn ? KeyboardInfo.ReadWhenReady(_keyboard, _stopping.Token) : ReadOnce();
                 return (read, new ProfileSource(read.Files, read.Settings, read.Stored, read.FirmwareVersion, ""));
             });
 
@@ -1092,7 +1098,8 @@ public sealed partial class MainViewModel : ObservableObject
             bool isMissing = e is KeyboardNotFoundException;
             _isUnplugDone |= isMissing;
             StatusTitle = isMissing ? "Not connected" : "Couldn't read the keyboard";
-            StatusDetail = isMissing ? "Plug in a Clipper Pro Mini 60 with its USB cable." : e.Message;
+            StatusDetail = isMissing ? "Plug in a Clipper Pro Mini 60 with its USB cable."
+                : e is KeyboardTimeoutException ? "It did not answer. Refresh, or unplug it and plug it in again." : e.Message;
             State = isMissing ? ConnectionState.NotConnected : ConnectionState.Failed;
             ShowKeyboardProfiles(null);
         }
@@ -1100,6 +1107,12 @@ public sealed partial class MainViewModel : ObservableObject
         {
             _keyboardLock.Release();
         }
+    }
+
+    private KeyboardInfo ReadOnce()
+    {
+        using KeyboardSession session = KeyboardSession.Start(_keyboard);
+        return KeyboardInfo.Read(session);
     }
 
     [RelayCommand(CanExecute = nameof(CanBackUp), IncludeCancelCommand = true)]
@@ -1234,11 +1247,35 @@ public sealed partial class MainViewModel : ObservableObject
 
     private async Task RefreshIfPresenceChangedAsync()
     {
-        bool isPresent = await Task.Run(_keyboard.IsPresent);
-        bool isShownAsPresent = State is ConnectionState.Connected or ConnectionState.Failed;
-        if (isPresent != isShownAsPresent && State != ConnectionState.Connecting && !IsBackingUp && !IsSaving)
+        // Windows tells of each part of the keyboard, so this is called several times in a row. What comes during a look leads to another one.
+        _mayPresenceDiffer = true;
+        if (_isCheckingPresence)
         {
-            await RefreshCommand.ExecuteAsync(null);
+            return;
+        }
+
+        _isCheckingPresence = true;
+        try
+        {
+            while (_mayPresenceDiffer)
+            {
+                while (State == ConnectionState.Connecting)
+                {
+                    await Task.Delay(200);
+                }
+
+                _mayPresenceDiffer = false;
+                bool isPresent = await Task.Run(_keyboard.IsPresent);
+                bool isShownAsPresent = State is ConnectionState.Connected or ConnectionState.Failed;
+                if (isPresent != isShownAsPresent && State != ConnectionState.Connecting && !IsBackingUp && !IsSaving)
+                {
+                    await ReadKeyboardAsync(isJustPluggedIn: isPresent);
+                }
+            }
+        }
+        finally
+        {
+            _isCheckingPresence = false;
         }
     }
 }

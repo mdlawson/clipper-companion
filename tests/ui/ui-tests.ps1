@@ -1125,6 +1125,16 @@ try {
     }
     Stop-App
 
+    Start-App '--simulate=replug'
+    Test-UI 'A keyboard that is plugged in again is read without a refresh' {
+        Wait-Value 'StatusTitle' 'Connected'
+        Invoke-Ui @('wait-for', 'StatusTitle', '--value', 'Not connected', '-t', '20000')
+        Invoke-Ui @('wait-for', 'StatusTitle', '--value', 'Connected', '-t', '20000')
+        Wait-Value 'ProfileTitle' 'Everyday'
+        Save-Screenshot '29-plugged-in-again'
+    }
+    Stop-App
+
     Start-App '--simulate=switching'
     Test-UI 'Active follows the profile that is chosen on the keyboard' {
         Invoke-Ui @('wait-for', 'Café 日本, Active', '-t', '20000')

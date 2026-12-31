@@ -47,6 +47,60 @@ public class KeyboardSessionTests
         Assert.Throws<SessionLostException>(() => session.GetProperty(0x13));
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(KeyboardInfo.TriesWhenPluggedIn - 1)]
+    public async Task AKeyboardThatWasJustPluggedInMayAnswerLate(int unanswered)
+    {
+        var keyboard = SimulatedKeyboard.WithSampleData();
+        await keyboard.ReplugAsync(TimeSpan.Zero, unanswered);
+
+        KeyboardInfo info = KeyboardInfo.ReadWhenReady(keyboard, ShortTimeout, TimeSpan.Zero);
+
+        Assert.Equal("Simulated keyboard", info.DeviceName);
+        Assert.Equal(unanswered + 1, keyboard.Requests.Count(r => r[3] == 0x1b && r[4] == 1));
+        Assert.Null(keyboard.ActiveSession);
+    }
+
+    [Fact]
+    public async Task AKeyboardThatNeverAnswersIsNotAskedForEver()
+    {
+        var keyboard = SimulatedKeyboard.WithSampleData();
+        await keyboard.ReplugAsync(TimeSpan.Zero, int.MaxValue);
+
+        Assert.Throws<KeyboardTimeoutException>(() => KeyboardInfo.ReadWhenReady(keyboard, ShortTimeout, TimeSpan.Zero));
+        Assert.Equal(KeyboardInfo.TriesWhenPluggedIn, keyboard.Requests.Count);
+    }
+
+    [Fact]
+    public void AFrozenKeyboardIsNotTriedAgain()
+    {
+        var keyboard = SimulatedKeyboard.WithSampleData();
+        keyboard.Fault = (_, _) => SimulatedFault.Hangs;
+
+        Assert.Throws<KeyboardFrozenException>(() => KeyboardInfo.ReadWhenReady(keyboard, ShortTimeout, TimeSpan.Zero));
+        Assert.Single(keyboard.Requests);
+    }
+
+    [Fact]
+    public void AKeyboardThatIsGoneAgainIsNotWaitedFor()
+    {
+        var keyboard = new SimulatedKeyboard { IsConnected = false };
+
+        Assert.Throws<KeyboardNotFoundException>(() => KeyboardInfo.ReadWhenReady(keyboard, ShortTimeout, TimeSpan.Zero));
+        Assert.Empty(keyboard.Requests);
+    }
+
+    [Fact]
+    public void ALateAnswerDoesNotLookLikeAnotherProgram()
+    {
+        var keyboard = SimulatedKeyboard.WithSampleData();
+        keyboard.Fault = (index, _) => index switch { 0 => SimulatedFault.Unanswered, 1 => SimulatedFault.ForeignReply, _ => SimulatedFault.None };
+
+        Assert.Equal(0, KeyboardInfo.ReadWhenReady(keyboard, ShortTimeout, TimeSpan.Zero).IgnoredReplies);
+    }
+
     [Fact]
     public void MissingKeyboardIsReported()
     {

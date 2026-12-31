@@ -11,7 +11,7 @@ The app is its own source of truth: `docs/formats.md` for what is stored, `docs/
 
 - Core tests: `dotnet test tests/Clipper.Core.Tests` and `dotnet test tests/Clipper.Formats.Tests`
 - Build the app: `dotnet build src/Clipper.App`
-- Run with a simulated keyboard: `winapp run src/Clipper.App --detach -- --simulate` (also `--simulate=missing`, `--simulate=conflict`, `--simulate=freeze`, `--simulate=switching` and `--simulate=sixlayers`, and `--theme=light` or `--theme=dark`, and `--tray` to start as Windows would)
+- Run with a simulated keyboard: `winapp run src/Clipper.App --detach -- --simulate` (also `--simulate=missing`, `--simulate=conflict`, `--simulate=freeze`, `--simulate=switching`, `--simulate=replug` and `--simulate=sixlayers`, and `--theme=light` or `--theme=dark`, and `--tray` to start as Windows would)
 - Tests against the real firmware: `dotnet test tests/Clipper.Firmware.Tests` (its README says how). Skipped means not checked: say so, never count them as passed. Never reference Unicorn or that project from anything else.
 - UI tests: `tests/ui/ui-tests.ps1 -Sandbox` runs them in Windows Sandbox. Its window stays off the screen, so that the tests with real input leave the owner's mouse alone; `-DesktopIsFree` on this desktop instead. See "Using the desktop" first. The sandbox gets copies of the app's build output and of files that the tests made, never a shared folder. The script closes the sandbox it opened, and refuses to start while another one, or the guided test, is open. Look at every screenshot. Use UI Automation (`invoke`, `set-value`) in them. Only a test of typing or the mouse itself may use real input: mark it `-RealInput`, let it leave everything as it was, and `-NoInput` skips it. Without input the window still opens and takes the focus.
 
@@ -146,6 +146,9 @@ disk is as complete as before and is still checked. If another profile's own fil
 
 `MainWindow` calls `FollowActiveProfileAsync` every 1.5 seconds while the window is in front, never otherwise. It reads property 110 in a session of its own.
 After a failure it stops until the next refresh.
+
+When the keyboard was just plugged in, Windows shows it before it answers. So `KeyboardInfo.ReadWhenReady` tries at most six times then, and only then: a refresh tries once, and a
+keyboard that stopped responding gets nothing more.
 
 ## Switching for games
 

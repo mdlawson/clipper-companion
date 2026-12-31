@@ -216,6 +216,13 @@
           "Clipper.Core": "[1.0.0, )",
           "HidSharp": "[2.6.4, )"
         }
+      },
+      "clipper.viewmodels": {
+        "type": "Project",
+        "dependencies": {
+          "Clipper.Core": "[1.0.0, )",
+          "CommunityToolkit.Mvvm": "[8.4.2, )"
+        }
       }
     },
     "net10.0-windows10.0.26100/win-x64": {

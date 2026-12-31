@@ -30,7 +30,8 @@ public sealed record ProfileChoice(ushort Id, string Name)
 
 /// <summary>The person's list of games with a profile for each. A line there lets the app switch to that profile without asking.</summary>
 /// <param name="use">Makes the list count, and keeps it. Returns what went wrong, or an empty text.</param>
-public sealed partial class GamesViewModel(GameRules rules, string? problem, Func<GameRules, Task<string>> use, StartWithWindows startup) : ObservableObject
+/// <param name="runningPrograms">The files of the programs that have a window now.</param>
+public sealed partial class GamesViewModel(GameRules rules, string? problem, Func<GameRules, Task<string>> use, IStartWithWindows startup, Func<IReadOnlyList<string>> runningPrograms) : ObservableObject
 {
     private GameRules _rules = rules;
     private bool _isShowing;
@@ -96,7 +97,7 @@ public sealed partial class GamesViewModel(GameRules rules, string? problem, Fun
 
         (Program, Profile) = (null, null);
         ShowRules();
-        IReadOnlyList<string> running = await Task.Run(ProgramInFront.Running);
+        IReadOnlyList<string> running = await Task.Run(runningPrograms);
         Programs.Clear();
         foreach (string path in running)
         {

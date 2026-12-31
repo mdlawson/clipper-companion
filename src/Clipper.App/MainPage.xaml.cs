@@ -25,6 +25,10 @@ public sealed partial class MainPage : Page
 
     public SettingsViewModel Settings => ViewModel.Settings;
 
+    public ResultMessage Result => ViewModel.Result;
+
+    public FilesViewModel Files => ViewModel.Files;
+
     public static string StateGlyph(ConnectionState state) => state switch
     {
         ConnectionState.Connected => "\uE765", // keyboard
@@ -212,7 +216,7 @@ public sealed partial class MainPage : Page
     {
         if (await PickFileAsync() is { } path)
         {
-            await ViewModel.OpenSettingsFileAsync(path);
+            await Files.OpenSettingsAsync(path);
         }
     }
 
@@ -224,7 +228,7 @@ public sealed partial class MainPage : Page
     {
         if (await PickNewFileAsync(kind, name) is { } path)
         {
-            await ViewModel.SaveSettingsFileAsync(path, isGameMode);
+            await Files.SaveSettingsAsync(path, isGameMode);
         }
     }
 
@@ -244,7 +248,7 @@ public sealed partial class MainPage : Page
     {
         if (await PickFileAsync(".cprofile") is { } path)
         {
-            await ViewModel.OpenProfileFileAsync(path);
+            await Files.OpenProfileAsync(path);
         }
     }
 
@@ -252,7 +256,7 @@ public sealed partial class MainPage : Page
     {
         if (await PickNewFileAsync("Clipper profile", Viewer.Edits?.Document.SuggestedFileName ?? "") is { } path)
         {
-            await ViewModel.SaveProfileFileAsync(path);
+            await Files.SaveProfileAsync(path);
         }
     }
 
@@ -260,7 +264,7 @@ public sealed partial class MainPage : Page
     {
         if (await PickNewFileAsync("Corsair profile", CorsairProfile.SuggestedFileName(Viewer.Edits?.Document.Name ?? ""), ".cprofile") is { } path)
         {
-            await ViewModel.SaveProfileFileAsync(path);
+            await Files.SaveProfileAsync(path);
         }
     }
 

@@ -58,7 +58,7 @@ public sealed partial class MainWindow : Window
         _watch.Tick += (_, _) => _ = viewModel.IsWatchingGames ? viewModel.SwitchForGameAsync(_front.Find()) : Task.CompletedTask;
         _watch.Start();
         AppWindow.Closing += OnClosing;
-        viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        viewModel.Result.PropertyChanged += OnResultChanged;
     }
 
     public MainViewModel ViewModel { get; }
@@ -122,15 +122,15 @@ public sealed partial class MainWindow : Window
         sender.Hide();
     }
 
-    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnResultChanged(object? sender, PropertyChangedEventArgs e)
     {
         // A backup started from the tray has no window to show its result in.
-        if (e.PropertyName == nameof(MainViewModel.Outcome) && ViewModel.Outcome != BackupOutcome.None && !AppWindow.IsVisible)
+        if (e.PropertyName == nameof(MainViewModel.Result.Outcome) && ViewModel.Result.Outcome != BackupOutcome.None && !AppWindow.IsVisible)
         {
             TrayIcon.ShowNotification(
-                ViewModel.OutcomeTitle,
-                ViewModel.OutcomeDetail,
-                ViewModel.Outcome == BackupOutcome.Saved ? NotificationIcon.Info : NotificationIcon.Warning);
+                ViewModel.Result.Title,
+                ViewModel.Result.Detail,
+                ViewModel.Result.Outcome == BackupOutcome.Saved ? NotificationIcon.Info : NotificationIcon.Warning);
         }
     }
 }

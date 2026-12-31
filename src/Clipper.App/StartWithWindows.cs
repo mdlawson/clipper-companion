@@ -1,16 +1,16 @@
+using ClipperCompanion.ViewModels;
 using Windows.ApplicationModel;
 
 namespace ClipperCompanion;
 
 /// <summary>Whether Windows starts the app when the person signs in. Windows keeps this setting, and Task Manager shows it as well.</summary>
 /// <param name="isPretended">For the simulated keyboard: nothing in Windows is changed, because Windows would start the app with the real one.</param>
-public sealed class StartWithWindows(bool isPretended)
+public sealed class StartWithWindows(bool isPretended) : IStartWithWindows
 {
     private const string TaskId = "StartWithWindows"; // as in Package.appxmanifest
 
     private bool _pretended;
 
-    /// <summary>Whether it is on, and why it can't be changed here or an empty text.</summary>
     public async Task<(bool IsOn, string Locked)> ReadAsync() => isPretended ? (_pretended, "") : Describe((await StartupTask.GetAsync(TaskId)).State);
 
     public async Task<(bool IsOn, string Locked)> ChangeAsync(bool isOn)

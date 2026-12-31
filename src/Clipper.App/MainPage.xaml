@@ -223,14 +223,14 @@
                     Visibility="{x:Bind local:MainPage.TextVisibility(ViewModel.OpenError), Mode=OneWay}" />
                 <InfoBar
                     AutomationProperties.AutomationId="BackupResult"
-                    CloseButtonCommand="{x:Bind ViewModel.CloseResultCommand, Mode=OneTime}"
+                    CloseButtonCommand="{x:Bind Result.CloseCommand, Mode=OneTime}"
                     CloseButtonStyle="{StaticResource CloseResultStyle}"
                     IsClosable="True"
-                    IsOpen="{x:Bind local:MainPage.HasOutcome(ViewModel.Outcome), Mode=OneWay}"
-                    Message="{x:Bind ViewModel.OutcomeDetail, Mode=OneWay}"
-                    Severity="{x:Bind local:MainPage.OutcomeSeverity(ViewModel.Outcome), Mode=OneWay}"
-                    Title="{x:Bind ViewModel.OutcomeTitle, Mode=OneWay}"
-                    Visibility="{x:Bind local:MainPage.OutcomeVisibility(ViewModel.Outcome), Mode=OneWay}" />
+                    IsOpen="{x:Bind local:MainPage.HasOutcome(Result.Outcome), Mode=OneWay}"
+                    Message="{x:Bind Result.Detail, Mode=OneWay}"
+                    Severity="{x:Bind local:MainPage.OutcomeSeverity(Result.Outcome), Mode=OneWay}"
+                    Title="{x:Bind Result.Title, Mode=OneWay}"
+                    Visibility="{x:Bind local:MainPage.OutcomeVisibility(Result.Outcome), Mode=OneWay}" />
                 <StackPanel Spacing="4" Visibility="{x:Bind local:MainPage.EitherVisibility(ViewModel.IsBackingUp, ViewModel.IsSaving), Mode=OneWay}">
                     <ProgressBar
                         AutomationProperties.AutomationId="BackupProgress"
@@ -341,14 +341,14 @@
                     Visibility="{x:Bind local:MainPage.TextVisibility(Settings.EditProblem), Mode=OneWay}" />
                 <InfoBar
                     AutomationProperties.AutomationId="SettingsFileError"
-                    CloseButtonCommand="{x:Bind ViewModel.CloseFileErrorCommand, Mode=OneTime}"
+                    CloseButtonCommand="{x:Bind Files.CloseErrorCommand, Mode=OneTime}"
                     CloseButtonStyle="{StaticResource CloseFileErrorStyle}"
                     IsClosable="True"
-                    IsOpen="{x:Bind local:MainPage.HasText(ViewModel.FileError), Mode=OneWay}"
-                    Message="{x:Bind ViewModel.FileError, Mode=OneWay}"
+                    IsOpen="{x:Bind local:MainPage.HasText(Files.Error), Mode=OneWay}"
+                    Message="{x:Bind Files.Error, Mode=OneWay}"
                     Severity="Error"
                     Title="Problem with the file"
-                    Visibility="{x:Bind local:MainPage.TextVisibility(ViewModel.FileError), Mode=OneWay}" />
+                    Visibility="{x:Bind local:MainPage.TextVisibility(Files.Error), Mode=OneWay}" />
                 <InfoBar
                     AutomationProperties.AutomationId="SettingsMissing"
                     IsClosable="False"
@@ -577,14 +577,14 @@
                     Visibility="{x:Bind local:MainPage.TextVisibility(Viewer.EditProblem), Mode=OneWay}" />
                 <InfoBar
                     AutomationProperties.AutomationId="FileError"
-                    CloseButtonCommand="{x:Bind ViewModel.CloseFileErrorCommand, Mode=OneTime}"
+                    CloseButtonCommand="{x:Bind Files.CloseErrorCommand, Mode=OneTime}"
                     CloseButtonStyle="{StaticResource CloseFileErrorStyle}"
                     IsClosable="True"
-                    IsOpen="{x:Bind local:MainPage.HasText(ViewModel.FileError), Mode=OneWay}"
-                    Message="{x:Bind ViewModel.FileError, Mode=OneWay}"
+                    IsOpen="{x:Bind local:MainPage.HasText(Files.Error), Mode=OneWay}"
+                    Message="{x:Bind Files.Error, Mode=OneWay}"
                     Severity="Error"
                     Title="Problem with the file"
-                    Visibility="{x:Bind local:MainPage.TextVisibility(ViewModel.FileError), Mode=OneWay}" />
+                    Visibility="{x:Bind local:MainPage.TextVisibility(Files.Error), Mode=OneWay}" />
                 <InfoBar
                     AutomationProperties.AutomationId="ProfileProblem"
                     IsClosable="False"

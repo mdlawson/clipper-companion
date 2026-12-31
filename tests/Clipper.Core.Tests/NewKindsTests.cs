@@ -12,7 +12,7 @@ public sealed class NewKindsTests : IDisposable
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
-    /// <summary>Remove a line only after the owner's yes to exactly that kind. From 29 to 31 December 2026 they agreed to all of them.</summary>
+    /// <summary>Remove a line only after somebody with a real keyboard agreed to try exactly that kind. All of them were tried in December 2026.</summary>
     [Fact]
     public void ARealKeyboardRefusesTheseKinds() => Assert.Equal([], NewKinds.Refused);
 

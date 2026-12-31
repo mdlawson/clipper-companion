@@ -4,7 +4,7 @@ using Clipper.Formats;
 
 namespace Clipper.Core.Tests;
 
-/// <summary>Creating, copying and deleting profiles. The expected order and bytes are written by hand from CLAUDE.md and docs/formats.md.</summary>
+/// <summary>Creating, copying and deleting profiles. The expected order and bytes are written by hand from docs/saving.md and docs/formats.md.</summary>
 public sealed class ProfileListTests : IDisposable
 {
     private const ushort Everyday = 28000, Café = 28100, Games = 28200, New = 30500;
@@ -121,7 +121,7 @@ public sealed class ProfileListTests : IDisposable
         Assert.Empty(Writes(_keyboard));
     }
 
-    /// <summary>The owner agreed to it on 29 December 2026.</summary>
+    /// <summary>Allowed on a real keyboard since 29 December 2026.</summary>
     [Fact]
     public void ARealKeyboardIsOpenedForAnApprovedChange()
     {

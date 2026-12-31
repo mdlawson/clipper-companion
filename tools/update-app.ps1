@@ -50,7 +50,7 @@ function Stop-Running($Package) {
         }
     }
 
-    if (-not $isAsked) { throw 'This version of the app can''t be asked to quit. Choose Quit in the menu of its icon near the clock, then start this again. Nothing was changed.' }
+    if (-not $isAsked) { throw 'This version of the app can''t be asked to quit. Choose Quit in the menu of its icon in the system tray, then start this again. Nothing was changed.' }
     Write-Host 'Asked the app to quit. If it has unsaved changes, answer its question.'
     $end = (Get-Date).AddMinutes(2)
     while (Get-Running $Package.InstallLocation) {

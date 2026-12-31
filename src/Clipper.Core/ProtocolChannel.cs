@@ -42,7 +42,7 @@ internal sealed class ProtocolChannel(IHidTransport transport, TimeSpan? replyTi
 
     /// <summary>
     /// The only kind of connection that can write settings outside the profiles, and only within a <see cref="SettingsGuard"/>. A real
-    /// keyboard gets one only when the owner has agreed to every kind of setting that the approval changes.
+    /// keyboard gets one only when somebody has agreed to try every kind of setting that the approval changes.
     /// </summary>
     public static ProtocolChannel ForSettings(IHidTransport transport, SettingsApproval approval)
     {

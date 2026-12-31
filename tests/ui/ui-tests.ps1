@@ -3,7 +3,7 @@
 param(
     # Runs in Windows Sandbox. Its window opens on this desktop and may take the focus for a moment. Then it must stay open, but can be behind others. The script moves it off the screen, so that the mouse on this desktop stays where it is.
     [switch]$Sandbox,
-    # For a run on this desktop: the owner must have said they are ready for this run. No answer is not a yes.
+    # For a run on this desktop: whoever uses this PC must have said that they are ready. No answer is not a yes.
     [switch]$DesktopIsFree,
     # Leaves out the tests that move the mouse or type (marked -RealInput). The window still opens and takes the focus.
     [switch]$NoInput,
@@ -11,7 +11,7 @@ param(
 )
 
 if ($Sandbox -eq $DesktopIsFree) {
-    Write-Error 'Use -Sandbox, or run on this desktop: These tests open windows, take the focus and move the mouse. Say what they do and how long they take, wait until the owner is ready, then add -DesktopIsFree.' -ErrorAction Continue
+    Write-Error 'Use -Sandbox, or run on this desktop: These tests open windows, take the focus and move the mouse. Say what they do and how long they take, wait until whoever uses this PC is ready, then add -DesktopIsFree.' -ErrorAction Continue
     exit 2
 }
 
@@ -396,8 +396,8 @@ function Start-Sandbox {
     if ($LASTEXITCODE -ne 0) { throw 'The sandbox did not start.' }
     $script:startedSandbox = $true
 
-    # Smart App Control can be on in a new sandbox, also when it is off on this PC, and blocks the app because it isn't signed. The owner agreed
-    # to turn it off there on 30 December 2026. Never do that on the PC: both commands go through "wsb exec" to the sandbox with this number.
+    # Smart App Control can be on in a new sandbox, also when it is off on this PC, and blocks the app because it isn't signed. So it is turned
+    # off there. Never do that on the PC: both commands go through "wsb exec" to the sandbox with this number.
     foreach ($command in 'reg.exe add HKLM\SYSTEM\CurrentControlSet\Control\CI\Policy /v VerifiedAndReputablePolicyState /t REG_DWORD /d 0 /f', 'citool.exe -r -json') {
         $answer = & wsb exec --id $script:sandboxId -r System -c $command --raw | Out-String
         if ($LASTEXITCODE -ne 0 -or ($answer | ConvertFrom-Json).ExitCode -ne 0) { throw "Smart App Control could not be turned off in the sandbox. $answer" }
@@ -405,8 +405,8 @@ function Start-Sandbox {
     Move-SandboxAway
 }
 
-# The sandbox's window is a remote desktop connection: when a program inside moves the pointer, it moves the one of this PC as well. Tried on
-# 30 December 2026: not when the window is off the screen. Clicks and screenshots inside still work there. A few pixels stay on the screen.
+# The sandbox's window is a remote desktop connection: when a program inside moves the pointer, it moves the one of this PC as well,
+# but not while the window is off the screen. Clicks and screenshots inside still work there. A few pixels stay on the screen.
 function Move-SandboxAway {
     & winapp target exec sandbox -- cmd.exe /c exit 0 | Out-Null # opens the window
     if ($LASTEXITCODE -ne 0) { throw 'The sandbox did not answer.' }

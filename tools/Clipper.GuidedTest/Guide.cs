@@ -38,7 +38,7 @@ public sealed class Guide(
     {
         while (findOtherPrograms() is { Count: > 0 } others)
         {
-            screen.Say($"Please close: {string.Join(", ", others)}. (Clipper Companion also has to be closed with the right mouse button on its icon near the clock.)");
+            screen.Say($"Please close: {string.Join(", ", others)}. (Clipper Companion also has to be closed with the right mouse button on its icon in the system tray.)");
             screen.Ask("Press Enter when it is closed.");
         }
     }

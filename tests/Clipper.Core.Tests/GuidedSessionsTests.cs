@@ -330,7 +330,7 @@ public sealed class GuidedSessionsTests : IDisposable
         Assert.Contains("skipped", screen.Text);
     }
 
-    /// <summary>The owner agreed to everything in these sessions, so none of it is left out.</summary>
+    /// <summary>Everything in these sessions is allowed on a real keyboard, so none of it is left out.</summary>
     [Theory]
     [InlineData(1)]
     [InlineData(2)]

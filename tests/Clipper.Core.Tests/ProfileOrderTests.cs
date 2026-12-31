@@ -4,7 +4,7 @@ using Clipper.Formats;
 
 namespace Clipper.Core.Tests;
 
-/// <summary>Moving profiles and choosing the one in use. The expected requests are written by hand from CLAUDE.md and docs/firmware.md.</summary>
+/// <summary>Moving profiles and choosing the one in use. The expected requests are written by hand from docs/saving.md and docs/firmware.md.</summary>
 public sealed class ProfileOrderTests : IDisposable
 {
     private const ushort Everyday = 28000, Café = 28100, Games = 28200; // 606d, c46d and 286e in the list

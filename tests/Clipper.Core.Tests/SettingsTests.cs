@@ -215,7 +215,7 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal((1, 0), (real.TimesOpened, real.Requests));
     }
 
-    /// <summary>The owner agreed to try every kind of setting on 29 December 2026.</summary>
+    /// <summary>Every kind of setting is allowed on a real keyboard since 29 December 2026.</summary>
     [Fact]
     public void ARealKeyboardGetsTheSettingsTheOwnerAgreedTo()
     {

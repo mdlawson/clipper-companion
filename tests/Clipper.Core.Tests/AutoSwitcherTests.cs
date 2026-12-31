@@ -3,7 +3,7 @@ using Clipper.Formats;
 
 namespace Clipper.Core.Tests;
 
-/// <summary>Switching to the profile of a game. Which requests a switch sends, and nothing else, is written by hand from CLAUDE.md.</summary>
+/// <summary>Switching to the profile of a game. Which requests a switch sends, and nothing else, is written by hand from docs/saving.md.</summary>
 public sealed class AutoSwitcherTests : IDisposable
 {
     private const ushort Everyday = 28000, Café = 28100, Games = 28200;
@@ -167,7 +167,7 @@ public sealed class AutoSwitcherTests : IDisposable
         Assert.Equal(Games, Leave());
     }
 
-    /// <summary>The owner agreed to it on a real keyboard on 31 December 2026. It gets the same requests as the simulated one, and can write nothing else.</summary>
+    /// <summary>Allowed on a real keyboard since 31 December 2026. It gets the same requests as the simulated one, and can write nothing else.</summary>
     [Fact]
     public void ARealKeyboardIsSwitchedToo()
     {

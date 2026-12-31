@@ -1,7 +1,7 @@
 namespace Clipper.Formats;
 
 /// <summary>
-/// The kinds of change that only the simulated keyboard may get, until the owner has agreed to try them on a real one. This is stricter
+/// The kinds of change that only the simulated keyboard may get, until somebody who has one agreed to try them on it. This is stricter
 /// than <see cref="UntriedChanges"/>, which only warns.
 /// </summary>
 public static class NewKinds
@@ -19,7 +19,7 @@ public static class NewKinds
     public const string AutomaticSwitching = "switching to the profile of a game";
 
     /// <summary>
-    /// What a real keyboard refuses. Each line stands alone: remove one only after the owner's yes to exactly that kind, together with its
+    /// What a real keyboard refuses. Each line stands alone: remove one only after such a yes to exactly that kind, together with its
     /// line in NewKindsTests. The savers and the connection both follow this list, and then the guided test offers the kind.
     /// </summary>
     public static IReadOnlyList<string> Refused { get; } = [];

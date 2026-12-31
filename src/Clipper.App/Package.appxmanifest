@@ -40,7 +40,7 @@
       EntryPoint="$targetentrypoint$">
       <uap:VisualElements
         DisplayName="Clipper Companion (dev)"
-        Description="Back up a Clipper Pro Mini 60 keyboard. Not affiliated with Corsair."
+        Description="Change the lighting, keys and profiles of a Clipper Pro Mini 60 keyboard. Not affiliated with Corsair."
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">

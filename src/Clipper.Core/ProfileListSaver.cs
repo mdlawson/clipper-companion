@@ -117,7 +117,8 @@ public sealed class ProfileListSaver(KeyboardConnector keyboard, string backupFo
     public static string? DeleteProblem(int index, int count, int? active) =>
         count < 2 ? "The last profile can't be deleted."
         : active is null ? "It isn't known which profile the keyboard is using."
-        : active >= index ? "The keyboard is using this profile or one below it. Change it to a profile above this one with Fn and Q, W, E, R or T, then refresh."
+        : index == 0 ? "The first profile can't be deleted. Move it down, and use the profile above it. Then it can be deleted."
+        : active >= index ? "The keyboard is using this profile or one below it. Select a profile above this one and press “Use this profile” first."
         : null;
 
     /// <param name="known">Every file that the profiles and settings used when the app last read them. The backup is then made from that, in a fraction of a second.</param>

@@ -25,7 +25,7 @@ internal static class SavePrecautions
 
         if (properties.GetValueOrDefault(ModeProperty) is not [SaveGuard.NormalMode, 0, 0, 0])
         {
-            throw new KeyboardException("Another program is controlling the keyboard. Close Web Hub and the Clipper page, unplug the keyboard and plug it in again, then try again.");
+            throw new KeyboardException("Another program is controlling the keyboard. Close Web Hub and other keyboard software, unplug the keyboard and plug it in again, then try again.");
         }
     }
 

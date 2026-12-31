@@ -101,7 +101,8 @@ public sealed class ProfileListTests : IDisposable
 
         Assert.Equal(ListOutcome.NotChanged, Delete(_keyboard, Café).Outcome);
         Assert.Empty(Writes(_keyboard));
-        Assert.NotNull(ProfileListSaver.DeleteProblem(0, 3, 0));
+        Assert.Contains("Move it down", ProfileListSaver.DeleteProblem(0, 3, 0));
+        Assert.Contains("Use this profile", ProfileListSaver.DeleteProblem(1, 3, 2));
         Assert.NotNull(ProfileListSaver.DeleteProblem(0, 1, 0));
         Assert.Null(ProfileListSaver.DeleteProblem(2, 3, 1));
     }

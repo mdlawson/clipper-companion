@@ -1005,7 +1005,14 @@ try {
     Test-UI 'Small window' {
         Set-WindowSize 900 640
         foreach ($view in 'LightingView', 'AssignmentsView', 'PressView') { Open-View $view; Start-Sleep -Milliseconds 300; Save-Screenshot "18-small-$view" }
+        Invoke-Ui @('invoke', 'CloseResultButton')
+        Invoke-Ui @('wait-for', 'BackupResult', '--gone', '-t', '3000')
+        Save-Screenshot '18-small-closed'
+        $tree = Invoke-WinApp @('ui', 'inspect', '-w', $script:hwnd, '--depth', '25', '--json') | ConvertFrom-Json
+        $list = Find-Node @($tree.windows | ForEach-Object { $_.elements }) { param($n) $n.automationId -eq 'ProfileList' }
+        $seen = @(Find-Node @($list.children) { param($n) $n.type -eq 'ListItem' -and -not $n.isOffscreen })
         Set-WindowSize 1260 860
+        if ($seen.Count -lt 3) { throw "Only $($seen.Count) profiles are in view." }
     }
     Test-UI 'An update asks about unsaved changes before the app quits' {
         Open-View 'LightingView'

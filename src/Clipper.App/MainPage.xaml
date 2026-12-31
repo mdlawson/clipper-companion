@@ -6,6 +6,27 @@
     xmlns:formats="using:Clipper.Formats"
     xmlns:local="using:ClipperCompanion"
     xmlns:vm="using:ClipperCompanion.ViewModels">
+    <!-- Without names of their own, these would have the same one as the close button of a dialog. -->
+    <Page.Resources>
+        <Style
+            x:Key="CloseResultStyle"
+            BasedOn="{StaticResource InfoBarCloseButtonStyle}"
+            TargetType="Button">
+            <Setter Property="AutomationProperties.AutomationId" Value="CloseResultButton" />
+        </Style>
+        <Style
+            x:Key="CloseOpenErrorStyle"
+            BasedOn="{StaticResource InfoBarCloseButtonStyle}"
+            TargetType="Button">
+            <Setter Property="AutomationProperties.AutomationId" Value="CloseOpenErrorButton" />
+        </Style>
+        <Style
+            x:Key="CloseFileErrorStyle"
+            BasedOn="{StaticResource InfoBarCloseButtonStyle}"
+            TargetType="Button">
+            <Setter Property="AutomationProperties.AutomationId" Value="CloseFileErrorButton" />
+        </Style>
+    </Page.Resources>
 
     <Grid Padding="24,8,24,16" ColumnSpacing="24">
         <Grid.ColumnDefinitions>
@@ -192,7 +213,9 @@
             <StackPanel Grid.Row="2" Spacing="8">
                 <InfoBar
                     AutomationProperties.AutomationId="OpenError"
-                    IsClosable="False"
+                    CloseButtonCommand="{x:Bind ViewModel.CloseOpenErrorCommand, Mode=OneTime}"
+                    CloseButtonStyle="{StaticResource CloseOpenErrorStyle}"
+                    IsClosable="True"
                     IsOpen="{x:Bind local:MainPage.HasText(ViewModel.OpenError), Mode=OneWay}"
                     Message="{x:Bind ViewModel.OpenError, Mode=OneWay}"
                     Severity="Error"
@@ -200,7 +223,9 @@
                     Visibility="{x:Bind local:MainPage.TextVisibility(ViewModel.OpenError), Mode=OneWay}" />
                 <InfoBar
                     AutomationProperties.AutomationId="BackupResult"
-                    IsClosable="False"
+                    CloseButtonCommand="{x:Bind ViewModel.CloseResultCommand, Mode=OneTime}"
+                    CloseButtonStyle="{StaticResource CloseResultStyle}"
+                    IsClosable="True"
                     IsOpen="{x:Bind local:MainPage.HasOutcome(ViewModel.Outcome), Mode=OneWay}"
                     Message="{x:Bind ViewModel.OutcomeDetail, Mode=OneWay}"
                     Severity="{x:Bind local:MainPage.OutcomeSeverity(ViewModel.Outcome), Mode=OneWay}"
@@ -218,18 +243,25 @@
                         Style="{StaticResource CaptionTextBlockStyle}"
                         Text="{x:Bind ViewModel.BackupStep, Mode=OneWay}" />
                 </StackPanel>
-                <Button
-                    HorizontalAlignment="Stretch"
-                    AutomationProperties.AutomationId="BackUpButton"
-                    Command="{x:Bind ViewModel.BackUpCommand}"
-                    Content="Back up"
-                    Style="{StaticResource AccentButtonStyle}" />
-                <Button
-                    HorizontalAlignment="Stretch"
-                    AutomationProperties.AutomationId="BackupsButton"
-                    Click="OnBackups"
-                    Content="Backups…"
-                    IsEnabled="{x:Bind local:MainPage.Not(ViewModel.IsSaving), Mode=OneWay}" />
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button
+                        HorizontalAlignment="Stretch"
+                        AutomationProperties.AutomationId="BackUpButton"
+                        Command="{x:Bind ViewModel.BackUpCommand}"
+                        Content="Back up"
+                        Style="{StaticResource AccentButtonStyle}" />
+                    <Button
+                        Grid.Column="1"
+                        HorizontalAlignment="Stretch"
+                        AutomationProperties.AutomationId="BackupsButton"
+                        Click="OnBackups"
+                        Content="Backups…"
+                        IsEnabled="{x:Bind local:MainPage.Not(ViewModel.IsSaving), Mode=OneWay}" />
+                </Grid>
             </StackPanel>
 
             <TextBlock
@@ -309,7 +341,9 @@
                     Visibility="{x:Bind local:MainPage.TextVisibility(Settings.EditProblem), Mode=OneWay}" />
                 <InfoBar
                     AutomationProperties.AutomationId="SettingsFileError"
-                    IsClosable="False"
+                    CloseButtonCommand="{x:Bind ViewModel.CloseFileErrorCommand, Mode=OneTime}"
+                    CloseButtonStyle="{StaticResource CloseFileErrorStyle}"
+                    IsClosable="True"
                     IsOpen="{x:Bind local:MainPage.HasText(ViewModel.FileError), Mode=OneWay}"
                     Message="{x:Bind ViewModel.FileError, Mode=OneWay}"
                     Severity="Error"
@@ -543,7 +577,9 @@
                     Visibility="{x:Bind local:MainPage.TextVisibility(Viewer.EditProblem), Mode=OneWay}" />
                 <InfoBar
                     AutomationProperties.AutomationId="FileError"
-                    IsClosable="False"
+                    CloseButtonCommand="{x:Bind ViewModel.CloseFileErrorCommand, Mode=OneTime}"
+                    CloseButtonStyle="{StaticResource CloseFileErrorStyle}"
+                    IsClosable="True"
                     IsOpen="{x:Bind local:MainPage.HasText(ViewModel.FileError), Mode=OneWay}"
                     Message="{x:Bind ViewModel.FileError, Mode=OneWay}"
                     Severity="Error"

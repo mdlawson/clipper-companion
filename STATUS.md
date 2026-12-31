@@ -37,9 +37,6 @@ unless both are on the list. An older kind of Store app shows as
 `ApplicationFrameHost`, so it can't be told from others.
 When the app quits during a game, the keyboard stays on the profile of the game.
 
-A small thing: when a profile can't be deleted because it is in use, the app still says to change it with Fn and then refresh.
-"Use this profile" does that now, and no refresh is needed (`ProfileListSaver.DeleteProblem`).
-
 ## Open decisions, for the owner
 
 - **Calibration.** The owner asked for it at first. It is left out because no undo is known, and the recommendation is to keep it out. That means Web Hub is still needed for it.
@@ -50,7 +47,7 @@ A small thing: when a profile can't be deleted because it is in use, the app sti
 ## Never checked
 
 Unplugging during use, sleep of the PC, a real clash with Web Hub, how Web Hub shows a profile that the app saved, high contrast, screen readers, the tray menu
-and the notification after a backup from it, a release build, an installer. The icon is a placeholder.
+and the notification after a backup from it, a release build, an installer. The new icon was only seen in the window, not in the tray, the taskbar or the Start menu.
 
 ## What the owner has decided
 

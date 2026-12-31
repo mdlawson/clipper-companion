@@ -19,7 +19,7 @@ public sealed partial class ChangesDialog : ContentDialog
         Untried = $"This save includes {string.Join(", ", untried)}. It has only been tested on the simulated keyboard.";
         HasUntried = untried.Count > 0;
         MayFreeze = mayFreeze;
-        Note = $"Close Web Hub and the Clipper page first.{(hasBackup ? " A full backup is saved before anything changes." : "")} Until it is done, don't type on the keyboard or unplug it.";
+        Note = $"Close Web Hub first.{(hasBackup ? " A backup is saved before anything changes." : "")} Until it is done, don't type on the keyboard or unplug it.";
         Changes = changes.Count > 0 ? changes : [new Detail("Press distances", "Repaired: 2.0 mm for all keys")];
         InitializeComponent();
         Title = title;

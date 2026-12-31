@@ -238,6 +238,15 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>A refresh that waited for a save would reach a keyboard that froze during it, before the person can unplug it.</summary>
     private bool CanRefresh => !IsSaving && !IsBackingUp;
 
+    [RelayCommand]
+    private void CloseResult() => Outcome = BackupOutcome.None;
+
+    [RelayCommand]
+    private void CloseOpenError() => OpenError = "";
+
+    [RelayCommand]
+    private void CloseFileError() => FileError = "";
+
     /// <summary>Waits for a save to end, so that it is known whether its changes were saved.</summary>
     public async Task WaitForSaveAsync()
     {

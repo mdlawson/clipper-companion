@@ -198,4 +198,5 @@ app by force, which could cut off a save: `QuitSignal` makes the app quit as fro
 - `src/Clipper.Core`: protocol, session, backup, saving, simulated keyboard. No UI and no USB.
 - `src/Clipper.Hid`: finds and opens the real keyboard with HidSharp.
 - `tools/Clipper.GuidedTest`: the guided test on the real keyboard.
+- `tools/make-icon.ps1`: draws the app's icon in every size. Change the drawing there, never the images.
 - `src/Clipper.App`: the WinUI 3 app. `EditorViewModel` and its three subclasses are the controls of each view; every change goes through `ProfileViewModel.Change`. Use Microsoft's `winui` plugin skills when changing it.

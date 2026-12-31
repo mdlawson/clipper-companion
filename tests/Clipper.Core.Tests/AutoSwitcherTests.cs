@@ -167,21 +167,23 @@ public sealed class AutoSwitcherTests : IDisposable
         Assert.Equal(Games, Leave());
     }
 
-    /// <summary>The owner agreed only to build it on the simulated keyboard first. Not even the profile in use is read.</summary>
+    /// <summary>The owner agreed to it on a real keyboard on 31 December 2026. It gets the same requests as the simulated one, and can write nothing else.</summary>
     [Fact]
-    public void ARealKeyboardIsNeverOpenedForThis()
+    public void ARealKeyboardIsSwitchedToo()
     {
         var real = new NotSimulated(_keyboard);
         AutoSwitcher switcher = Switcher(real);
-        Assert.Equal("Switching for games isn't possible on a real keyboard yet.", switcher.Problem);
-        Assert.False(switcher.IsWatching);
-        Assert.False(switcher.See(Shooter, At(1)));
-        Assert.Equal(switcher.Problem, switcher.Switch(List()).Problem);
+        Assert.Null(switcher.Problem);
+        Assert.False(switcher.See(Mail, At(1)));
+        Assert.Equal(0, real.TimesOpened); // nothing is sent for a program that isn't on the list
+        Assert.True(switcher.See(Shooter, At(2)));
+        Assert.Null(switcher.Switch(List()).Problem);
+        Assert.Equal((Games, "mode 2|use 2|mode 1"), (InUse, Writes()));
         ProfileListChange change = ProfileListChange.UseForGame(List(), Games);
-        Assert.Equal((ListOutcome.NotChanged, switcher.Problem), (Saver(real).Save(new ListApproval(change)).Outcome, change.RealKeyboardProblem));
-        Assert.Equal(0, real.TimesOpened);
-        Assert.Throws<CommandNotAllowedException>(() => ProtocolChannel.ForList(new OnlyReal(), new ListApproval(change)));
-        Assert.NotNull(ProtocolChannel.ForList(new OnlyReal(), new ListApproval(ProfileListChange.Use(List(), Games)))); // a click is still fine
+        Assert.Equal(["the profile in use", "switching to the profile of a game"], change.Kinds);
+        Assert.Equal(["switching to the profile of a game"], UntriedChanges.ForList(change.Kinds)); // until the owner has seen it work
+        ProtocolChannel channel = ProtocolChannel.ForList(new OnlyReal(), new ListApproval(change));
+        Assert.Throws<InvalidOperationException>(() => channel.Guard = (ListGuard)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(ListGuard)));
     }
 
     [Fact]

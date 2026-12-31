@@ -12,8 +12,8 @@ public static class UntriedChanges
     /// <summary>What a change of a profile has that was never tried.</summary>
     public static IReadOnlyList<string> Of(ProfileDocument before, ProfileDocument after) => [.. NewKinds.KindsOf(before, after).Intersect(ForProfiles)];
 
-    // Empty: the last two, the order of the profiles and the profile in use, worked on 30 December 2026.
-    private static readonly string[] OfTheList = [];
+    // The owner agreed on 31 December 2026 to try it. The order of the profiles and the profile in use worked on 30 December 2026.
+    private static readonly string[] OfTheList = [NewKinds.AutomaticSwitching];
 
     /// <summary>What was never tried of a change of the list with these kinds.</summary>
     public static IReadOnlyList<string> ForList(IReadOnlyList<string> kinds) => [.. kinds.Intersect(OfTheList)];

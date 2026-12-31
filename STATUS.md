@@ -17,7 +17,7 @@ The app matches Corsair's Web Hub for this keyboard, apart from calibration and 
 | Creating, copying and deleting profiles | yes | copying and deleting | all work |
 | Choosing the profile in use, moving profiles, "Active" that follows the keyboard | yes | yes | works |
 | Backups that no longer read everything again | yes | yes | moving a profile makes one and worked. How much time it saves was not measured |
-| Switching profiles for games, start with Windows | yes | yes | **not allowed yet**, the owner decides |
+| Switching profiles for games, start with Windows | yes | yes | allowed on 31 December 2026, not tried yet |
 | Corsair's .cprofile files | yes | yes | not needed. Files open correctly both ways between the app and Web Hub |
 
 The installed app of the owner was updated on 30 December 2026 with `tools/update-app.ps1`, to commit `d9bea5a`, and has all of this but switching for games. Its backups are unchanged. The owner switched and moved profiles with it. It still says that both were never saved on a real keyboard: that note was removed after it.
@@ -29,9 +29,9 @@ loses in `KeyboardView`; don't add a retry to the test, which would hide it. Tel
 
 ## Next
 
-1. **Switching for games on the real keyboard.** Built and tested with the simulated keyboard only. Ask the owner. After their yes, remove
-   `NewKinds.AutomaticSwitching` from `NewKinds.Refused`, change `NewKindsTests` and `AutoSwitcherTests`, and update the installed app when they ask.
-2. Then let them try: a real game (also one with anti-cheat, whose file Windows may not name), whether a key press is missed during a switch, how long one takes,
+1. **Switching for games on the real keyboard.** The owner allowed it on 31 December 2026 and is to try it in the installed app. Once it worked, remove
+   `NewKinds.AutomaticSwitching` from `UntriedChanges` and write it in `docs/formats.md`.
+2. To find out with that: a real game (also one with anti-cheat, whose file Windows may not name), whether a key press is missed during a switch, how long one takes,
    and starting with Windows, which was never seen: neither the setting in Windows nor the start at sign-in, only the same start with `--tray`.
 
 Known limits: a game whose folder changes with each update, like some from the Microsoft Store, has to be added again. An older kind of Store app shows as

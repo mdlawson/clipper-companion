@@ -25,8 +25,12 @@ public sealed class ProfileListChange
     /// <summary>The profile that the keyboard should use from now on.</summary>
     public ushort? UsedId { get; private init; }
 
+    /// <summary>Whether a program on the person's list caused it, see <see cref="AutoSwitcher"/>, and not a click for exactly this.</summary>
+    public bool IsAutomatic { get; private init; }
+
     /// <summary>The kinds in <see cref="NewKinds"/> that this has. Moving a profile can also write which position is in use.</summary>
-    public IReadOnlyList<string> Kinds => MovedId is not null ? [NewKinds.Order, NewKinds.ActiveProfile] : UsedId is not null ? [NewKinds.ActiveProfile] : [NewKinds.Profiles];
+    public IReadOnlyList<string> Kinds => MovedId is not null ? [NewKinds.Order, NewKinds.ActiveProfile] : IsAutomatic ? [NewKinds.ActiveProfile, NewKinds.AutomaticSwitching]
+        : UsedId is not null ? [NewKinds.ActiveProfile] : [NewKinds.Profiles];
 
     /// <summary>Why a real keyboard can't get this yet, or null.</summary>
     public string? RealKeyboardProblem => NewProfile is { } created ? NewKinds.ProblemOf(created) : NewKinds.ListProblemOf(Kinds);
@@ -36,6 +40,9 @@ public sealed class ProfileListChange
 
     public static ProfileListChange Use(byte[] list, ushort id) => new(list) { UsedId = id };
 
+    /// <summary>The same as <see cref="Use"/>, for <see cref="AutoSwitcher"/> only.</summary>
+    internal static ProfileListChange UseForGame(byte[] list, ushort id) => new(list) { UsedId = id, IsAutomatic = true };
+
     public static ProfileListChange Create(byte[] list, StoredProfile profile) => new(list) { NewProfile = profile };
 
     public static ProfileListChange Delete(byte[] list, ushort id, byte[] file) => new(list) { DeletedId = id, DeletedFile = file };
@@ -43,7 +50,7 @@ public sealed class ProfileListChange
 
 /// <summary>
 /// A person's yes to creating, deleting, moving or using exactly one profile. It works once. Only make one when the person has just seen what will happen
-/// and pressed the button for it.
+/// and pressed the button for it. The one exception is <see cref="AutoSwitcher"/>, for a game that the person put on their list.
 /// </summary>
 public sealed class ListApproval(ProfileListChange change)
 {

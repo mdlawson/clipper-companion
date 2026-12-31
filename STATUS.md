@@ -1,6 +1,6 @@
 # Status and next steps
 
-As of 30 December 2026. Read this at the start of a session and keep it true: change it with the work, and remove what is done.
+As of 31 December 2026. Read this at the start of a session and keep it true: change it with the work, and remove what is done.
 
 ## Where it stands
 
@@ -17,18 +17,28 @@ The app matches Corsair's Web Hub for this keyboard, apart from calibration and 
 | Creating, copying and deleting profiles | yes | copying and deleting | all work |
 | Choosing the profile in use, moving profiles, "Active" that follows the keyboard | yes | yes | works |
 | Backups that no longer read everything again | yes | yes | moving a profile makes one and worked. How much time it saves was not measured |
+| Switching profiles for games, start with Windows | yes | yes | **not allowed yet**, the owner decides |
 | Corsair's .cprofile files | yes | yes | not needed. Files open correctly both ways between the app and Web Hub |
 
-The installed app of the owner was updated on 30 December 2026 with `tools/update-app.ps1`, to commit `d9bea5a`, and has all of this. Its backups are unchanged. The owner switched and moved profiles with it. It still says that both were never saved on a real keyboard: that note was removed after it.
+The installed app of the owner was updated on 30 December 2026 with `tools/update-app.ps1`, to commit `d9bea5a`, and has all of this but switching for games. Its backups are unchanged. The owner switched and moved profiles with it. It still says that both were never saved on a real keyboard: that note was removed after it.
 Macros that repeat and were saved with the version before play once until they are saved again. Update it only when the owner asks. That the app quits when the script asks, and asks about unsaved changes first, was seen with the simulated keyboard.
 
-UI tests in Windows Sandbox on 30 December 2026: the last full run passed all 82 in about 13 minutes, and all screenshots were looked at. In an earlier run,
+UI tests in Windows Sandbox on 31 December 2026: the last full run passed all 88, and all screenshots were looked at. In an earlier run,
 "Ctrl+click adds a key" failed once: its first plain click, on W, selected nothing. The cause is not known. If it comes back, look for a click that the app
 loses in `KeyboardView`; don't add a retry to the test, which would hide it. Tell the owner before a run: the window can take the focus, and they may be playing.
 
 ## Next
 
-Nothing is waiting to be built or tried. A small thing: when a profile can't be deleted because it is in use, the app still says to change it with Fn and then refresh.
+1. **Switching for games on the real keyboard.** Built and tested with the simulated keyboard only. Ask the owner. After their yes, remove
+   `NewKinds.AutomaticSwitching` from `NewKinds.Refused`, change `NewKindsTests` and `AutoSwitcherTests`, and update the installed app when they ask.
+2. Then let them try: a real game (also one with anti-cheat, whose file Windows may not name), whether a key press is missed during a switch, how long one takes,
+   and starting with Windows, which was never seen: neither the setting in Windows nor the start at sign-in, only the same start with `--tray`.
+
+Known limits: a game whose folder changes with each update, like some from the Microsoft Store, has to be added again. An older kind of Store app shows as
+`ApplicationFrameHost`, so it can't be told from others.
+When the app quits during a game, the keyboard stays on the profile of the game.
+
+A small thing: when a profile can't be deleted because it is in use, the app still says to change it with Fn and then refresh.
 "Use this profile" does that now, and no refresh is needed (`ProfileListSaver.DeleteProblem`).
 
 ## Open decisions, for the owner

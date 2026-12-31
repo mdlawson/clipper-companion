@@ -175,6 +175,14 @@
                 <Button
                     Grid.Row="4"
                     HorizontalAlignment="Stretch"
+                    AutomationProperties.AutomationId="GamesButton"
+                    Click="OnGames"
+                    Content="Switch for games…"
+                    IsEnabled="{x:Bind local:MainPage.Not(ViewModel.IsSaving), Mode=OneWay}"
+                    Visibility="{x:Bind local:MainPage.NotVisibility(ViewModel.IsBackupOpen), Mode=OneWay}" />
+                <Button
+                    Grid.Row="4"
+                    HorizontalAlignment="Stretch"
                     AutomationProperties.AutomationId="CloseBackupButton"
                     Click="OnCloseBackup"
                     Content="Back to the keyboard"

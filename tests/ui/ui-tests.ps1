@@ -121,7 +121,7 @@ function Save-Screenshot {
 }
 
 function Start-App {
-    param([string]$Mode)
+    param([string]$Mode, [switch]$IsHidden)
     if ($Mode -notlike '--simulate*') { throw 'These tests only use the simulated keyboard.' }
     if (-not $script:isBuilt) {
         # Built here because a restore started inside winapp can hang when its output is captured.
@@ -133,6 +133,7 @@ function Start-App {
     $script:appPid = [int]($text.Substring($text.IndexOf("`n{") + 1) | ConvertFrom-Json).ProcessId
     if ($script:appPid -le 0) { throw 'The app did not start.' }
     $script:isBuilt = $true
+    if ($IsHidden) { return }
     Invoke-Ui @('wait-for', 'BackUpButton', '-t', '15000') | Out-Null
     $script:hwnd = [string](Get-AppWindow)[0].hwnd
 }
@@ -319,6 +320,57 @@ function Open-BackupFile { param([string]$Path) Invoke-Ui @('invoke', 'BackupsBu
 
 function Invoke-MoreMenu { param([string]$Id) Invoke-Ui @('invoke', 'MoreButton'); Start-Sleep -Milliseconds 400; Invoke-Ui @('invoke', $Id) }
 
+# Starting the app a second time makes the copy that runs show its window.
+function Show-App {
+    # As the Start menu does it, but always with the simulated keyboard. Not with winapp, which ends the copy that runs.
+    $name = ([xml](Get-Content (Join-Path $project 'Package.appxmanifest') -Raw)).Package.Identity.Name
+    Invoke-There {
+        param($package)
+        Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices;
+            [ComImport, Guid("2e941141-7f97-4756-ba1d-9decde894a3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+            public interface IActivator { [PreserveSig] int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string app, [MarshalAs(UnmanagedType.LPWStr)] string arguments, int options, out uint process); }
+            public static class Starter { public static int Start(string app, string arguments) { uint process; return ((IActivator)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")))).ActivateApplication(app, arguments, 0, out process); } }'
+        $answer = [Starter]::Start("$((Get-AppxPackage $package).PackageFamilyName)!App", '--simulate')
+        if ($answer -ne 0) { throw "The app could not be started again: $answer" }
+    } $name
+    for ($i = 0; $i -lt 40; $i++) {
+        if ($window = @(Get-AppWindow)[0]) { $script:hwnd = [string]$window.hwnd; return }
+        Start-Sleep -Milliseconds 250
+    }
+    throw 'The window did not open.'
+}
+
+# Explorer opens it, because what a step in the sandbox starts itself ends with the step.
+function Start-Game { Invoke-There { param($path) & explorer.exe $path; Start-Sleep -Seconds 1 } $game; Get-GameWindow | Out-Null }
+
+function Stop-Game { Invoke-There { param($path) Get-Process winver -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $path } | Stop-Process -Force } $game }
+
+function Get-GameWindow {
+    for ($i = 0; $i -lt 40; $i++) {
+        $window = @(Invoke-WinApp @('ui', 'list-windows', '--json') | ConvertFrom-Json) | ForEach-Object { $_ } | Where-Object { $_.processName -like 'winver*' } | Select-Object -First 1
+        if ($window) { return $window }
+        Start-Sleep -Milliseconds 250
+    }
+    throw 'The program that stands for a game did not open.'
+}
+
+function Set-GameInFront {
+    for ($i = 0; $i -lt 8; $i++) {
+        $window = Get-GameWindow
+        if ($window.isForeground) { return }
+        # Windows refuses a plain request from a program that isn't in front itself. Restoring a minimised window does it.
+        Invoke-There {
+            param($handle)
+            Add-Type -Namespace ClipperTests -Name Front -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how);'
+            [void][ClipperTests.Front]::ShowWindow([IntPtr][long]$handle, 6)
+            Start-Sleep -Milliseconds 300
+            [void][ClipperTests.Front]::ShowWindow([IntPtr][long]$handle, 9)
+        } "$($window.hwnd)"
+        Start-Sleep -Milliseconds 250
+    }
+    throw 'The program that stands for a game did not come to the front.'
+}
+
 function Stop-App { Invoke-There { param($id) Stop-Process -Id $id -Force -ErrorAction SilentlyContinue } "$script:appPid"; Start-Sleep -Milliseconds 500 }
 
 function Assert-DesktopIsFree {
@@ -385,7 +437,7 @@ try {
     if ($Sandbox) { Start-Sandbox }
     else {
         $state = Join-Path (Get-TempState) 'SimulatedState'
-        if (Test-Path $state) { Get-ChildItem $state -Filter 'unfinished-save-*.json' | Remove-Item }
+        if (Test-Path $state) { Get-ChildItem $state | Where-Object { $_.Name -like 'unfinished-save-*.json' -or $_.Name -eq 'games.json' } | Remove-Item }
     }
     Start-App '--simulate'
     $script:filesThere = Get-FilesThere
@@ -1072,6 +1124,86 @@ try {
         Invoke-Ui @('wait-for', 'Everyday, Active', '--gone', '-t', '3000')
         Wait-Value 'ProfileTitle' 'Everyday' # what is on show stays
         Save-Screenshot '30-switched'
+    }
+    Stop-App
+
+    # Stands for a game: a small program that comes with Windows, also in the sandbox.
+    $game = Invoke-There { Join-Path $env:SystemRoot 'System32\winver.exe' }
+    Start-App '--simulate'
+    Test-UI 'The list of games starts empty' {
+        Wait-Value 'StatusTitle' 'Connected'
+        Start-Game
+        Invoke-Ui @('invoke', 'GamesButton')
+        Invoke-Ui @('wait-for', 'NoGames', '-t', '5000')
+        Wait-Enabled 'AddGameButton' $false
+        Save-Screenshot '31-no-games'
+    }
+    Test-UI 'A game is chosen by its file or from the running programs' {
+        Invoke-Ui @('invoke', 'GameFileButton')
+        Complete-FileDialog (Join-Path (Split-Path $game) 'cmd.exe') 'Open' '1148'
+        Wait-Value 'GameProgramPath' 'cmd.exe' -Contains
+        Select-Choice 'GameProgram' 'winver'
+        Wait-Value 'GameProgramPath' 'winver.exe' -Contains
+        Invoke-Ui @('invoke', 'GameProfile')
+        Start-Sleep -Milliseconds 400
+        $tree = Invoke-WinApp @('ui', 'inspect', '-w', $script:hwnd, '--depth', '25', '--json') | ConvertFrom-Json
+        $roots = @($tree.windows | ForEach-Object { $_.elements })
+        $behind = @(Find-Node @(Find-Node $roots { param($n) $n.automationId -eq 'ProfileList' }) { param($n) $n.type -eq 'ListItem' }).selector
+        $item = Find-Node $roots { param($n) $n.type -eq 'ListItem' -and $n.name -eq 'Games' } | Where-Object { $behind -notcontains $_.selector } | Select-Object -First 1
+        Invoke-Ui @('invoke', $item.selector)
+        Invoke-Ui @('invoke', 'AddGameButton')
+        Invoke-Ui @('wait-for', 'winver, Games', '-t', '3000')
+        Invoke-Ui @('invoke', 'StartWithWindows') # only pretended with the simulated keyboard
+        Save-Screenshot '32-game-list'
+        Invoke-Ui @('invoke', 'CloseButton')
+        Start-Sleep -Milliseconds 500
+    }
+    Test-UI 'A game in front gets its profile, and the one from before comes back' {
+        Invoke-Ui @('wait-for', 'Everyday, Active', '-t', '3000')
+        Set-GameInFront
+        Invoke-Ui @('wait-for', 'Games, Active', '-t', '10000')
+        Save-Screenshot '33-in-a-game'
+        Stop-Game
+        Invoke-Ui @('wait-for', 'Everyday, Active', '-t', '15000')
+        Invoke-Ui @('wait-for', 'Games, Active', '--gone', '-t', '3000')
+    }
+    Test-UI 'It also works from the tray, and stops when the list is turned off' {
+        Invoke-WinApp @('ui', 'invoke', 'Close', '--type', 'Button', '--root', 'AppWindow Custom Title Bar', '-w', $script:hwnd)
+        Start-Game
+        Set-GameInFront
+        Start-Sleep -Seconds 3
+        Show-App
+        Invoke-Ui @('wait-for', 'Games, Active', '-t', '2000')
+        Stop-Game
+        Invoke-Ui @('wait-for', 'Everyday, Active', '-t', '15000')
+        Invoke-Ui @('invoke', 'GamesButton')
+        Invoke-Ui @('wait-for', 'winver, Games', '-t', '5000')
+        Invoke-Ui @('invoke', 'GamesOn')
+        Invoke-Ui @('invoke', 'CloseButton')
+        Start-Sleep -Milliseconds 500
+        Start-Game
+        Set-GameInFront
+        Start-Sleep -Seconds 3
+        Invoke-Ui @('wait-for', 'Games, Active', '--gone', '-t', '1000')
+        Stop-Game
+    }
+    Stop-App
+    Start-App '--simulate --tray' -IsHidden
+    Test-UI 'Started by Windows, it only shows its icon, and starting it again opens the window' {
+        Start-Sleep -Seconds 3
+        if (-not (Test-AppRuns)) { throw 'The app quit.' }
+        if (Get-AppWindow) { throw 'The window is visible.' }
+        Show-App
+        Wait-Value 'StatusTitle' 'Connected'
+    }
+    Test-UI 'The list of games is kept, and a game can be removed' {
+        Invoke-Ui @('invoke', 'GamesButton')
+        Invoke-Ui @('wait-for', 'winver, Games', '-t', '5000')
+        Invoke-Ui @('invoke', 'winver, Games', '--type', 'ListItem')
+        Invoke-Ui @('invoke', 'RemoveGameButton')
+        Invoke-Ui @('wait-for', 'NoGames', '-t', '3000')
+        Invoke-Ui @('invoke', 'GamesOn')
+        Invoke-Ui @('invoke', 'CloseButton')
     }
     Stop-App
 

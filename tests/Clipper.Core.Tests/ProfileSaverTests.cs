@@ -1037,7 +1037,7 @@ public sealed class ProfileSaverTests : IDisposable
                 "new SettingsApproval(" => ("SettingsPart.cs", @"SettingsChanges\.Describe\("),
                 _ => ("ListPart.cs", @"Screen\.Say\(\$""\{title\}"),
             };
-            string[] expected = [.. ((string[])["MainPage.xaml.cs", part, .. approval == "new ListApproval(" ? (string[])["Rehearsal.cs"] : []]).Order()];
+            string[] expected = [.. ((string[])["MainPage.xaml.cs", part, .. approval == "new ListApproval(" ? (string[])["AutoSwitcher.cs", "Rehearsal.cs"] : []]).Order()];
             Assert.Equal(expected, code.Where(file => File.ReadAllText(file).Contains(approval)).Select(Path.GetFileName).Order());
             string page = File.ReadAllText(code.Single(file => Path.GetFileName(file) == "MainPage.xaml.cs"));
             Assert.Equal(2, page.Split(approval).Length);
@@ -1053,6 +1053,14 @@ public sealed class ProfileSaverTests : IDisposable
             Assert.Matches($@"(?s){describes}.*if \(Screen\.Ask\([^\n]*\) != (word|""yes"")\)\s*\{{\s*return null;\s*\}}\s*var approval = $", before);
             Assert.Equal(2, guide.Split("saver.Save(").Length);
         }
+
+        // Switching for a game has the person's list instead of a click. It can only choose the profile in use, and only the dialog adds to the list.
+        string switcher = File.ReadAllText(code.Single(file => Path.GetFileName(file) == "AutoSwitcher.cs"));
+        Assert.Matches(@"ProfileListChange change = ProfileListChange\.UseForGame\(list, id\);\s*ListResult result = saver\.Save\(new ListApproval\(change\)\);", switcher);
+        Assert.Equal((2, 2), (switcher.Split("new ListApproval(").Length, switcher.Split("ProfileListChange.").Length));
+        Assert.Equal(["AutoSwitcher.cs"], code.Where(file => File.ReadAllText(file).Contains(".UseForGame(")).Select(Path.GetFileName));
+        Assert.Equal(["GameRules.cs", "GamesViewModel.cs"], code.Where(file => File.ReadAllText(file).Contains("new GameRule(")).Select(Path.GetFileName).Order());
+        Assert.Equal(["GamesDialog.xaml.cs"], code.Where(file => File.ReadAllText(file).Contains(".AddGameAsync(")).Select(Path.GetFileName));
 
         // The rehearsal has nobody to ask, so it must only know a simulated keyboard that it made itself.
         string rehearsal = File.ReadAllText(code.Single(file => Path.GetFileName(file) == "Rehearsal.cs"));

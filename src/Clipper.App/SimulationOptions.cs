@@ -5,8 +5,8 @@ using Windows.Storage;
 
 namespace ClipperCompanion;
 
-/// <summary>Launch options for UI tests: --simulate, --simulate=missing, --simulate=conflict, --simulate=freeze, --simulate=sixlayers or --simulate=switching, and --theme=light or --theme=dark.</summary>
-internal sealed record SimulationOptions(string Mode, ElementTheme Theme)
+/// <summary>Launch options for UI tests: --simulate, --simulate=missing, --simulate=conflict, --simulate=freeze, --simulate=sixlayers or --simulate=switching, --theme=light or --theme=dark, and --tray to start as Windows would.</summary>
+internal sealed record SimulationOptions(string Mode, ElementTheme Theme, bool IsInTray)
 {
     private const string Option = "--simulate";
 
@@ -22,7 +22,7 @@ internal sealed record SimulationOptions(string Mode, ElementTheme Theme)
     {
         string? argument = arguments.FirstOrDefault(a => a.StartsWith(Option, StringComparison.OrdinalIgnoreCase));
         ElementTheme theme = arguments.Contains("--theme=dark") ? ElementTheme.Dark : arguments.Contains("--theme=light") ? ElementTheme.Light : ElementTheme.Default;
-        return argument is null ? null : new SimulationOptions(argument[Option.Length..].TrimStart('=').ToLowerInvariant(), theme);
+        return argument is null ? null : new SimulationOptions(argument[Option.Length..].TrimStart('=').ToLowerInvariant(), theme, arguments.Contains("--tray"));
     }
 
     public SimulatedKeyboard CreateKeyboard()

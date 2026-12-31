@@ -4,6 +4,7 @@ using ClipperCompanion.ViewModels;
 using CommunityToolkit.Mvvm.Input;
 using H.NotifyIcon.Core;
 using Microsoft.UI;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Windows.Graphics;
@@ -20,7 +21,11 @@ public sealed partial class MainWindow : Window
 
     private static readonly TimeSpan BetweenLooks = TimeSpan.FromSeconds(1.5);
 
+    private static readonly TimeSpan BetweenLooksAtFront = TimeSpan.FromSeconds(0.5);
+
     private readonly MainPage _page;
+    private readonly ProgramInFront _front = new();
+    private readonly DispatcherQueueTimer _watch;
     private readonly DispatcherTimer _follow = new() { Interval = BetweenLooks };
 
     public MainWindow(MainViewModel viewModel)
@@ -46,11 +51,20 @@ public sealed partial class MainWindow : Window
         // Only while the window is in front, so that nothing is sent during a game.
         _follow.Tick += (_, _) => _ = viewModel.FollowActiveProfileAsync();
         Activated += OnActivated;
+
+        // This one also runs while the window is hidden. It asks Windows only, and the keyboard hears of it when a game on the list came or went.
+        _watch = DispatcherQueue.CreateTimer();
+        _watch.Interval = BetweenLooksAtFront;
+        _watch.Tick += (_, _) => _ = viewModel.IsWatchingGames ? viewModel.SwitchForGameAsync(_front.Find()) : Task.CompletedTask;
+        _watch.Start();
         AppWindow.Closing += OnClosing;
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
     }
 
     public MainViewModel ViewModel { get; }
+
+    /// <summary>Starts with only the icon near the clock.</summary>
+    public void StartInTray() => TrayIcon.ForceCreate(enablesEfficiencyMode: false);
 
     [RelayCommand]
     public void ShowFromTray()

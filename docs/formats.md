@@ -154,6 +154,8 @@ still give the old value, and one 0.3 s later the new one (R).
 
 - **Backup** (`clipper-backup`), **profile** (`clipper-profile`), **keyboard settings** (`clipper-keyboard`) and **Game Mode**
   (`clipper-game-mode`): this project's own JSON formats, all version 1. The app opens files of version 1 whoever made them.
+- **List of games** (`clipper-game-rules`, version 1): `games.json` in the app's own folder. `isOn`, and `games` with the full path of a `program` and the
+  number of its `profile` file. Only this app reads it. A list that can't be read counts as empty.
 - **Corsair's .cprofile**: all W. A file that Web Hub made of a profile with two still colours and a few simple key actions opens in the app with every part as the
   keyboard stores it, and the app writes the same file, letter for letter. For one made-up profile with macros, text, Tap Lock and several actions, a file
   written this way was the same as Web Hub's own, and Web Hub opened it. Web Hub also opened a file from this app's own code on 29 December 2026, and showed all that was

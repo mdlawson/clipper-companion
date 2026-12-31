@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using Clipper.Core;
 using Clipper.Formats;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -65,11 +66,19 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>True after a save that may have left a lighting layer running, until the keyboard was unplugged.</summary>
     private bool _mayHaveLeftover;
     private bool _canFollow;
+    private readonly AutoSwitcher _switcher;
+    private bool _isSwitching;
+
+    /// <summary>What was said last about switching for a game, so that it goes away once that works again.</summary>
+    private string? _gameMessage;
     private ProfileSource? _opened;
     private IReadOnlyList<ProfileEntry> _entries = [];
 
-    public MainViewModel(KeyboardConnector keyboard, ProfileSaver saver, SettingsSaver settingsSaver, ProfileListSaver listSaver, BackupStore store, string oldBackupFolder, Action<Action> runOnUiThread)
+    public MainViewModel(KeyboardConnector keyboard, ProfileSaver saver, SettingsSaver settingsSaver, ProfileListSaver listSaver, BackupStore store, string oldBackupFolder, GameRulesStore gamesStore, StartWithWindows startup, Action<Action> runOnUiThread)
     {
+        (GameRules rules, string? gamesProblem) = gamesStore.Load();
+        _switcher = new AutoSwitcher(keyboard, listSaver) { Rules = rules };
+        Games = new GamesViewModel(rules, gamesProblem, changed => UseGamesAsync(changed, gamesStore), startup);
         _keyboard = keyboard;
         _saver = saver;
         _settingsSaver = settingsSaver;
@@ -107,6 +116,12 @@ public sealed partial class MainViewModel : ObservableObject
     public partial bool CanSaveSettings { get; private set; }
 
     public BackupsViewModel Backups { get; }
+
+    /// <summary>The games that get their own profile.</summary>
+    public GamesViewModel Games { get; }
+
+    /// <summary>Whether it matters which program is in front.</summary>
+    public bool IsWatchingGames => _switcher.IsWatching;
 
     /// <summary>The profiles of the opened backup, or else of the keyboard.</summary>
     public ObservableCollection<ProfileItem> Profiles { get; } = [];
@@ -264,6 +279,125 @@ public sealed partial class MainViewModel : ObservableObject
         finally
         {
             _keyboardLock.Release();
+        }
+    }
+
+    /// <summary>
+    /// Tells which program is in front, about twice a second while <see cref="IsWatchingGames"/>. When a game on the person's list came or went, the keyboard gets
+    /// the profile for it. That waits for a save, and nothing is sent after a failure until the next refresh.
+    /// </summary>
+    public async Task SwitchForGameAsync(string? program)
+    {
+        if (_isSwitching || !_switcher.See(program, Stopwatch.GetElapsedTime(0)) || State != ConnectionState.Connected || !_canFollow || MayFreeze || IsSaving || IsBackingUp
+            || _onKeyboard is not { } source || source.StoredFileOf(FileReferences.ProfileListId) is not { } list || !_keyboardLock.Wait(0))
+        {
+            return;
+        }
+
+        _isSwitching = true;
+        try
+        {
+            AutoSwitch done = await Task.Run(() => _switcher.Switch(list));
+            if (source == _onKeyboard)
+            {
+                ShowSwitch(done, source, list);
+            }
+        }
+        catch (Exception e) when (e is KeyboardException or IOException)
+        {
+            _canFollow = false;
+            if (e is KeyboardFrozenException)
+            {
+                ShowStuck();
+            }
+
+            SayAboutGame("Not switched for a game", $"{e.Message} Refresh to go on.", BackupOutcome.Failed);
+        }
+        finally
+        {
+            _isSwitching = false;
+            _keyboardLock.Release();
+        }
+    }
+
+    private void ShowSwitch(AutoSwitch done, ProfileSource source, byte[] list)
+    {
+        if (done is { Change.UsedId: { } used, Result: { Outcome: ListOutcome.Done, IsModeUncertain: false, Problem: null } })
+        {
+            source.SwitchTo(FileReferences.ProfileIds(list).ToList().IndexOf(used)); // nothing else changed
+            ShowEdits();
+        }
+
+        if (done.Problem is null && done.Result?.IsModeUncertain != true)
+        {
+            if (_gameMessage is not null && OutcomeDetail == _gameMessage)
+            {
+                Outcome = BackupOutcome.None;
+            }
+
+            _gameMessage = null;
+            return;
+        }
+
+        if (done.Result is not { } result || done.Change?.UsedId is not { } id)
+        {
+            SayAboutGame($"Not switched for {done.Game?.Name}", done.Problem!, BackupOutcome.SavedWithProblems);
+            return;
+        }
+
+        string name = source.Entries.FirstOrDefault(entry => entry.FileId == id)?.Profile?.Name ?? "its profile";
+        if (result.IsFrozen)
+        {
+            ShowStuck();
+        }
+
+        _canFollow &= result is { Outcome: ListOutcome.NotChanged, IsModeUncertain: false }; // otherwise it is better to read everything again
+        (string title, string detail, BackupOutcome outcome) = SaveMessages.For(result, name, done.Change);
+        SayAboutGame(done.Game is { } game && !result.IsDone ? $"{title} for {game.Name}" : title, detail, outcome);
+        if (result.IsFrozen || result.IsModeUncertain)
+        {
+            (_unplugMessage, _isUnplugDone) = (OutcomeDetail, result.IsFrozen);
+        }
+    }
+
+    private void SayAboutGame(string title, string detail, BackupOutcome outcome)
+    {
+        Outcome = BackupOutcome.None;
+        (OutcomeTitle, OutcomeDetail, Outcome) = (title, detail, outcome);
+        _gameMessage = detail;
+    }
+
+    /// <summary>Gets the list ready to be shown.</summary>
+    public Task LoadGamesAsync()
+    {
+        IReadOnlyList<ProfileEntry> entries = (_onKeyboard ?? _lastOnKeyboard)?.Entries ?? [];
+        string paused = _switcher.Problem ?? (State != ConnectionState.Connected ? "The keyboard is not connected."
+            : MayFreeze ? "A profile has more lighting layers than the keyboard can clear. Follow the note about it first."
+            : !_canFollow ? "The keyboard did not answer as expected. Refresh to go on." : "");
+        return Games.LoadAsync([.. entries.Select((entry, i) => new ProfileChoice(entry.FileId, entry.Profile?.Name ?? $"Profile {i + 1}"))], paused);
+    }
+
+    /// <summary>The list counts even when it can't be kept: a line that was removed must not switch any more.</summary>
+    private async Task<string> UseGamesAsync(GameRules rules, GameRulesStore store)
+    {
+        await _keyboardLock.WaitAsync(); // a switch may be under way
+        try
+        {
+            _switcher.Rules = rules;
+        }
+        finally
+        {
+            _keyboardLock.Release();
+        }
+
+        try
+        {
+            await Task.Run(() => store.Save(rules));
+            return "";
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return $"The list counts until the app is closed, but could not be saved. {e.Message}";
         }
     }
 
@@ -683,6 +817,11 @@ public sealed partial class MainViewModel : ObservableObject
         }
         else
         {
+            if (result.IsDone && approval.Change.DeletedId is { } deleted)
+            {
+                await Games.ForgetProfileAsync(deleted); // its number may be given to a new profile
+            }
+
             await RefreshCommand.ExecuteAsync(null);
             if (result.IsDone && (isDeleted || isCreated) && _opened is null && _entries.Count > 0)
             {

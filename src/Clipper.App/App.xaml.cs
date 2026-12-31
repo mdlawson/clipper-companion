@@ -48,7 +48,8 @@ public partial class App : Application
         DispatcherQueue dispatcher = DispatcherQueue.GetForCurrentThread();
         var store = new BackupStore(backupFolder, saver.Unfinished);
         string oldBackupFolder = simulation?.OldBackupFolder ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-        var viewModel = new MainViewModel(keyboard, saver, settingsSaver, listSaver, store, oldBackupFolder, action => dispatcher.TryEnqueue(() => action()));
+        var viewModel = new MainViewModel(keyboard, saver, settingsSaver, listSaver, store, oldBackupFolder,
+            new GameRulesStore(Path.Combine(simulation?.StateFolder ?? local, "games.json")), new StartWithWindows(isPretended: simulation is not null), action => dispatcher.TryEnqueue(() => action()));
         _window = new MainWindow(viewModel);
         if (simulation is not null && _window.Content is FrameworkElement content)
         {
@@ -63,7 +64,15 @@ public partial class App : Application
 
         instance.Activated += (_, _) => dispatcher.TryEnqueue(_window.ShowFromTray);
         _quitSignal = new QuitSignal(simulation is not null, () => dispatcher.TryEnqueue(_window.QuitIfIdle));
-        _window.Activate();
+        if (simulation?.IsInTray ?? AppInstance.GetCurrent().GetActivatedEventArgs()?.Kind == ExtendedActivationKind.StartupTask)
+        {
+            _window.StartInTray();
+        }
+        else
+        {
+            _window.Activate();
+        }
+
         await viewModel.RefreshCommand.ExecuteAsync(null);
     }
 }

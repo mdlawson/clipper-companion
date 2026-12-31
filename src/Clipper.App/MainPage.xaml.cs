@@ -312,6 +312,12 @@ public sealed partial class MainPage : Page
         return (await picker.PickSingleFileAsync())?.Path;
     }
 
+    private async void OnGames(object sender, RoutedEventArgs e)
+    {
+        await ViewModel.LoadGamesAsync();
+        await ShowAsync(new GamesDialog(ViewModel.Games));
+    }
+
     private async void OnBackups(object sender, RoutedEventArgs e)
     {
         await ViewModel.Backups.LoadAsync();

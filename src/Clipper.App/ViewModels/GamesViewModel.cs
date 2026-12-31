@@ -37,8 +37,7 @@ public sealed partial class GamesViewModel(GameRules rules, string? problem, Fun
 
     public string Explanation { get; } =
         $"When a program on this list comes to the front, the keyboard switches to its profile without asking. {AutoSwitcher.BeforeLeaving.TotalSeconds:0} seconds after you leave it, the profile from before comes back. "
-        + "If you switch with the Fn keys meanwhile, your choice stays. What is stored in the profiles never changes. The app has to be running, and can stay near the clock."
-        + (UntriedChanges.ForList([NewKinds.AutomaticSwitching]).Count > 0 ? " This was never tried on a real keyboard." : "");
+        + "If you switch with the Fn keys meanwhile, your choice stays. What is stored in the profiles never changes. The app has to be running, but its window can be closed.";
 
     public ObservableCollection<GameItem> Items { get; } = [];
 

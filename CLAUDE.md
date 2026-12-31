@@ -49,7 +49,7 @@ Builds, unit tests and other work that shows nothing on screen can go ahead with
 - `docs/formats.md` ("What worked on the real keyboard") says exactly what was tried there. Never claim more than that. Logs of trials belong in `reports/`, which git ignores. Don't delete any that are there.
 - Only USB 1b1c:2b31 is supported. Other models need testing by someone who owns one.
 - The real keyboard froze several times before the limit of five lighting layers was known (see "Saving a profile"). Read a real keyboard only when the owner asks for it.
-- What was never saved on a real keyboard is listed in `UntriedChanges` (now only switching for games), and the app says so before a save, or in the window with the list of games. Remove a kind there once the owner has seen it work. Passing tests don't show that it is safe: the simulated keyboard only knows what we worked out or guessed.
+- What was never saved on a real keyboard is listed in `UntriedChanges` (now empty), and the app says so before a save. Remove a kind there once the owner has seen it work. Passing tests don't show that it is safe: the simulated keyboard only knows what we worked out or guessed.
 - `NewKinds` lists changes that a real keyboard must refuse. It is empty: the owner agreed to switching for games on 31 December 2026, to the order of the profiles and the profile in use on 30 December 2026, and to all others (animated effects on chosen keys, macros, typed text, several actions on one key, the settings outside the profiles, and creating and deleting profiles) on 29 December 2026. A new kind of change goes on it first. `ProfileSaver`, `SettingsSaver` and `ProfileListSaver` check it before opening the keyboard, and only `SimulatedKeyboard` is exempt. `ProtocolChannel` follows the same list. Remove a line there only after the owner agreed to try exactly that kind.
 - Never run the app without `--simulate`, or read the real keyboard, unless the owner asked for it.
 - Never commit backups, profiles or reports from a real keyboard: they can hold macros. Tests use made-up data.
@@ -150,12 +150,12 @@ After a failure it stops until the next refresh.
 ## Switching for games
 
 The person makes a list of programs with a profile for each. While one of them is in front, the keyboard uses its profile. The owner agreed to this on
-31 December 2026: a line on the list is the standing yes to its later switches, which need no click. The same day they allowed it on the real keyboard. It is in `UntriedChanges` until they have seen it work.
+31 December 2026: a line on the list is the standing yes to its later switches, which need no click. The same day they allowed it on the real keyboard. It worked there.
 
 - `AutoSwitcher` (in `Clipper.Core`) decides and switches. It is the only place that makes a `ListApproval` without a click, only for `ProfileListChange.UseForGame`. That
   has the kinds `ActiveProfile` and `AutomaticSwitching`, and `SwitchGuard` allows nothing but property 110. A test checks who may do this. Never give it any other change.
 - Only the Add button of `GamesDialog` adds a line. Deleting a profile in the app removes its lines, because its number can be given to a new profile.
-- The rules: a program is known by its full path and a profile by the number of its file. The profile from before comes back when something else was in front for
+- The rules: a program is known by its full path, or by one that differs only in the numbers of its folders (`GameRules.Find`), because updates move some games, and a profile by the number of its file. The profile from before comes back when something else was in front for
   3 seconds. If the person switched meanwhile, their choice stays. From one game to the next, the profile from before the first is kept for later.
 - Each visit is tried once. Nothing is switched during a save or a backup, while another program for the keyboard is found, when a profile has more than five
   lighting layers, or after a failure until the next refresh.

@@ -181,7 +181,7 @@ public sealed class AutoSwitcherTests : IDisposable
         Assert.Equal((Games, "mode 2|use 2|mode 1"), (InUse, Writes()));
         ProfileListChange change = ProfileListChange.UseForGame(List(), Games);
         Assert.Equal(["the profile in use", "switching to the profile of a game"], change.Kinds);
-        Assert.Equal(["switching to the profile of a game"], UntriedChanges.ForList(change.Kinds)); // until the owner has seen it work
+        Assert.Empty(UntriedChanges.ForList(change.Kinds));
         ProtocolChannel channel = ProtocolChannel.ForList(new OnlyReal(), new ListApproval(change));
         Assert.Throws<InvalidOperationException>(() => channel.Guard = (ListGuard)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(ListGuard)));
     }
@@ -276,6 +276,33 @@ public sealed class AutoSwitcherTests : IDisposable
         Assert.Empty(rules.WithoutProfile(Café).Rules);
         Assert.Null(rules.Find(@"D:\Other\shooter.exe"));
         Assert.Throws<InvalidDataException>(() => rules.With(new GameRule("shooter.exe", Café)));
+    }
+
+    [Theory]
+    [InlineData(@"C:\Games\Storm\Versions\Base91418\Storm_x64.exe", @"c:\games\storm\versions\base102264\storm_x64.exe", true)]
+    [InlineData(@"C:\Store\Maker.Game_1.2.3.0_x64__abc\Game.exe", @"C:\Store\Maker.Game_1.10.0_x64__abc\Game.exe", true)]
+    [InlineData(@"C:\Games\Storm\Versions\Base91418\Storm_x64.exe", @"C:\Games\Storm\Versions\Test91418\Storm_x64.exe", false)]
+    [InlineData(@"C:\Games\Storm\Versions\Base91418\Storm_x64.exe", @"C:\Games\Storm\Versions\Base\Storm_x64.exe", false)]
+    [InlineData(@"C:\Games\Storm\Versions\Base91418\Storm_x64.exe", @"C:\Games\Storm\Base91418\Storm_x64.exe", false)]
+    [InlineData(@"C:\Games\Storm\Storm1.exe", @"C:\Games\Storm\Storm2.exe", false)]
+    public void AGameIsStillFoundWhenAnUpdateMovesIt(string added, string running, bool isFound)
+    {
+        GameRules rules = GameRules.None.With(new GameRule(added, Games));
+        Assert.Equal(isFound, rules.Find(running) is not null);
+
+        // The exact path always wins, and adding or removing one leaves the other alone.
+        GameRules both = rules.With(new GameRule(running, Café));
+        Assert.Equal((2, Games, Café), (both.Rules.Count, both.Find(added)!.ProfileId, both.Find(running)!.ProfileId));
+        Assert.Equal([new GameRule(added, Games)], both.Without(running).Rules);
+    }
+
+    [Fact]
+    public void AMovedGameIsSwitchedLikeBefore()
+    {
+        _switcher.Rules = GameRules.None.With(new GameRule(@"C:\Games\Storm\Base1\storm.exe", Games));
+        Assert.Equal(Games, Look(@"C:\Games\Storm\Base2\storm.exe")!.Change?.UsedId);
+        Assert.Null(Look(@"C:\Games\Storm\Base2\storm.exe", 60));
+        Assert.Equal(Everyday, Leave());
     }
 
     private static TimeSpan At(double seconds) => TimeSpan.FromSeconds(seconds);

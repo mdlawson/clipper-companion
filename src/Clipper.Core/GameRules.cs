@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Clipper.Core;
 
@@ -14,7 +15,7 @@ public sealed record GameRule(string Program, ushort ProfileId)
 /// The person's list of programs. Each line is their standing yes to switching to that profile, and back, without asking again. Only which profile is
 /// in use may change that way. docs/formats.md has the file.
 /// </summary>
-public sealed class GameRules
+public sealed partial class GameRules
 {
     public const string FileFormat = "clipper-game-rules";
     private const int Version = 1;
@@ -30,7 +31,12 @@ public sealed class GameRules
 
     public IReadOnlyList<GameRule> Rules { get; }
 
-    public GameRule? Find(string? program) => Rules.FirstOrDefault(rule => rule.Program.Equals(program, StringComparison.OrdinalIgnoreCase));
+    /// <summary>
+    /// The line for a program. Some games are in a folder with a version number, which changes with each update. So without a line for exactly this path, one counts
+    /// whose path differs only in the numbers of its folders.
+    /// </summary>
+    public GameRule? Find(string? program) => FindExactly(program)
+        ?? (program is null ? null : Rules.FirstOrDefault(rule => WithoutNumbers(rule.Program).Equals(WithoutNumbers(program), StringComparison.OrdinalIgnoreCase)));
 
     public GameRules Turn(bool isOn) => new(isOn, Rules);
 
@@ -38,7 +44,7 @@ public sealed class GameRules
     /// <exception cref="InvalidDataException">It isn't the full path of a program.</exception>
     public GameRules With(GameRule rule) => new(IsOn, [.. Without(rule.Program).Rules, Checked(rule)]);
 
-    public GameRules Without(string program) => new(IsOn, [.. Rules.Where(rule => rule != Find(program))]);
+    public GameRules Without(string program) => new(IsOn, [.. Rules.Where(rule => rule != FindExactly(program))]);
 
     /// <summary>For a profile that was deleted. Its number can be given to a new one later.</summary>
     public GameRules WithoutProfile(ushort id) => new(IsOn, [.. Rules.Where(rule => rule.ProfileId != id)]);
@@ -68,6 +74,13 @@ public sealed class GameRules
             throw new InvalidDataException("The list of games can't be read.");
         }
     }
+
+    private GameRule? FindExactly(string? program) => Rules.FirstOrDefault(rule => rule.Program.Equals(program, StringComparison.OrdinalIgnoreCase));
+
+    private static string WithoutNumbers(string program) => Path.Combine(Numbers.Replace(Path.GetDirectoryName(program) ?? "", "#"), Path.GetFileName(program));
+
+    [GeneratedRegex(@"[0-9]+(\.[0-9]+)*")]
+    private static partial Regex Numbers { get; }
 
     private static GameRule Checked(GameRule rule) =>
         Path.IsPathFullyQualified(rule.Program) && Path.GetExtension(rule.Program).Equals(".exe", StringComparison.OrdinalIgnoreCase)

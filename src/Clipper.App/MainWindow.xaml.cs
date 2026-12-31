@@ -63,7 +63,7 @@ public sealed partial class MainWindow : Window
 
     public MainViewModel ViewModel { get; }
 
-    /// <summary>Starts with only the icon near the clock.</summary>
+    /// <summary>Starts with only the tray icon.</summary>
     public void StartInTray() => TrayIcon.ForceCreate(enablesEfficiencyMode: false);
 
     [RelayCommand]

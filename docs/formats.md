@@ -155,7 +155,7 @@ still give the old value, and one 0.3 s later the new one (R).
 - **Backup** (`clipper-backup`), **profile** (`clipper-profile`), **keyboard settings** (`clipper-keyboard`) and **Game Mode**
   (`clipper-game-mode`): this project's own JSON formats, all version 1. The app opens files of version 1 whoever made them.
 - **List of games** (`clipper-game-rules`, version 1): `games.json` in the app's own folder. `isOn`, and `games` with the full path of a `program` and the
-  number of its `profile` file. Only this app reads it. A list that can't be read counts as empty.
+  number of its `profile` file. Numbers in the folders of the path may differ, and an exact path goes first. Only this app reads it. A list that can't be read counts as empty.
 - **Corsair's .cprofile**: all W. A file that Web Hub made of a profile with two still colours and a few simple key actions opens in the app with every part as the
   keyboard stores it, and the app writes the same file, letter for letter. For one made-up profile with macros, text, Tap Lock and several actions, a file
   written this way was the same as Web Hub's own, and Web Hub opened it. Web Hub also opened a file from this app's own code on 29 December 2026, and showed all that was
@@ -198,6 +198,7 @@ times, on the keys named here. The other ones of a kind are stored in the same w
 | Deleting a profile | The last of five. The other four still had their lights and typed |
 | Creating a profile | The deleted one, made again from a backup in the same place. It was read back complete, and works. A copy, and a new profile with the default settings, were made with the app by the owner on 30 December 2026, and work |
 | Choosing the profile in use, and moving a profile | Done with the app by the owner on 30 December 2026. Both worked, and "Active" in the app changed as expected. Which profiles and places were tried wasn't noted |
+| Switching for games | Done with the app by the owner on 31 December 2026: "Switching seems to work ok". Which games were tried, and whether a key press was missed, wasn't noted |
 
 Except for the repair and what the owner did with the app, what was there before was put back every time and compared as a whole. The profile that was created again has a new change time and
 new file numbers.

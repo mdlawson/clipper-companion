@@ -143,7 +143,7 @@
         <StackPanel>
             <CheckBox
                 AutomationProperties.AutomationId="StartWithWindows"
-                Content="Start the app with Windows, near the clock"
+                Content="Start with Windows, hidden in the system tray"
                 IsChecked="{x:Bind local:MainPage.Checked(ViewModel.StartsWithWindows), Mode=TwoWay, BindBack=OnStartupChecked}"
                 IsEnabled="{x:Bind local:GamesDialog.HasNoText(ViewModel.StartupNote), Mode=OneWay}" />
             <TextBlock

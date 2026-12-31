@@ -20,7 +20,7 @@ The app matches Corsair's Web Hub for this keyboard, apart from calibration and 
 | Switching profiles for games, start with Windows | yes | yes | allowed on 31 December 2026, not tried yet |
 | Corsair's .cprofile files | yes | yes | not needed. Files open correctly both ways between the app and Web Hub |
 
-The installed app of the owner was updated on 30 December 2026 with `tools/update-app.ps1`, to commit `d9bea5a`, and has all of this but switching for games. Its backups are unchanged. The owner switched and moved profiles with it. It still says that both were never saved on a real keyboard: that note was removed after it.
+The installed app of the owner was updated on 31 December 2026 with `tools/update-app.ps1`, to commit `cb7961a`, and has all of this. Its backups are unchanged. The owner switched and moved profiles with the version before.
 Macros that repeat and were saved with the version before play once until they are saved again. Update it only when the owner asks. That the app quits when the script asks, and asks about unsaved changes first, was seen with the simulated keyboard.
 
 UI tests in Windows Sandbox on 31 December 2026: the last full run passed all 88, and all screenshots were looked at. In an earlier run,

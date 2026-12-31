@@ -5,7 +5,7 @@ an emulator, "read" that it was only seen in the code. Limits are in [firmware.m
 
 ## Actions while Ctrl, Alt or Shift is held
 
-The owner decided to leave this out on 29 December 2026.
+Left out on purpose: the PC would still see Ctrl, Alt or Shift.
 
 - An action has flags 4 for Ctrl, 8 for Alt and 10 for Shift (hexadecimal). Bit 3, 4 or 5 in that key's switches must be cleared. (emulated for Ctrl)
 - The PC still sees that Ctrl, Alt or Shift is held. With two of them held, the key does its normal action.
@@ -29,7 +29,7 @@ Property 74 says what is blocked while property 69 is on. Add up: 1 Win keys, 2 
 ## Changing the profile from the PC
 
 Property 110 is the position of the profile in use, from 0. Writing it only stores the number: the keyboard loads that profile when it goes from
-mode 2 back to mode 1. (emulated) The app does this, and it worked on the real keyboard on 30 December 2026, see "Moving profiles" in `CLAUDE.md`.
+mode 2 back to mode 1. (emulated) The app does this, and it worked on the real keyboard, see "Moving profiles" in [saving.md](saving.md).
 
 ## The colour with Fn held
 

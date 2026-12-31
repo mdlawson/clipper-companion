@@ -3,8 +3,13 @@
 An unofficial Windows app for the Corsair Clipper Pro Mini 60 keyboard (USB 1b1c:2b31). It changes the keyboard's profiles without Corsair's Web
 Hub: a colour for every key, effects, key assignments, tap and hold, press distances, Rapid Trigger and FlashTap. It also makes backups.
 
-Not affiliated with Corsair. Only firmware 2.0.70 is supported. It is early: what was never tried on a real keyboard comes with
-a warning.
+![The app with a colour for each key](docs/images/lighting.png)
+
+Not affiliated with Corsair.
+
+> **Use it at your own risk.** The app writes to the keyboard's memory, in a way that was worked out without Corsair's help. It was only tried on one keyboard, with firmware 2.0.70,
+> and it saves to no other firmware. It shows what will change and asks before each save, and makes a backup first. Still, a save could go wrong, and there is [no warranty](LICENSE).
+> [STATUS.md](STATUS.md) says what was never checked.
 
 ## What you need
 
@@ -23,6 +28,7 @@ In PowerShell, from this folder:
 dotnet build src/Clipper.App
 dotnet test tests/Clipper.Formats.Tests
 dotnet test tests/Clipper.Core.Tests
+dotnet test tests/Clipper.ViewModels.Tests
 ```
 
 NuGet gets the packages the first time, in the versions of the `packages.lock.json` files. `dotnet test tests/Clipper.Firmware.Tests` also runs
@@ -36,10 +42,10 @@ With a simulated keyboard:
 winapp run src/Clipper.App --detach -- --simulate
 ```
 
-`--simulate=missing`, `conflict`, `freeze` or `sixlayers` show what the app does when something is wrong, and `--theme=light` or `--theme=dark` choose
-the colours. It is called "Clipper Companion (dev)" and has its own backups, so it never replaces an installed version. Without `--simulate` it reads the real keyboard. It only writes when you press a button and confirm, apart from switching profiles for the games on your own list.
+`--simulate=missing`, `conflict`, `freeze` or `sixlayers` show what the app does when something is wrong. With `switching` and `replug`, somebody
+switches the profile with the keys, or unplugs the keyboard and plugs it in again, 8 seconds after the start. `--theme=light` and `--theme=dark` choose the colours. The app is called "Clipper Companion (dev)" and has its own backups, so it never replaces an installed version. Without `--simulate` it reads the real keyboard. It only writes when you press a button and confirm, apart from switching profiles for the games on your own list.
 
-`tests/ui/ui-tests.ps1 -DesktopIsFree` tests the window with the simulated keyboard. It takes over the mouse and the keyboard for about five minutes.
+`tests/ui/ui-tests.ps1 -DesktopIsFree` tests the window with the simulated keyboard. It takes over the mouse and the keyboard for about 15 minutes.
 With `-Sandbox` instead, it runs in Windows Sandbox. That has to be turned on in Windows and opened once from the Start menu, and its window must not be minimised. The script moves that window off the screen, because otherwise some tests would move your own mouse pointer. The script turns off Smart App Control inside that sandbox only, because it would block the app.
 
 ## Install or update
@@ -50,8 +56,8 @@ copy to quit first, which finishes a save and asks about unsaved changes. Backup
 ## Guided test on a real keyboard
 
 `dotnet run --project tools/Clipper.GuidedTest -- --simulate` shows how it goes without a keyboard. With `--real-keyboard` it changes one profile
-of your keyboard, asks you to try some keys, and puts the profile back. It asks before every save. `--session=2` (macros and settings) and `--session=3`
-(creating and deleting a profile) follow the same steps.
+of your keyboard, asks you to try some keys, and puts the profile back. It asks before every save. The other sessions follow the same steps: `--session=2` (macros and settings),
+`--session=3` (creating and deleting a profile), `--session=4` (Game Mode) and `--session=5` (effects on chosen keys).
 
 ## More
 
@@ -59,7 +65,9 @@ of your keyboard, asks you to try some keys, and puts the profile back. It asks 
 - [docs/firmware.md](docs/firmware.md): limits and answers of the firmware
 - [docs/fn-layer.md](docs/fn-layer.md): what keys do with Fn
 - [docs/ideas.md](docs/ideas.md): notes on later features and other keyboards
-- [STATUS.md](STATUS.md): what is done and what comes next
-- [CLAUDE.md](CLAUDE.md): the rules for working on this, for Claude and for people. You don't need Claude for anything here.
+- [docs/saving.md](docs/saving.md): how the app writes to the keyboard, and why
+- [STATUS.md](STATUS.md): known limits, what was never checked, and plans
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to help, and [CLAUDE.md](CLAUDE.md), the rules for changing the code. You don't need Claude for anything here
+- [SECURITY.md](SECURITY.md): how to report a security problem
 
-Never commit a backup or a profile from a real keyboard: macros and typed text are private.
+The code is under the [MIT licence](LICENSE). [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists what it uses from others.

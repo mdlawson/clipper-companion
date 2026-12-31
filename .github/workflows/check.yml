@@ -1,0 +1,35 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# The tests against Corsair's firmware aren't here, because they download it. CONTRIBUTING.md says when to run them.
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+      RestoreLockedMode: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet test tests/Clipper.Formats.Tests
+      - run: dotnet test tests/Clipper.ViewModels.Tests
+      - run: dotnet test tests/Clipper.Core.Tests
+      - run: dotnet build src/Clipper.App
+      - run: dotnet build src/Clipper.App -c Release
+      - run: dotnet build tools/Clipper.GuidedTest
+      - run: dotnet build tests/Clipper.Firmware.Tests

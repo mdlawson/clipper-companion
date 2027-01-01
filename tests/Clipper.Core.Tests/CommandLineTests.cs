@@ -44,7 +44,7 @@ public sealed partial class CommandLineTests : IDisposable
     {
         string help = Run("help", "format").Output;
         Assert.All(Keys.SendNames, name => Assert.Contains(name, help));
-        Assert.All(Keys.OnBoard(isIso: true).Select(Keys.Label), name => Assert.Contains(name, help));
+        Assert.All(KeyboardModel.Clipper.Iso.Keys.Select(Keys.Label), name => Assert.Contains(name, help));
         Assert.All(AnimatedEffect.All, effect => Assert.Contains($"\"{effect.Name}\"", help));
         Assert.All((string[])["name", "note", "sources", "programs"], section => Assert.Contains($"\n\"{section}\" ", help));
     }

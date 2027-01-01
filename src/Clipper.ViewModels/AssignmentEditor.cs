@@ -53,22 +53,22 @@ public sealed partial class AssignmentEditor : EditorViewModel
     public bool CanEdit => !IsFnLayer && Edits?.Document.CanChangeActions == true && Selected is [not Keys.Fn];
 
     /// <summary>What a key does with Fn can be changed.</summary>
-    public bool CanEditWithFn => IsFnLayer && Edits?.Document.CanChangeActions == true && Selected is [var key] && !FnLayer.IsFixed(key);
+    public bool CanEditWithFn => IsFnLayer && Edits?.Document.CanChangeActions == true && Selected is [var key] && !Edits.Model.Fn.IsFixed(key);
 
     /// <summary>What the symbols on the keys mean, while no key is selected.</summary>
     public bool IsLegendShown => IsFnLayer && Selected.Count == 0;
 
     public string BuiltInText => !CanEditWithFn ? ""
-        : FnLayer.BuiltIn(Key) is { } fn ? $"Built in: Fn+{Keys.Label(Key)} will {fn.Action}."
+        : Edits!.Model.Fn.BuiltIn(Key) is { } fn ? $"Built in: Fn+{Keys.Label(Key)} will {fn.Action}."
         : $"Fn+{Keys.Label(Key)} has no built-in function.";
 
     /// <summary>What the key loses, or an empty text.</summary>
-    public string ReplacedText => !CanEditWithFn || !HasFnChange || FnLayer.BuiltIn(Key) is not { } fn ? ""
+    public string ReplacedText => !CanEditWithFn || !HasFnChange || Edits!.Model.Fn.BuiltIn(Key) is not { } fn ? ""
         : $"Fn+{Keys.Label(Key)} will no longer {fn.Action}.";
 
     public bool CanResetFn => CanEditWithFn && HasFnChange;
 
-    public bool CanTurnOffFn => CanEditWithFn && FnLayer.BuiltIn(Key) is not null && Edits!.WithFn(Key) != ProfileDocument.Nothing;
+    public bool CanTurnOffFn => CanEditWithFn && Edits!.Model.Fn.BuiltIn(Key) is not null && Edits!.WithFn(Key) != ProfileDocument.Nothing;
 
     /// <summary>What to do first, or why nothing can be changed.</summary>
     public string Help => Edits is null ? "This profile can only be looked at."
@@ -76,7 +76,7 @@ public sealed partial class AssignmentEditor : EditorViewModel
         : Selected.Count == 0 ? IsFnLayer ? "Select a key to change what it does with Fn held." : "Select a key to change what it does."
         : Selected.Count > 1 ? "Select a single key to change what it does."
         : Key == Keys.Fn ? "The Fn key can't be changed."
-        : IsFnLayer && FnLayer.IsFixed(Key) ? $"What {Keys.Label(Key)} does with Fn can't be changed. The keyboard uses it to {FnLayer.BuiltIn(Key)!.Action}."
+        : IsFnLayer && Edits!.Model.Fn.IsFixed(Key) ? $"What {Keys.Label(Key)} does with Fn can't be changed. The keyboard uses it to {Edits!.Model.Fn.BuiltIn(Key)!.Action}."
         : "";
 
     public bool IsRemap => CanEdit && CurrentKind == AssignmentKind.Remap;
@@ -211,7 +211,7 @@ public sealed partial class AssignmentEditor : EditorViewModel
 
     public void Record(int scanCode, bool isExtended, bool isDown, TimeSpan time)
     {
-        if (_recorder?.Add(scanCode, isExtended, isDown, Edits?.Original.IsIso == true, time) == true)
+        if (_recorder?.Add(scanCode, isExtended, isDown, Edits?.Original.Layout.IsIso == true, time) == true)
         {
             OnPropertyChanged(nameof(MacroSteps));
         }
@@ -227,7 +227,7 @@ public sealed partial class AssignmentEditor : EditorViewModel
         ActionRow.Show(Actions, MultiAction?.Actions ?? [], ChangeAction);
         if (CanEditWithFn)
         {
-            string[] standard = FnLayer.BuiltIn(Key) is null ? [ProfileDocument.Nothing] : [BuiltInJob, ProfileDocument.Nothing];
+            string[] standard = Edits!.Model.Fn.BuiltIn(Key) is null ? [ProfileDocument.Nothing] : [BuiltInJob, ProfileDocument.Nothing];
             WithFn.Show([.. standard, .. Keys.SendNames], Edits!.HasFnMacro(Key) ? FnMacro : Edits.WithFn(Key) ?? standard[0]);
         }
 

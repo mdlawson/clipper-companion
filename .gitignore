@@ -52,7 +52,8 @@ tests/ui/artifacts/
 
 # Corsair's firmware. Never commit it.
 tests/Clipper.Firmware.Tests/.cache/
-CLIPPERPROMINI60*
+CLIPPERPROMINI60_*
+VANGUARDPRO96_*
 
 # Notes about one PC
 CLAUDE.local.md

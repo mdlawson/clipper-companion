@@ -127,7 +127,7 @@ public sealed class BackupStore(string folder, UnfinishedSaves unfinished)
         try
         {
             Backup backup = Backup.Parse(File.ReadAllText(path));
-            string[] names = [.. Formats.ProfileReader.ReadAll(backup.Files).Select((entry, i) => entry.Profile?.Name ?? $"Profile {i + 1}")];
+            string[] names = [.. Formats.ProfileReader.ReadAll(backup.Files, backup.Model).Select((entry, i) => entry.Profile?.Name ?? $"Profile {i + 1}")];
             return new StoredBackup(path, backup.CreatedAt, reason, names, null);
         }
         catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)

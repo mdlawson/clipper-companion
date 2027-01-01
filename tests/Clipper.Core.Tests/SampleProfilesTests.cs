@@ -10,7 +10,7 @@ public class SampleProfilesTests
     {
         using KeyboardSession session = KeyboardSession.Start(SimulatedKeyboard.WithSampleProfiles());
         KeyboardInfo info = KeyboardInfo.Read(session);
-        IReadOnlyList<ProfileEntry> profiles = ProfileReader.ReadAll(info.Files);
+        IReadOnlyList<ProfileEntry> profiles = ProfileReader.ReadAll(info.Files, info.Model);
 
         Assert.Equal(new KeyboardSettings(0, true), info.Settings);
         Assert.Equal(["Everyday", "Café 日本", "Games"], profiles.Select(p => p.Profile!.Name));

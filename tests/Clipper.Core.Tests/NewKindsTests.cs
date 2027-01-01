@@ -21,7 +21,7 @@ public sealed class NewKindsTests : IDisposable
     public void EffectsOnChosenKeysAreAllowed()
     {
         SimulatedKeyboard simulated = SimulatedKeyboard.WithSampleProfiles();
-        StoredProfile before = StoredProfile.ReadAll(simulated.Files, isIso: true)[0].Profile!;
+        StoredProfile before = StoredProfile.ReadAll(simulated.Files, KeyboardModel.Clipper.Iso)[0].Profile!;
         var edits = new ProfileEdits(before);
         edits.SetEffect(AnimatedEffect.All[0]);
         Assert.Empty(NewKinds.KindsOf(before.Document, edits.Document));
@@ -49,7 +49,7 @@ public sealed class NewKindsTests : IDisposable
     public void EveryKindOfSettingIsAllowed()
     {
         SimulatedKeyboard simulated = SimulatedKeyboard.WithSampleProfiles();
-        StoredSettings stored = StoredSettings.Read(simulated.Properties, simulated.Files);
+        StoredSettings stored = StoredSettings.Read(simulated.Properties, simulated.Files, simulated.Model);
         BoardSettings board = stored.Board!;
         GameMode game = stored.Game!;
         (string Kind, BoardSettings Board, GameMode Game)[] all =
@@ -84,7 +84,7 @@ public sealed class NewKindsTests : IDisposable
     public void ARealKeyboardIsOpenedForKeysTheOwnerAgreedTo(AssignmentKind kind)
     {
         SimulatedKeyboard simulated = SimulatedKeyboard.WithSampleProfiles();
-        StoredProfile before = StoredProfile.Collect(simulated.Files[Café], id => simulated.Files.GetValueOrDefault(id), isIso: true);
+        StoredProfile before = StoredProfile.Collect(simulated.Files[Café], id => simulated.Files.GetValueOrDefault(id), KeyboardModel.Clipper.Iso);
         var edits = new ProfileEdits(before);
         edits.SetKind(Q, kind);
         StoredProfile wanted = edits.Build();
@@ -95,7 +95,7 @@ public sealed class NewKindsTests : IDisposable
         Assert.Null(Saver(real).ProblemOf(before.Document, wanted.Document));
 
         Assert.Equal(SaveOutcome.Saved, Saver(simulated).Save(new SaveApproval(Café, before.Raw, before, wanted)).Outcome);
-        Assert.Empty(StoredProfile.Collect(simulated.Files[Café], id => simulated.Files.GetValueOrDefault(id), isIso: true).DifferencesFrom(wanted));
+        Assert.Empty(StoredProfile.Collect(simulated.Files[Café], id => simulated.Files.GetValueOrDefault(id), KeyboardModel.Clipper.Iso).DifferencesFrom(wanted));
         Assert.Equal(0, simulated.ReturnsWithMissingFiles);
     }
 
@@ -104,6 +104,8 @@ public sealed class NewKindsTests : IDisposable
     private sealed class RealTransport : IHidTransport
     {
         public string DeviceName => "";
+
+        public KeyboardModel Model => KeyboardModel.Clipper;
 
         public void Write(ReadOnlySpan<byte> request) => throw new InvalidOperationException();
 

@@ -15,22 +15,22 @@ public class KeyOrderTests
     [InlineData(false, "66cca37fea8d1513cbef03973311eb9e403fab32")]
     public void EditsGiveTheSameBytesAsBeforeTheKeysWereMoved(bool isIso, string expected)
     {
-        StoredProfile original = StoredProfile.ReadAll(SimulatedKeyboard.WithSampleProfiles().Files, isIso).Single(profile => profile.Id == 28100).Profile!;
+        StoredProfile original = StoredProfile.ReadAll(SimulatedKeyboard.WithSampleProfiles().Files, KeyboardModel.Clipper.Layout(isIso)).Single(profile => profile.Id == 28100).Profile!;
         var result = new StringBuilder();
         foreach (Action<ProfileEdits> edit in (Action<ProfileEdits>[])
         [
             e => e.SetColour([Fn], "#ff0000"),
             e => e.SetColour([RightAlt], "#00ff00"),
             e => e.SetColour([Space, RightAlt, Fn, Menu], "#0000ff"),
-            e => e.SetColour(Keys.SortForFile([.. Keys.Rows(isIso).SelectMany(row => row).Select(key => key.Code)]), "#123456"), // Ctrl+A,
+            e => e.SetColour(KeyboardModel.Clipper.Layout(isIso).SortForFile([.. KeyboardModel.Clipper.Layout(isIso).Rows.SelectMany(row => row).Select(key => key.Code)]), "#123456"), // Ctrl+A,
             e => e.SetPress([RightAlt], 1.2),
             e => e.SetPress([Space, RightAlt, Menu], 0.8),
             e => e.SetWithFn(RightAlt, "F5"),
         ])
         {
             var edits = new ProfileEdits(original);
-            edits.SetColour(Keys.OnBoard(isIso), null); // the lighting of the sample, and the order of its keys, are not what this is about
-            edits.SetColour(Keys.OnBoard(isIso), "#654321");
+            edits.SetColour(KeyboardModel.Clipper.Layout(isIso).Keys, null); // the lighting of the sample, and the order of its keys, are not what this is about
+            edits.SetColour(KeyboardModel.Clipper.Layout(isIso).Keys, "#654321");
             edit(edits);
             StoredProfile built = edits.Build();
             result.Append(edits.ToFile()).Append(Convert.ToHexString(built.Raw));

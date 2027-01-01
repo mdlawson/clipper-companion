@@ -10,6 +10,7 @@ namespace Clipper.Core;
 internal sealed class SettingsGuard : IWriteGuard
 {
     private const ushort ModeProperty = 3;
+    private readonly KeyboardModel _model;
     private readonly List<PropertyChange> _allowed;
     private readonly byte[]? _file;
     private int _switchesLeft;
@@ -21,6 +22,7 @@ internal sealed class SettingsGuard : IWriteGuard
     public SettingsGuard(VerifiedBackup backup, SettingsPlan plan)
     {
         ArgumentNullException.ThrowIfNull(backup);
+        _model = backup.Contents.Model;
         PropertyChange[] all = [.. plan.Properties, .. plan.GameRate, .. plan.BoardRate is { } rate ? [rate] : (PropertyChange[])[]];
         bool isFileKnown = plan.GameFile is null || (plan.GameFile is [0x63, 0, ..] && plan.GameFile.Length <= SaveGuard.MaxFileLength
             && backup.Contents.Files.GetValueOrDefault(StoredSettings.GameFileId)?.Length == plan.GameFile.Length);
@@ -55,7 +57,7 @@ internal sealed class SettingsGuard : IWriteGuard
     }
 
     /// <summary>The limits found in the firmware, and only the settings that Web Hub also writes.</summary>
-    private static bool IsPossible(PropertyChange change)
+    private bool IsPossible(PropertyChange change)
     {
         if (change.Value.Length != 4)
         {
@@ -72,7 +74,7 @@ internal sealed class SettingsGuard : IWriteGuard
             99 or 155 or 156 or 278 => isSmall && value is 0 or 2,
             257 => isSmall && value <= 2,
             228 or 258 => change.Value[3] == 0,
-            259 or 260 => isSmall && value != Keys.Fn && (Keys.OnBoard(isIso: true).Contains((byte)value) || Keys.OnBoard(isIso: false).Contains((byte)value)) && value <= 255,
+            259 or 260 => isSmall && value <= 255 && value != Keys.Fn && _model.Keys.Contains((byte)value),
             _ => false,
         };
     }

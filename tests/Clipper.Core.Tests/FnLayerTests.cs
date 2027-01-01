@@ -25,9 +25,9 @@ public class FnLayerTests
     public void TheTableCoversTheWholeKeyboard()
     {
         byte[] nothing = [4, 22, 7, 9, 5, 6, 25, 28, 24, 14, 27, 44, 106, 105, 100];
-        byte[] both = [.. Keys.OnBoard(isIso: true).Union(Keys.OnBoard(isIso: false)).Where(key => key != Keys.Fn)];
-        Assert.Equal(nothing.Order(), both.Where(key => FnLayer.BuiltIn(key) is null).Order());
-        Assert.Equal((byte[])[10, 29, 107, 108, 122], both.Append(Keys.Fn).Where(FnLayer.IsFixed).Order().ToArray());
+        byte[] both = [.. KeyboardModel.Clipper.Keys.Where(key => key != Keys.Fn)];
+        Assert.Equal(nothing.Order(), both.Where(key => KeyboardModel.Clipper.Fn.BuiltIn(key) is null).Order());
+        Assert.Equal((byte[])[10, 29, 107, 108, 122], both.Append(Keys.Fn).Where(KeyboardModel.Clipper.Fn.IsFixed).Order().ToArray());
     }
 
     [Fact]
@@ -146,14 +146,14 @@ public class FnLayerTests
     {
         Dictionary<ushort, byte[]> files = SimulatedKeyboard.WithSampleProfiles().Files.ToDictionary(file => file.Key, file => file.Value.ToArray());
         change(files);
-        return StoredProfile.ReadAll(files, isIso: true).Single(entry => entry.Id == 28100).Profile!;
+        return StoredProfile.ReadAll(files, KeyboardModel.Clipper.Iso).Single(entry => entry.Id == 28100).Profile!;
     }
 
     private KeyPicture Picture(byte key) => ProfileDescriptions.Key(_edits.Preview, ProfileView.FnLayer, key);
 
     private string[] Details(byte key) => Lines(ProfileDescriptions.KeyDetails(_edits.Preview, ProfileView.FnLayer, key));
 
-    private string[] Summary() => Lines(ProfileDescriptions.Summary(_edits.Preview, ProfileView.FnLayer, isIso: true));
+    private string[] Summary() => Lines(ProfileDescriptions.Summary(_edits.Preview, ProfileView.FnLayer, KeyboardModel.Clipper.Iso));
 
     private static string[] Lines(IReadOnlyList<Detail> details) => [.. details.Select(detail => $"{detail.Name}: {detail.Value}")];
 }

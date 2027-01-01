@@ -5,6 +5,7 @@ public sealed record Part<T>(T? Value, string? Problem)
     where T : class;
 
 public sealed record Profile(
+    KeyboardModel Model,
     ushort FileId,
     string Name,
     DateTimeOffset? ChangedAt,

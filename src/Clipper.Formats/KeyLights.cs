@@ -20,7 +20,7 @@ public sealed class KeyLights
     public IEnumerable<string> Keys => _looks.Names;
 
     /// <summary>Null when a layer is one that this app can't edit, such as one that is partly transparent.</summary>
-    public static KeyLights? Of(LightingSettings? lighting, bool isIso)
+    public static KeyLights? Of(LightingSettings? lighting, KeyLayout layout)
     {
         var lights = new KeyLights();
         foreach ((string key, string colour) in lighting?.Keys ?? [])
@@ -36,7 +36,7 @@ public sealed class KeyLights
                 return null;
             }
 
-            foreach (string key in (layer.Keys ?? Board(isIso)).Where(key => !lights._looks.Contains(key)))
+            foreach (string key in (layer.Keys ?? Board(layout)).Where(key => !lights._looks.Contains(key)))
             {
                 lights._looks[key] = isStill ? StillLayer(layer.Colours[0]) : layer with { Keys = null };
             }
@@ -71,7 +71,7 @@ public sealed class KeyLights
     public bool LooksLike(KeyLights other) => _looks.Count == other._looks.Count && _looks.All(key => IsSame(key.Value, other.Look(key.Key)));
 
     /// <summary>One colour for each key when nothing moves, and otherwise layers that share no key.</summary>
-    public LightingSettings ToSettings(bool isIso)
+    public LightingSettings ToSettings(KeyLayout layout)
     {
         if (EffectCount == 0)
         {
@@ -85,7 +85,7 @@ public sealed class KeyLights
         }
 
         LayerSettings[] layers = [.. _looks.GroupBy(key => IdOf(key.Value)).Select(group => group.First().Value with { Keys = [.. group.Select(key => key.Key)] })];
-        return new LightingSettings(null, layers is [var only] && Board(isIso).All(_looks.Contains)
+        return new LightingSettings(null, layers is [var only] && Board(layout).All(_looks.Contains)
             ? [only with { Keys = null }]
             : [.. layers.Where(layer => !IsStill(layer)), .. layers.Where(IsStill)]);
     }
@@ -95,5 +95,5 @@ public sealed class KeyLights
 
     private static LayerSettings StillLayer(string colour) => new(Still, 1, 0, 0, [colour.ToLowerInvariant()], null);
 
-    private static string[] Board(bool isIso) => [.. Formats.Keys.OnBoard(isIso).Order().Select(Formats.Keys.Label)];
+    private static string[] Board(KeyLayout layout) => [.. layout.Keys.Order().Select(Formats.Keys.Label)];
 }

@@ -37,10 +37,7 @@ internal static class AssignmentReader
     internal static readonly uint[] OnceBits = [0x80, 0x400, 0x800, 0x40];
     internal static readonly uint[] UntilBits = [0, 0x10000, 0x20000, 0x40000];
 
-    // Standard profiles switch these keys off with Fn, so that isn't worth showing.
-    internal static readonly HashSet<byte> UsuallyOffWithFn = [4, 6, 7, 9, 14, 22, 24, 25, 27, 28, 5, 44, 100, 105, 106, 107];
-
-    public static Assignments? Read(byte[] map, IReadOnlyDictionary<ushort, byte[]> files, KeySwitches? switches, Distances? secondPress)
+    public static Assignments? Read(byte[] map, IReadOnlyDictionary<ushort, byte[]> files, KeySwitches? switches, Distances? secondPress, FnTable fn)
     {
         var actions = new Dictionary<byte, List<RawAction>>();
         int offset = 4;
@@ -75,17 +72,17 @@ internal static class AssignmentReader
                 withFn.Count switch { 0 => null, 1 => ReadSimple(withFn[0]), _ => Unknown(withFn) });
         }
 
-        AddKeysSwitchedOff(bindings, switches);
+        AddKeysSwitchedOff(bindings, switches, fn);
         return new Assignments(bindings);
     }
 
-    private static void AddKeysSwitchedOff(Dictionary<byte, KeyBindings> bindings, KeySwitches? switches)
+    private static void AddKeysSwitchedOff(Dictionary<byte, KeyBindings> bindings, KeySwitches? switches, FnTable fn)
     {
         // A deep press also switches the key's standard behaviour off. With nothing left on, the key looks like one the keyboard doesn't
         // have, but its actions show that it does.
         foreach ((byte key, KeyBindings deep) in bindings.Where(entry => entry.Value is { Own: MultiActionBinding, WithFn: null }).ToArray())
         {
-            if (switches?.Keys.ContainsKey(key) == false && !UsuallyOffWithFn.Contains(key))
+            if (switches?.Keys.ContainsKey(key) == false && !fn.IsUsuallyOff(key))
             {
                 bindings[key] = deep with { WithFn = new OffBinding() };
             }
@@ -101,7 +98,7 @@ internal static class AssignmentReader
             KeyBindings current = bindings.GetValueOrDefault(key, new KeyBindings(null, null));
             var updated = new KeyBindings(
                 current.Own ?? ((bits & 1) == 0 ? new OffBinding() : null),
-                current.WithFn ?? ((bits & 2) == 0 && !UsuallyOffWithFn.Contains(key) ? new OffBinding() : null));
+                current.WithFn ?? ((bits & 2) == 0 && !fn.IsUsuallyOff(key) ? new OffBinding() : null));
             if (updated != new KeyBindings(null, null))
             {
                 bindings[key] = updated;

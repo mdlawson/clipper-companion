@@ -80,9 +80,9 @@ public static class ProfileDescriptions
     };
 
     /// <summary>What to show when no key is selected.</summary>
-    public static IReadOnlyList<Detail> Summary(Profile profile, ProfileView view, bool isIso)
+    public static IReadOnlyList<Detail> Summary(Profile profile, ProfileView view, KeyLayout layout)
     {
-        IReadOnlySet<byte> board = Keys.OnBoard(isIso);
+        IReadOnlySet<byte> board = layout.Keys;
         return view switch
         {
             ProfileView.Lighting => LightingSummary(profile, board),
@@ -347,7 +347,7 @@ public static class ProfileDescriptions
         [
             new("Your own actions", Names(keys[FnState.Own])),
             new("Turned off", Names(keys[FnState.Off])),
-            new("Can't be changed", Names(board.Order().Where(FnLayer.IsFixed))),
+            new("Can't be changed", Names(board.Order().Where(profile.Model.Fn.IsFixed))),
         ];
 
         static string Names(IEnumerable<byte> keys) => string.Join(", ", keys.Select(Keys.SpokenName)) is { Length: > 0 } names ? names : "No keys";

@@ -1,4 +1,5 @@
 using Clipper.Core;
+using Clipper.Formats;
 using ClipperCompanion.ViewModels;
 
 namespace Clipper.ViewModels.Tests;
@@ -8,7 +9,7 @@ public class MainViewModelTests
     [Fact]
     public void ShowsWhatTheKeyboardHas() => AppUnderTest.Run(app =>
     {
-        Assert.Equal((ConnectionState.Connected, "Connected", KeyboardInfo.ExaminedFirmware), (app.View.State, app.View.StatusTitle, app.View.FirmwareVersion));
+        Assert.Equal((ConnectionState.Connected, "Connected", KeyboardModel.Clipper.Firmware), (app.View.State, app.View.StatusTitle, app.View.FirmwareVersion));
         Assert.Equal("Everyday, Active|Café 日本|Games", app.Shown);
         Assert.Equal((0, "", false), (app.View.SelectedIndex, app.View.SaveNote, app.View.CanSaveToKeyboard));
         return Task.CompletedTask;

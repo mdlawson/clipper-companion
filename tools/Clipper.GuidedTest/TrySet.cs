@@ -157,7 +157,7 @@ public sealed record TrySet(string Title, ProfileDocument Document, IReadOnlyLis
     {
         ProfileDocument document = original.Document.Copy();
         var lights = new KeyLights();
-        foreach (string key in Keys.OnBoard(original.IsIso).Order().Select(Keys.Label))
+        foreach (string key in original.Layout.Keys.Order().Select(Keys.Label))
         {
             lights.SetColour(key, "#0000ff");
         }
@@ -165,7 +165,7 @@ public sealed record TrySet(string Title, ProfileDocument Document, IReadOnlyLis
         Give("rainbow wave", ["W", "A", "S", "D"]);
         Give("colour pulse", ["1", "2", "3", "4", "5"], "#ff0000", "#00ff00");
         Give("type gradient", ["H", "J", "K", "L"], "#ff0000", "#ffffff");
-        document.Lighting = lights.ToSettings(original.IsIso);
+        document.Lighting = lights.ToSettings(original.Layout);
         return new TrySet("Effects on chosen keys", document,
         [
             new("effects on chosen keys", "Look at W, A, S and D, at the numbers 1 to 5, and at the other keys.", "A rainbow moves over W, A, S and D. 1 to 5 pulse in red and green. All others are blue, apart from H, J, K and L."),

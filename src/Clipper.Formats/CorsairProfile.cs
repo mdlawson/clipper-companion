@@ -12,8 +12,8 @@ namespace Clipper.Formats;
 /// </summary>
 public static class CorsairProfile
 {
-    private const string ProductId = "2b31", Contents = "m8z1", Checksum = "z3x9", Layers = "r8w4", ActionFiles = "b2h6", Position = "t9v3", Bytes = "u2k7";
-    private const int ColourProperty = 73, MaxNameBytes = 14;
+    private const string Contents = "m8z1", Checksum = "z3x9", Layers = "r8w4", ActionFiles = "b2h6", Position = "t9v3", Bytes = "u2k7";
+    private const int ColourProperty = 73;
 
     /// <summary>Whether this looks like one of Corsair's files, whatever its name.</summary>
     /// <exception cref="InvalidDataException">It is not JSON.</exception>
@@ -23,8 +23,8 @@ public static class CorsairProfile
         return json.RootElement.ValueKind == JsonValueKind.Object && json.RootElement.TryGetProperty(Contents, out _);
     });
 
-    public static string SuggestedFileName(string name) =>
-        $"CLIPPER PRO MINI 60 - {string.Concat(name.Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' ? c : '_'))}.cprofile";
+    public static string SuggestedFileName(string name, KeyboardModel model) =>
+        $"{model.Name.ToUpperInvariant()} - {string.Concat(name.Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' ? c : '_'))}.cprofile";
 
     /// <param name="firmware">The keyboard's firmware version, like "2.0.70".</param>
     public static string Write(StoredProfile profile, string firmware)
@@ -40,7 +40,7 @@ public static class CorsairProfile
             {
                 writer.WriteStartObject();
                 writer.WriteNumber("schemaVersion", 1);
-                writer.WriteString("pid", ProductId);
+                writer.WriteString("pid", ProductIdOf(profile));
                 writer.WriteString("deviceType", "keyboard");
                 writer.WriteString("firmwareVersion", firmware);
                 writer.WriteString("profileName", profile.Name);
@@ -91,7 +91,7 @@ public static class CorsairProfile
             throw new InvalidDataException("This Corsair profile file has an unknown form.");
         }
 
-        if (!root.TryGetProperty("pid", out JsonElement product) || !string.Equals(product.GetString(), ProductId, StringComparison.OrdinalIgnoreCase))
+        if (!root.TryGetProperty("pid", out JsonElement product) || !string.Equals(product.GetString(), ProductIdOf(open), StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidDataException("This Corsair profile is for a different keyboard.");
         }
@@ -121,8 +121,8 @@ public static class CorsairProfile
             }
         }
 
-        ProfileDocument document = StoredProfile.Collect(raw, id => files.GetValueOrDefault(id), open.IsIso).Document.Copy();
-        document.Name = NameOf(root);
+        ProfileDocument document = StoredProfile.Collect(raw, id => files.GetValueOrDefault(id), open.Layout).Document.Copy();
+        document.Name = NameOf(root, open.Layout.Model);
         _ = ProfileEditor.Preview(open, document); // refuses what this app couldn't store
         return document;
 
@@ -151,6 +151,8 @@ public static class CorsairProfile
         ("d4g8", StoredProfile.Press), ("f1l7", StoredProfile.SecondPress), ("n6m2", profile.End), ("k3a9", profile.End + 2), ("v8t5", profile.End + 4),
     ];
 
+    private static string ProductIdOf(StoredProfile profile) => $"{profile.Layout.Model.ProductId:x4}";
+
     private static string? FilesName(int at) => at switch
     {
         StoredProfile.LightingList => Layers,
@@ -178,7 +180,7 @@ public static class CorsairProfile
         profile.Part(StoredProfile.Properties) is { } part && ProfileEditor.FindProperty(part.Bytes, ColourProperty) is { } at
             ? $"#{part.Bytes[at + 2]:x2}{part.Bytes[at + 1]:x2}{part.Bytes[at]:x2}" : "#ffffff";
 
-    private static string NameOf(JsonElement root)
+    private static string NameOf(JsonElement root, KeyboardModel model)
     {
         string name = root.TryGetProperty("profileName", out JsonElement value) && value.ValueKind == JsonValueKind.String ? value.GetString()!.Trim() : "";
         var kept = new StringBuilder();
@@ -186,7 +188,7 @@ public static class CorsairProfile
         foreach (Rune letter in name.EnumerateRunes())
         {
             bytes += letter.Utf8SequenceLength;
-            if (bytes > MaxNameBytes)
+            if (bytes > model.MaxNameBytes)
             {
                 break;
             }

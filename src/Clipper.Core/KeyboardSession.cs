@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
+using Clipper.Formats;
 
 namespace Clipper.Core;
 
@@ -7,7 +8,6 @@ namespace Clipper.Core;
 public sealed class KeyboardSession : IDisposable
 {
     private const int MaxFileLength = 4_000_000;
-    private const int BytesPerRead = Frame.Length - Frame.ReplyDataOffset;
 
     private readonly IHidTransport _transport;
     private readonly ProtocolChannel _channel;
@@ -23,6 +23,8 @@ public sealed class KeyboardSession : IDisposable
     }
 
     public string DeviceName => _transport.DeviceName;
+
+    public KeyboardModel Model => _transport.Model;
 
     public int IgnoredReplies => _channel.IgnoredReplies;
 
@@ -178,7 +180,8 @@ public sealed class KeyboardSession : IDisposable
         }
 
         byte[] contents = new byte[length];
-        for (int offset = 0; offset < contents.Length; offset += BytesPerRead)
+        int most = Frame.BytesPerRead(Model);
+        for (int offset = 0; offset < contents.Length; offset += most)
         {
             byte[] reply = Send(Command.Read, 0);
             if (reply[Frame.StatusOffset] != 0)
@@ -186,7 +189,7 @@ public sealed class KeyboardSession : IDisposable
                 throw new KeyboardReplyException($"File {id} could not be read (status {reply[Frame.StatusOffset]}).");
             }
 
-            int count = Math.Min(BytesPerRead, contents.Length - offset);
+            int count = Math.Min(most, contents.Length - offset);
             reply.AsSpan(Frame.ReplyDataOffset, count).CopyTo(contents.AsSpan(offset));
         }
 

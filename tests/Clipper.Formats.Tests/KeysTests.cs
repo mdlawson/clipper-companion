@@ -7,10 +7,10 @@ public class KeysTests
     [InlineData(false, 61)]
     public void EveryRowIsFifteenUnitsWide(bool isIso, int keys)
     {
-        IReadOnlyList<IReadOnlyList<BoardKey>> rows = Keys.Rows(isIso);
+        IReadOnlyList<IReadOnlyList<BoardKey>> rows = KeyboardModel.Clipper.Layout(isIso).Rows;
         Assert.Equal(5, rows.Count);
         Assert.All(rows, row => Assert.Equal(15, row.Sum(key => key.Width)));
-        Assert.Equal(keys, Keys.OnBoard(isIso).Count);
+        Assert.Equal(keys, KeyboardModel.Clipper.Layout(isIso).Keys.Count);
         Assert.Equal(keys, rows.SelectMany(row => row).Count(key => key.Code != 0));
     }
 
@@ -19,7 +19,7 @@ public class KeysTests
     [InlineData(false)]
     public void FnIsBetweenSpaceAndTheRightAltKey(bool isIso)
     {
-        IReadOnlyList<BoardKey> bottom = Keys.Rows(isIso)[^1];
+        IReadOnlyList<BoardKey> bottom = KeyboardModel.Clipper.Layout(isIso).Rows[^1];
         Assert.Equal(["L Ctrl", "Win", "L Alt", "Space", "Fn", "R Alt", "Menu", "R Ctrl"], bottom.Select(key => Keys.Label(key.Code)));
         Assert.Equal([105, 108, 107, 44, 122, 111, 101, 109], bottom.Select(key => (int)key.Code));
     }
@@ -29,7 +29,7 @@ public class KeysTests
     {
         foreach (bool isIso in (bool[])[true, false])
         {
-            string[] names = [.. Keys.OnBoard(isIso).Select(Keys.SpokenName)];
+            string[] names = [.. KeyboardModel.Clipper.Layout(isIso).Keys.Select(Keys.SpokenName)];
             Assert.DoesNotContain(names, name => name.StartsWith("Key ", StringComparison.Ordinal));
             Assert.Equal(names.Length, names.Distinct().Count());
         }

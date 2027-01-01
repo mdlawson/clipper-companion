@@ -1,4 +1,5 @@
 using Clipper.Core.Simulation;
+using Clipper.Formats;
 
 namespace Clipper.Core.Tests;
 
@@ -26,6 +27,8 @@ internal sealed class NotSimulated(SimulatedKeyboard inner) : KeyboardConnector
     private sealed class Transport(NotSimulated owner, IHidTransport inner) : IHidTransport
     {
         public string DeviceName => inner.DeviceName;
+
+        public KeyboardModel Model => inner.Model;
 
         public void Write(ReadOnlySpan<byte> request)
         {

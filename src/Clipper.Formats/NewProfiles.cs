@@ -5,8 +5,6 @@ namespace Clipper.Formats;
 /// <summary>Makes the contents of a new profile from one that the keyboard already has.</summary>
 public static class NewProfiles
 {
-    private const int MaxNameBytes = 14;
-
     public static StoredProfile Copy(StoredProfile profile, string name) => ProfileEditor.Apply(profile, new ProfileDocument { Name = name });
 
     /// <summary>Standard keys and distances, and a moving rainbow. The colours of the indicators stay as they are in <paramref name="basis"/>.</summary>
@@ -26,13 +24,13 @@ public static class NewProfiles
     }
 
     /// <summary>The name itself, or with a number when there is one like it. Shortened to what the keyboard has room for.</summary>
-    public static string FreeName(string name, IEnumerable<string> taken)
+    public static string FreeName(string name, IEnumerable<string> taken, KeyboardModel model)
     {
         HashSet<string> names = [.. taken];
         for (int i = 2; names.Contains(name); i++)
         {
             string number = $" {i}";
-            string candidate = Shorten(name, number.Length) + number;
+            string candidate = Shorten(name, model.MaxNameBytes - number.Length) + number;
             if (!names.Contains(candidate))
             {
                 return candidate;
@@ -44,7 +42,7 @@ public static class NewProfiles
 
     private static string Shorten(string name, int room)
     {
-        while (Encoding.UTF8.GetByteCount(name) > MaxNameBytes - room)
+        while (Encoding.UTF8.GetByteCount(name) > room)
         {
             name = name[..^(name.Length > 1 && char.IsLowSurrogate(name[^1]) ? 2 : 1)];
         }

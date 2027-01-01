@@ -24,12 +24,12 @@ public static class LightingLimits
 
     /// <summary>Why the keyboard would leave out this layer, or null when it shows it.</summary>
     /// <param name="keys">Key codes.</param>
-    public static string? LayerProblem(string effect, int flags, int speed, int direction, int colours, IReadOnlyList<byte> keys)
+    public static string? LayerProblem(string effect, int flags, int speed, int direction, int colours, IReadOnlyList<byte> keys, KeyboardModel model)
     {
         if (effect == "static")
         {
             return (flags, speed, direction) != (1, 0, 0) || colours == 0 ? "A still colour can't have a speed or direction, and needs a colour."
-                : keys.Count == 0 || keys.Any(key => key is 0 or > 123) ? "A still colour has a key without a light." : null;
+                : keys.Count == 0 || keys.Any(key => key == 0 || key > model.LastLitKey) ? "A still colour has a key without a light." : null;
         }
 
         if (!Accepted.TryGetValue(effect, out (int[] Directions, (int Flags, int Colours)[] Modes) accepted))
@@ -50,8 +50,8 @@ public static class LightingLimits
     public static bool HasColours(byte[]? layer) => layer is not null && PartReader.Effect(layer)?.Colours.Count > 0;
 
     /// <summary>Whether the keyboard shows a stored layer. False for a file that can't be read.</summary>
-    public static bool IsShown(byte[]? layer) => layer is not null && PartReader.Effect(layer) is { } effect
-        && LayerProblem(effect.Name, effect.Flags, effect.Speed, effect.Direction, effect.Colours.Count, effect.Keys) is null;
+    public static bool IsShown(byte[]? layer, KeyboardModel model) => layer is not null && PartReader.Effect(layer) is { } effect
+        && LayerProblem(effect.Name, effect.Flags, effect.Speed, effect.Direction, effect.Colours.Count, effect.Keys, model) is null;
 
     /// <summary>Why another profile can't be saved now: the end of every save makes the keyboard load the profile in use.</summary>
     public static string ProfileInUseProblem { get; } =

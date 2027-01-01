@@ -115,7 +115,7 @@ public sealed record SettingsPlan(IReadOnlyList<PropertyChange> Properties, byte
 
         AddFlag(sets, 235, old.WinLock, wanted.WinLock);
         AddFlag(sets, 238, old.SwitchAnimation, wanted.SwitchAnimation);
-        AddFlashTap(sets, stored.IsIso, old.FlashTap, wanted.FlashTap);
+        AddFlashTap(sets, stored.Layout, old.FlashTap, wanted.FlashTap);
         byte[]? file = AddPress(sets, stored.GameFile, old.PressDistance, wanted.PressDistance);
         if (wanted.PollingRate is { } newRate)
         {
@@ -135,7 +135,7 @@ public sealed record SettingsPlan(IReadOnlyList<PropertyChange> Properties, byte
         return file;
     }
 
-    private static void AddFlashTap(List<PropertyChange> sets, bool isIso, GameFlashTap? old, GameFlashTap? wanted)
+    private static void AddFlashTap(List<PropertyChange> sets, KeyLayout layout, GameFlashTap? old, GameFlashTap? wanted)
     {
         if (wanted is null)
         {
@@ -153,7 +153,7 @@ public sealed record SettingsPlan(IReadOnlyList<PropertyChange> Properties, byte
             throw new InvalidDataException("FlashTap in Game Mode needs two keys and a known mode.");
         }
 
-        byte[] keys = [.. wanted.Keys.Select(key => Keys.CodeOf(key, isIso) ?? throw new InvalidDataException($"\"{key}\" is not a key on this keyboard."))];
+        byte[] keys = [.. wanted.Keys.Select(key => layout.CodeOf(key) ?? throw new InvalidDataException($"\"{key}\" is not a key on this keyboard."))];
         if (keys[0] == keys[1] || keys.Contains(Keys.Fn))
         {
             throw new InvalidDataException("FlashTap needs two different keys, not Fn.");
@@ -172,7 +172,7 @@ public sealed record SettingsPlan(IReadOnlyList<PropertyChange> Properties, byte
 
         for (int i = 0; i < 2; i++)
         {
-            if (keys[i] != Keys.CodeOf(old.Keys[i], isIso))
+            if (keys[i] != layout.CodeOf(old.Keys[i]))
             {
                 sets.Add(Small((ushort)(259 + i), keys[i]));
             }

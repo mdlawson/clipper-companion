@@ -86,7 +86,7 @@ internal sealed class ProtocolChannel(IHidTransport transport, TimeSpan? replyTi
 
     public byte[] Send(byte sessionId, byte command, ReadOnlySpan<byte> data, Func<byte[], bool>? isReply = null)
     {
-        if (data.Length > Frame.Length - Frame.DataOffset)
+        if (data.Length > transport.Model.MessageLength - Frame.DataOffset)
         {
             throw new CommandNotAllowedException("The request is too long.");
         }
@@ -96,13 +96,13 @@ internal sealed class ProtocolChannel(IHidTransport transport, TimeSpan? replyTi
             throw new KeyboardFrozenException();
         }
 
-        byte[] request = new byte[Frame.Length];
+        byte[] request = new byte[transport.Model.MessageLength];
         request[1] = 1;
         request[Frame.SessionOffset] = sessionId;
         request[Frame.CommandOffset] = command;
         data.CopyTo(request.AsSpan(Frame.DataOffset));
 
-        SendPolicy.Check(request, Guard);
+        SendPolicy.Check(request, transport.Model, Guard);
         try
         {
             return Exchange(request, isReply ?? (reply => reply[Frame.SessionOffset] == sessionId));
@@ -143,7 +143,7 @@ internal sealed class ProtocolChannel(IHidTransport transport, TimeSpan? replyTi
                 throw IsFrozen ? new KeyboardFrozenException() : new KeyboardTimeoutException(command);
             }
 
-            if (reply.Length != Frame.Length || reply[Frame.CommandOffset] != command || !isReply(reply))
+            if (reply.Length != transport.Model.MessageLength || reply[Frame.CommandOffset] != command || !isReply(reply))
             {
                 IgnoredReplies++;
                 if (StopsAtForeignReplies)

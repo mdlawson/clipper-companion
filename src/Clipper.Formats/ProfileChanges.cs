@@ -4,25 +4,25 @@ namespace Clipper.Formats;
 public static class ProfileChanges
 {
     /// <summary>One line per change, in the order of the views. Empty when nothing changed.</summary>
-    public static IReadOnlyList<Detail> Describe(ProfileDocument before, ProfileDocument after, bool isIso)
+    public static IReadOnlyList<Detail> Describe(ProfileDocument before, ProfileDocument after, KeyLayout layout)
     {
-        string[] board = [.. Keys.OnBoard(isIso).Order().Select(Keys.Label)];
+        string[] board = [.. layout.Keys.Order().Select(Keys.Label)];
         return
         [
             .. before.HasSame("name", after) || after.Name is null ? (Detail[])[] : [new("Name", after.Name)],
-            .. before.HasSame("lighting", after) || after.Lighting is null ? [] : Lighting(KeyLights.Of(before.Lighting, isIso), after.Lighting, board, isIso),
+            .. before.HasSame("lighting", after) || after.Lighting is null ? [] : Lighting(KeyLights.Of(before.Lighting, layout), after.Lighting, board, layout),
             .. Indicators(before.Indicators, after.Indicators),
-            .. ByKey(before, after, OwnAction).Select(line => new Detail(line.Name, line.Value)),
-            .. ByKey(before, after, FnAction).Select(line => new Detail($"Fn+{line.Name}", line.Value)),
+            .. ByKey(before, after, OwnAction, layout.Model).Select(line => new Detail(line.Name, line.Value)),
+            .. ByKey(before, after, FnAction, layout.Model).Select(line => new Detail($"Fn+{line.Name}", line.Value)),
             .. after.Press is { } press ? Grouped(board, key => before.Press?.Of(key), press.Of, "Press distance", mm => $"{mm:0.0} mm") : [],
             .. after.RapidTrigger is null ? [] : Grouped(board, key => Rapid(before, key), key => Rapid(after, key), "Rapid Trigger", text => text!),
             .. before.HasSame("flashTap", after) || after.FlashTap is not { } tap ? [] : (Detail[])[new("FlashTap", Words(tap), tap.IsOn || before.FlashTap?.Colour != tap.Colour ? Rgba.Parse(tap.Colour) : null)],
         ];
     }
 
-    private static IEnumerable<Detail> Lighting(KeyLights? before, LightingSettings after, string[] board, bool isIso)
+    private static IEnumerable<Detail> Lighting(KeyLights? before, LightingSettings after, string[] board, KeyLayout layout)
     {
-        KeyLights? now = KeyLights.Of(after, isIso);
+        KeyLights? now = KeyLights.Of(after, layout);
         if (now is null || AnimatedEffect.Of(after) is not null)
         {
             foreach (LayerSettings layer in after.Layers ?? [])
@@ -56,9 +56,9 @@ public static class ProfileChanges
         }
     }
 
-    private static IEnumerable<(string Name, string Value)> ByKey(ProfileDocument before, ProfileDocument after, Func<ProfileDocument, string, string> action) =>
+    private static IEnumerable<(string Name, string Value)> ByKey(ProfileDocument before, ProfileDocument after, Func<ProfileDocument, string, string> action, KeyboardModel model) =>
         after.CanChangeActions
-            ? Keys.OnBoard(isIso: true).Union(Keys.OnBoard(isIso: false)).Order().Select(Keys.Label).Distinct()
+            ? model.Keys.Select(Keys.Label).Distinct()
                 .Select(key => (Name: key, Before: action(before, key), After: action(after, key)))
                 .Where(line => line.Before != line.After).Select(line => (line.Name, line.After.Split('\0')[0]))
             : [];

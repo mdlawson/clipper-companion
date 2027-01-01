@@ -100,7 +100,7 @@ public sealed class PressEditor : EditorViewModel
 
     protected override void OnRefresh()
     {
-        string[] keys = Edits is null ? [] : [.. Keys.OnBoard(Edits.Original.IsIso).Where(key => key != Keys.Fn).Order().Select(Keys.Label)];
+        string[] keys = Edits is null ? [] : [.. Edits.Original.Layout.Keys.Where(key => key != Keys.Fn).Order().Select(Keys.Label)];
         FirstKey.Show(keys, FlashTap?.FirstKey);
         SecondKey.Show(keys, FlashTap?.SecondKey);
         Mode.Show([.. Modes.Select(mode => mode.Name)], Modes.FirstOrDefault(mode => mode.Code == FlashTap?.Mode).Name);

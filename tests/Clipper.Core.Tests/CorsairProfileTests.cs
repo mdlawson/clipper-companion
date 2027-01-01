@@ -140,7 +140,7 @@ public class CorsairProfileTests
         Assert.Equal("😀😀😀", CorsairProfile.Read(renamed.ToJsonString(), open).Name);
         renamed["profileName"] = " ";
         Assert.Equal("Imported", CorsairProfile.Read(renamed.ToJsonString(), open).Name);
-        Assert.Equal("CLIPPER PRO MINI 60 - Caf____.cprofile", CorsairProfile.SuggestedFileName("Café 日本"));
+        Assert.Equal("CLIPPER PRO MINI 60 - Caf____.cprofile", CorsairProfile.SuggestedFileName("Café 日本", KeyboardModel.Clipper));
     }
 
     private static StoredProfile With(string document) => ProfileEditor.Apply(ProfileEditsTests.Edits(28100).Original, ProfileDocument.Parse(document));

@@ -82,13 +82,14 @@ public sealed partial class ProfileViewModel : ObservableObject
     public partial IReadOnlyList<Detail> Details { get; private set; } = [];
 
     /// <summary>What saving would change.</summary>
-    public IReadOnlyList<Detail> Changes => Edits is null ? [] : ProfileChanges.Describe(Edits.Original.Document, Edits.Document, Edits.Original.IsIso);
+    public IReadOnlyList<Detail> Changes => Edits is null ? [] : ProfileChanges.Describe(Edits.Original.Document, Edits.Document, Edits.Original.Layout);
 
     public bool IsFnLayer => Shown == ProfileView.FnLayer;
 
     private ProfileView Shown => View == ProfileView.Assignments && LayerIndex == 1 ? ProfileView.FnLayer : View;
 
-    private bool IsIso => LayoutIndex == 0;
+    /// <summary>The keys that are on show.</summary>
+    public KeyLayout Layout => (Profile?.Model ?? KeyboardModel.Clipper).Layout(LayoutIndex == 0);
 
     private Profile? Profile => Edits?.Preview ?? _entry?.Profile;
 
@@ -105,8 +106,11 @@ public sealed partial class ProfileViewModel : ObservableObject
         _editProblem = editProblem;
         Edits = edits;
         EditProblem = "";
+        KeepSelectionOnBoard();
         Update();
     }
+
+    public void SelectAll() => SelectedKeys = [.. Layout.InFileOrder];
 
     /// <summary>Makes a change, or shows why it isn't possible.</summary>
     public void Change(Action<ProfileEdits> change)
@@ -151,12 +155,7 @@ public sealed partial class ProfileViewModel : ObservableObject
 
     partial void OnLayoutIndexChanged(int value)
     {
-        IReadOnlySet<byte> board = Keys.OnBoard(IsIso);
-        if (!SelectedKeys.All(board.Contains))
-        {
-            SelectedKeys = [.. SelectedKeys.Where(board.Contains)];
-        }
-
+        KeepSelectionOnBoard();
         Update();
     }
 
@@ -164,6 +163,15 @@ public sealed partial class ProfileViewModel : ObservableObject
     {
         UpdateDetails();
         RefreshEditors();
+    }
+
+    private void KeepSelectionOnBoard()
+    {
+        IReadOnlySet<byte> board = Layout.Keys;
+        if (!SelectedKeys.All(board.Contains))
+        {
+            SelectedKeys = [.. SelectedKeys.Where(board.Contains)];
+        }
     }
 
     private void Update()
@@ -214,7 +222,7 @@ public sealed partial class ProfileViewModel : ObservableObject
         };
         Details = profile is null ? [] : SelectedKeys switch
         {
-            [] => ProfileDescriptions.Summary(profile, Shown, IsIso),
+            [] => ProfileDescriptions.Summary(profile, Shown, Layout),
             [var key] => ProfileDescriptions.KeyDetails(profile, Shown, key),
             _ => [.. SelectedKeys.Select(key => (Key: key, Picture: ProfileDescriptions.Key(profile, Shown, key)))
                 .Select(k => new Detail(Keys.SpokenName(k.Key), k.Picture.Caption.Length == 0 ? "Normal" : k.Picture.Caption.Replace("\n", ", "), k.Picture.Colour))],
@@ -223,7 +231,7 @@ public sealed partial class ProfileViewModel : ObservableObject
 
     private IEnumerable<PlacedKey> PlaceKeys(Profile profile)
     {
-        IReadOnlyList<IReadOnlyList<BoardKey>> rows = Keys.Rows(IsIso);
+        IReadOnlyList<IReadOnlyList<BoardKey>> rows = Layout.Rows;
         for (int row = 0; row < rows.Count; row++)
         {
             double x = 0;

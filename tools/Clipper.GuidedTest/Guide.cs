@@ -26,13 +26,14 @@ public sealed class Guide(
 
     public bool IsRefused(string kind) => keyboard.RefusedKinds.Contains(kind);
 
-    public static StoredProfile? Find(IReadOnlyDictionary<ushort, byte[]> files, bool isIso, ushort id) =>
-        StoredProfile.ReadAll(files, isIso).FirstOrDefault(entry => entry.Id == id).Profile;
+    public static StoredProfile? Find(IReadOnlyDictionary<ushort, byte[]> files, KeyLayout layout, ushort id) =>
+        StoredProfile.ReadAll(files, layout).FirstOrDefault(entry => entry.Id == id).Profile;
 
     /// <summary>The same apart from the change time and the file numbers, which every save changes.</summary>
     public static bool IsSame(StoredProfile one, StoredProfile other) => one.DifferencesFrom(other).Count == 0 && Essence(one).SequenceEqual(Essence(other));
 
-    public static bool IsIso(KeyboardInfo info) => info.Settings.IsIso ?? throw new KeyboardException("The keyboard doesn't say which layout it has.");
+    public static KeyLayout LayoutOf(KeyboardInfo info) =>
+        KeyboardModel.Clipper.Layout(info.Settings.IsIso ?? throw new KeyboardException("The keyboard doesn't say which layout it has."));
 
     public void WaitForOtherPrograms()
     {
@@ -78,12 +79,17 @@ public sealed class Guide(
     {
         screen.Say("Reading the keyboard. Nothing is written yet.");
         KeyboardInfo info = Read();
-        if (info.FirmwareVersion != KeyboardInfo.ExaminedFirmware)
+        if (info.Model != KeyboardModel.Clipper)
         {
-            throw new KeyboardException($"The keyboard has firmware {info.FirmwareVersion ?? "of an unknown version"}. This test is only for {KeyboardInfo.ExaminedFirmware}.");
+            throw new KeyboardException($"This test is only for the {KeyboardModel.Clipper.Name}, and not for the {info.Model.Name}.");
         }
 
-        return ProfileReader.ReadAll(info.Files).Any(entry => LightingLimits.HasTooManyLayers(entry.Profile))
+        if (info.FirmwareVersion != info.Model.Firmware)
+        {
+            throw new KeyboardException($"The keyboard has firmware {info.FirmwareVersion ?? "of an unknown version"}. This test is only for {info.Model.Firmware}.");
+        }
+
+        return ProfileReader.ReadAll(info.Files, info.Model).Any(entry => LightingLimits.HasTooManyLayers(entry.Profile))
             ? throw new KeyboardException($"A profile has more than {LightingLimits.MaxLayers} lighting layers, which can freeze the keyboard. Nothing was written.")
             : info;
     }

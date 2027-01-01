@@ -127,7 +127,7 @@ public class ProfileEditorTests
     public void DistancesThatPointAtLightingAreReplacedByStandIns()
     {
         MakeOnlyThePressDistancesOfGamesWrong();
-        (ushort _, StoredProfile? games, string? problem) = StoredProfile.ReadAll(_files, isIso: true).Single(p => p.Id == Games);
+        (ushort _, StoredProfile? games, string? problem) = StoredProfile.ReadAll(_files, KeyboardModel.Clipper.Iso).Single(p => p.Id == Games);
 
         Assert.Null(problem);
         Assert.True(games!.HasStandInDistances);
@@ -206,7 +206,7 @@ public class ProfileEditorTests
         Assert.Empty(actual.DifferencesFrom(expected));
     }
 
-    private StoredProfile Collect(ushort id) => StoredProfile.Collect(_files[id], part => _files.GetValueOrDefault(part), isIso: true);
+    private StoredProfile Collect(ushort id) => StoredProfile.Collect(_files[id], part => _files.GetValueOrDefault(part), KeyboardModel.Clipper.Iso);
 
     /// <summary>Removes the made-up action no one knows, the last in the map.</summary>
     private void MakeActionsKnown() => _files[ActionMapId] = _files[ActionMapId][..^12];

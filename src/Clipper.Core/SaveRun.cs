@@ -31,7 +31,8 @@ internal sealed class SaveRun(WriteSession session, VerifiedBackup backup, Unfin
 
     public void Execute()
     {
-        SavePrecautions.RequireKnownState(backup.Contents.Properties);
+        SavePrecautions.RequireModel(session.Reader.Model, _wanted.Layout.Model);
+        SavePrecautions.RequireKnownState(backup.Contents.Properties, session.Reader.Model);
         byte[] list = Read(FileReferences.ProfileListId) ?? throw new KeyboardException("The list of profiles could not be read.");
         _list = list;
         ProfileList.Check(list);
@@ -70,7 +71,7 @@ internal sealed class SaveRun(WriteSession session, VerifiedBackup backup, Unfin
             throw new UnknownFilesException();
         }
 
-        SavePrecautions.RequireSpace(session.Reader.GetProperty(SavePrecautions.FreeSpaceProperty), [.. files.Select(file => file.Bytes.Length), profile.Length]);
+        SavePrecautions.RequireSpace(session.Reader.GetProperty(SavePrecautions.FreeSpaceProperty), [.. files.Select(file => file.Bytes.Length), profile.Length], session.Reader.Model);
         var guard = new SaveGuard(backup, bank, _profileId, inUse, forbidden, kept);
         unfinished.Mark(new UnfinishedSave(_profileId, backup.Path, now));
         _isLooking = false;
@@ -174,7 +175,7 @@ internal sealed class SaveRun(WriteSession session, VerifiedBackup backup, Unfin
         return false;
     }
 
-    private StoredProfile ReadProfile() => StoredProfile.Collect(Read(_profileId), Read, _wanted.IsIso);
+    private StoredProfile ReadProfile() => StoredProfile.Collect(Read(_profileId), Read, _wanted.Layout);
 
     /// <summary>Until the first write, each file is read once and remembered. After that every read is a new one.</summary>
     private byte[]? Read(ushort id)

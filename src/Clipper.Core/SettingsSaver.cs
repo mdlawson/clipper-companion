@@ -91,10 +91,11 @@ public sealed class SettingsSaver(KeyboardConnector keyboard, string backupFolde
             }
 
             using WriteSession session = open = WriteSession.StartForSettings(keyboard, approval, Wait);
+            SavePrecautions.RequireModel(session.Reader.Model, approval.Before.Layout.Model);
             backup = ReadyBackup ?? VerifiedBackup.Create(session.Reader, backupFolder, progress, read =>
-                StoredSettings.Read(read.Properties, read.Files).HasSameContents(approval.Before) ? null : "The settings were changed by something else. Refresh, then try again.",
+                StoredSettings.Read(read.Properties, read.Files, read.Model).HasSameContents(approval.Before) ? null : "The settings were changed by something else. Refresh, then try again.",
                 isFull: known is null || !BackupStore.HasFull(backupFolder), known);
-            SavePrecautions.RequireKnownState(backup.Contents.Properties);
+            SavePrecautions.RequireKnownState(backup.Contents.Properties, backup.Contents.Model);
             new ProfileFiles(session.Reader.ReadFile).RequireFewLayers(backup.Contents.Files.GetValueOrDefault(FileReferences.ProfileListId)
                 ?? throw new KeyboardException("The list of profiles could not be read."));
             session.Guard = new SettingsGuard(backup, plan);

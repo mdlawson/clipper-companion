@@ -32,9 +32,9 @@ public sealed class SettingsPart(Guide guide, SettingsSaver saver, IReadOnlyList
 
         KeyboardInfo info = LeaveGameMode(Guide.ReadSuitable());
         StoredSettings original = info.Stored;
-        (_, string path) = Guide.MakeBackup(backup => StoredSettings.Read(backup.Properties, backup.Files).HasSameContents(original));
+        (_, string path) = Guide.MakeBackup(backup => StoredSettings.Read(backup.Properties, backup.Files, backup.Model).HasSameContents(original));
         ProfileDocument? active = info.Settings.ActiveProfile is { } position
-            ? StoredProfile.ReadAll(info.Files, info.Stored.IsIso).ElementAtOrDefault(position).Profile?.Document : null;
+            ? StoredProfile.ReadAll(info.Files, info.Stored.Layout).ElementAtOrDefault(position).Profile?.Document : null;
         return kinds.Where(kind => !Guide.IsRefused(kind)).All(kind => TryOne(kind, original, active, path));
     }
 
@@ -43,7 +43,7 @@ public sealed class SettingsPart(Guide guide, SettingsSaver saver, IReadOnlyList
     {
         Guide.WaitForOtherPrograms();
         Backup backup = Load(ReadMark<Original>().BackupPath);
-        StoredSettings original = StoredSettings.Read(backup.Properties, backup.Files);
+        StoredSettings original = StoredSettings.Read(backup.Properties, backup.Files, backup.Model);
         KeyboardInfo info = LeaveGameMode(Guide.Read());
         if (!info.Stored.HasSameContents(original))
         {
@@ -160,7 +160,7 @@ public sealed class SettingsPart(Guide guide, SettingsSaver saver, IReadOnlyList
     private static StoredSettings After(StoredSettings before, BoardSettings? board, GameMode? game, byte[]? gameFile = null)
     {
         SettingsPlan plan = SettingsPlan.Make(before, board, game, gameFile);
-        var values = new Dictionary<ushort, byte[]>(before.Values) { [KeyboardSettings.LayoutProperty] = [(byte)(before.IsIso ? 2 : 1), 0, 0, 0] };
+        var values = new Dictionary<ushort, byte[]>(before.Values) { [KeyboardSettings.LayoutProperty] = [(byte)(before.Layout.IsIso ? 2 : 1), 0, 0, 0] };
         foreach (PropertyChange change in plan.Properties.Concat(plan.GameRate).Concat(plan.BoardRate is { } rate ? [rate] : []))
         {
             values[change.Id] = change.Value;
@@ -172,7 +172,7 @@ public sealed class SettingsPart(Guide guide, SettingsSaver saver, IReadOnlyList
             files[StoredSettings.GameFileId] = file;
         }
 
-        return StoredSettings.Read(values, files);
+        return StoredSettings.Read(values, files, before.Layout.Model);
     }
 
     /// <summary>

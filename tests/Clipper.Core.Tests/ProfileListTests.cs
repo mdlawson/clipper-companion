@@ -245,7 +245,7 @@ public sealed class ProfileListTests : IDisposable
     [InlineData("Again", "Again 3")]
     public void NamesAreFree(string name, string expected)
     {
-        Assert.Equal(expected, NewProfiles.FreeName(name, ["Games", "Twelve chars", "Fourteen chars", "Café 日本", "😀😀😀", "Again", "Again 2"]));
+        Assert.Equal(expected, NewProfiles.FreeName(name, ["Games", "Twelve chars", "Fourteen chars", "Café 日本", "😀😀😀", "Again", "Again 2"], KeyboardModel.Clipper));
         Assert.InRange(System.Text.Encoding.UTF8.GetByteCount(expected), 1, 14);
     }
 
@@ -262,7 +262,7 @@ public sealed class ProfileListTests : IDisposable
 
     private static IReadOnlyList<ushort> Ids(SimulatedKeyboard keyboard) => FileReferences.ProfileIds(keyboard.Files[15]);
 
-    private static StoredProfile Read(SimulatedKeyboard keyboard, ushort id) => StoredProfile.Collect(keyboard.Files[id], file => keyboard.Files.GetValueOrDefault(file), isIso: true);
+    private static StoredProfile Read(SimulatedKeyboard keyboard, ushort id) => StoredProfile.Collect(keyboard.Files[id], file => keyboard.Files.GetValueOrDefault(file), KeyboardModel.Clipper.Iso);
 
     private static void AssertHealthy(SimulatedKeyboard keyboard)
     {

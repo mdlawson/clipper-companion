@@ -1,4 +1,5 @@
 using Clipper.Core;
+using Clipper.Formats;
 
 namespace Clipper.Firmware.Tests;
 
@@ -32,6 +33,8 @@ internal sealed class FirmwareKeyboard : KeyboardConnector, IDisposable
         private readonly Queue<byte[]> _replies = [];
 
         public string DeviceName => "Firmware in an emulator";
+
+        public KeyboardModel Model => KeyboardModel.Clipper;
 
         public bool IsSimulated => true;
 

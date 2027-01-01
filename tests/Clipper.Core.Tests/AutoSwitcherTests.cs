@@ -345,6 +345,8 @@ public sealed class AutoSwitcherTests : IDisposable
     {
         public string DeviceName => "";
 
+        public KeyboardModel Model => KeyboardModel.Clipper;
+
         public void Write(ReadOnlySpan<byte> request) => throw new InvalidOperationException();
 
         public byte[]? Read(TimeSpan timeout) => throw new InvalidOperationException();

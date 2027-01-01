@@ -358,7 +358,7 @@ public class ProfileReaderTests
                 }
             }
 
-            foreach (ProfileEntry entry in ProfileReader.ReadAll(damaged))
+            foreach (ProfileEntry entry in ProfileReader.ReadAll(damaged, KeyboardModel.Clipper))
             {
                 Assert.True(entry.Profile is null != entry.Problem is null);
             }
@@ -390,7 +390,7 @@ public class ProfileReaderTests
             .. actions.SelectMany(a => (byte[])[.. BitConverter.GetBytes(a.Flags), a.File, 0, .. BitConverter.GetBytes(a.Options), .. BitConverter.GetBytes(a.Delay)]),
         ];
 
-    private ProfileEntry Entry() => Assert.Single(ProfileReader.ReadAll(_files));
+    private ProfileEntry Entry() => Assert.Single(ProfileReader.ReadAll(_files, KeyboardModel.Clipper));
 
     private Profile Read() => Entry().Profile!;
 

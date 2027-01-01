@@ -9,7 +9,7 @@ internal static class SampleProfiles
     private const byte A = 4, D = 7, E = 8, F = 9, G = 10, H = 11, J = 13, K = 14, S = 22, W = 26;
     private const byte Escape = 41, Backspace = 42, CapsLock = 57, LeftCtrl = 105, LeftShift = 106;
 
-    private static readonly byte[] AllKeys = [.. Keys.OnBoard(isIso: true).Union(Keys.OnBoard(isIso: false)).Order()];
+    private static readonly byte[] AllKeys = [.. KeyboardModel.Clipper.Keys];
 
     public static void AddTo(SimulatedKeyboard keyboard)
     {

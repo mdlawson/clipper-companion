@@ -74,7 +74,7 @@ public sealed partial class MainViewModel
             StoredProfile old = await Task.Run(() =>
             {
                 Backup backup = Backup.Parse(File.ReadAllText(unfinished.BackupPath));
-                return StoredProfile.ReadAll(backup.Files, KeyboardSettings.Read(backup.Properties).IsIso ?? true).FirstOrDefault(p => p.Id == id).Profile
+                return StoredProfile.ReadAll(backup.Files, KeyboardSettings.Read(backup.Properties).LayoutOf(backup.Model)).FirstOrDefault(p => p.Id == id).Profile
                     ?? throw new InvalidDataException("The backup does not have this profile in a form that can be edited.");
             });
             Files.Error = "";

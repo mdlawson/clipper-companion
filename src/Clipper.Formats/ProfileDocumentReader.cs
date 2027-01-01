@@ -6,9 +6,9 @@ internal static class ProfileDocumentReader
     private static readonly string[] FlashTapModes = ["neutral", "last", "first"];
     private static readonly string[] IndicatorNames = ["winLock", "capsLock", "scrollLock", "rapidTrigger", "fn"];
 
-    public static ProfileDocument Read(Profile profile, bool isIso)
+    public static ProfileDocument Read(Profile profile, KeyLayout layout)
     {
-        byte[] order = [.. Keys.InFileOrder(isIso)];
+        byte[] order = [.. layout.InFileOrder];
         var board = order.ToHashSet();
         var document = new ProfileDocument
         {

@@ -71,7 +71,7 @@ internal sealed class Commands(TextWriter output, TextWriter errors, Func<string
     /// <summary>Prints what is wrong. True when the file is good for at least one layout.</summary>
     private bool Passes(string text, out bool isIso, out bool isAnsi)
     {
-        IReadOnlyList<string> iso = ProfileChecker.Problems(text, PlainProfile.For(isIso: true)), ansi = ProfileChecker.Problems(text, PlainProfile.For(isIso: false));
+        IReadOnlyList<string> iso = ProfileChecker.Problems(text, PlainProfile.For(KeyboardModel.Clipper.Iso)), ansi = ProfileChecker.Problems(text, PlainProfile.For(KeyboardModel.Clipper.Ansi));
         (isIso, isAnsi) = (iso.Count == 0, ansi.Count == 0);
         foreach (string problem in iso.Union(ansi))
         {
@@ -156,9 +156,9 @@ internal sealed class Commands(TextWriter output, TextWriter errors, Func<string
             return;
         }
 
-        StoredProfile plain = PlainProfile.For(profile.IsIso);
+        StoredProfile plain = PlainProfile.For(profile.Layout);
         ProfileDocument whole = profile.IsPartial ? ProfileEditor.Apply(plain, document).Document : document;
-        IReadOnlyList<Detail> changes = ProfileChanges.Describe(plain.Document, whole, profile.IsIso);
+        IReadOnlyList<Detail> changes = ProfileChanges.Describe(plain.Document, whole, profile.Layout);
         output.WriteLine("  Compared with a plain profile (standard keys, 2.0 mm, a moving rainbow):");
         foreach (Detail change in changes.Where(change => change.Name != "Name").DefaultIfEmpty(new Detail("No difference", "")))
         {
@@ -199,26 +199,26 @@ internal sealed class Commands(TextWriter output, TextWriter errors, Func<string
         string text = File.ReadAllText(file);
         if (CorsairProfile.IsCorsairFile(text))
         {
-            StoredProfile plain = PlainProfile.For(isIso: true);
+            StoredProfile plain = PlainProfile.For(KeyboardModel.Clipper.Iso);
             ProfileDocument document = CorsairProfile.Read(text, plain);
-            return [new(document.Name ?? "Profile without a name", document, null, IsIso: true, IsPartial: true)];
+            return [new(document.Name ?? "Profile without a name", document, null, plain.Layout, IsPartial: true)];
         }
 
         if (text.Contains($"\"{Backup.FileFormat}\"", StringComparison.Ordinal))
         {
             Backup backup = Backup.Parse(text);
-            bool isIso = KeyboardSettings.Read(backup.Properties).IsIso ?? true;
-            return [.. StoredProfile.ReadAll(backup.Files, isIso).Select(entry => new ShownProfile(entry.Profile?.Name ?? "Unknown name", entry.Profile?.Document, entry.Problem, isIso, IsPartial: false))];
+            KeyLayout layout = KeyboardSettings.Read(backup.Properties).LayoutOf(backup.Model);
+            return [.. StoredProfile.ReadAll(backup.Files, layout).Select(entry => new ShownProfile(entry.Profile?.Name ?? "Unknown name", entry.Profile?.Document, entry.Problem, layout, IsPartial: false))];
         }
 
         ProfileDocument own = ProfileDocument.Parse(text);
-        bool fitsIso = ProfileChecker.Problems(text, PlainProfile.For(isIso: true)).Count == 0;
-        return fitsIso || ProfileChecker.Problems(text, PlainProfile.For(isIso: false)).Count == 0
-            ? [new(own.Name ?? "Profile without a name", own, null, fitsIso, IsPartial: true)]
+        bool fitsIso = ProfileChecker.Problems(text, PlainProfile.For(KeyboardModel.Clipper.Iso)).Count == 0;
+        return fitsIso || ProfileChecker.Problems(text, PlainProfile.For(KeyboardModel.Clipper.Ansi)).Count == 0
+            ? [new(own.Name ?? "Profile without a name", own, null, fitsIso ? KeyboardModel.Clipper.Iso : KeyboardModel.Clipper.Ansi, IsPartial: true)]
             : throw new InvalidDataException("This file has mistakes. \"clipper-profile check\" lists them.");
     }
 
     /// <param name="Document">Null when it can't be read.</param>
     /// <param name="IsPartial">Whether sections can be missing.</param>
-    private sealed record ShownProfile(string Name, ProfileDocument? Document, string? Problem, bool IsIso, bool IsPartial);
+    private sealed record ShownProfile(string Name, ProfileDocument? Document, string? Problem, KeyLayout Layout, bool IsPartial);
 }

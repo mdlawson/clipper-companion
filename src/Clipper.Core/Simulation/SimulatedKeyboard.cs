@@ -16,6 +16,8 @@ public sealed class SimulatedKeyboard : KeyboardConnector
 
     public override event EventHandler? DevicesChanged;
 
+    public KeyboardModel Model { get; private init; } = KeyboardModel.Clipper;
+
     public bool IsConnected
     {
         get => _isConnected;
@@ -128,7 +130,7 @@ public sealed class SimulatedKeyboard : KeyboardConnector
     /// <summary>Holds what a backup holds, for trying something before doing it to a real keyboard.</summary>
     public static SimulatedKeyboard FromBackup(Backup backup)
     {
-        var keyboard = new SimulatedKeyboard();
+        var keyboard = new SimulatedKeyboard { Model = backup.Model };
         foreach ((ushort id, byte[] contents) in backup.Files)
         {
             keyboard.Files[id] = [.. contents];
@@ -269,7 +271,7 @@ public sealed class SimulatedKeyboard : KeyboardConnector
     {
         const int Missed = 5;
         List<byte[]?> layers = ActiveLayers();
-        LayersLeftOut += layers.Count(layer => !LightingLimits.IsShown(layer));
+        LayersLeftOut += layers.Count(layer => !LightingLimits.IsShown(layer, Model));
         LoadsOfTooManyLayers += layers.Count > LightingLimits.MaxLayers ? 1 : 0;
         Array.Clear(_layerSlots, 0, Missed);
         if (_layerSlots[Missed] is { } leftover && !LightingLimits.HasColours(leftover) && layers.Count > 0 && LightingLimits.HasColours(layers[0]))
@@ -287,7 +289,7 @@ public sealed class SimulatedKeyboard : KeyboardConnector
 
     /// <summary>What property 62 says: about 4 KB for every file, and 1 MiB in all.</summary>
     internal byte[] FreeSpace() =>
-        BitConverter.GetBytes(SavePrecautions.StorageSize - (Files.Values.Sum(file => SavePrecautions.BlocksFor(file.Length)) * SavePrecautions.BlockSize));
+        BitConverter.GetBytes(Model.StorageSize - (Files.Values.Sum(file => SavePrecautions.BlocksFor(file.Length)) * SavePrecautions.BlockSize));
 
     private HashSet<ushort> UsedFiles()
     {

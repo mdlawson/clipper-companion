@@ -8,18 +8,12 @@ namespace Clipper.Formats;
 /// <summary>Applies an edited document to what a profile holds now. Sections that didn't change keep their exact bytes.</summary>
 public sealed partial class ProfileEditor
 {
-    private const int MaxNameBytes = 14;
-    private const byte LastActionKey = 145;
     private const int StandardDeepPress = 30;
     private const byte StandardKeySwitch = 0x20;
     private static readonly ushort[] FlashTapIds = [0xfb, 0xfc, 0xfd, 0xfe, 0xff]; // on, mode, colour, first key, second key
     private static readonly string[] FlashTapModes = ["neutral", "last", "first"];
     private static readonly Dictionary<string, ushort> IndicatorIds =
         new() { ["winLock"] = 93, ["capsLock"] = 158, ["scrollLock"] = 159, ["rapidTrigger"] = 279, ["fn"] = 207 };
-
-    // Every light Corsair's own profile lists for an effect on all keys.
-    private static readonly byte[] AllLights =
-        [.. Enumerable.Range(4, 54).Select(i => (byte)i), 100, 101, 105, 106, 107, 108, 109, 110, 111, 115, 116, 117, 118, 119, 122];
 
     private readonly StoredProfile _old;
     private readonly ProfileDocument _document;
@@ -31,10 +25,12 @@ public sealed partial class ProfileEditor
     {
         _old = old;
         _document = document;
-        _board = [.. Keys.OnBoard(old.IsIso)];
+        _board = [.. old.Layout.Keys];
         _raw = [.. old.Raw];
         _parts = [.. old.Parts.Select(part => part with { Bytes = [.. part.Bytes] })];
     }
+
+    private KeyboardModel Model => _old.Layout.Model;
 
     private int End => StoredProfile.EndOf(_raw);
 
@@ -111,14 +107,14 @@ public sealed partial class ProfileEditor
     private byte[] Part(int at) => _parts.First(part => part.At == at).Bytes;
 
     private byte Code(string key) =>
-        Keys.CodeOf(key, _old.IsIso) ?? throw new InvalidDataException($"\"{key}\" is not a key on this keyboard.");
+        _old.Layout.CodeOf(key) ?? throw new InvalidDataException($"\"{key}\" is not a key on this keyboard.");
 
     private void ApplyName(string name)
     {
         byte[] bytes = Encoding.UTF8.GetBytes(name);
-        if (bytes.Length is 0 or > MaxNameBytes)
+        if (bytes.Length is 0 || bytes.Length > Model.MaxNameBytes)
         {
-            throw new InvalidDataException("The name must be 1 to 14 letters. Accented letters and symbols count as two or more.");
+            throw new InvalidDataException($"The name must be 1 to {Model.MaxNameBytes} letters. Accented letters and symbols count as two or more.");
         }
 
         int oldEnd = End;
@@ -132,7 +128,7 @@ public sealed partial class ProfileEditor
         (LayerSettings Layer, byte[] Codes)[] layers;
         if (lighting.Layers is not null)
         {
-            layers = [.. lighting.Layers.Select(layer => (layer, layer.Keys is null ? AllLights : [.. layer.Keys.Select(Code)]))];
+            layers = [.. lighting.Layers.Select(layer => (layer, layer.Keys is null ? (byte[])[.. Model.AllLights] : [.. layer.Keys.Select(Code)]))];
         }
         else
         {
@@ -161,12 +157,12 @@ public sealed partial class ProfileEditor
             throw new InvalidDataException("Give at least one key a colour.");
         }
 
-        SubFile[] files = [.. layers.Select((layer, i) => new SubFile(6 + (4 * i), BuildLayer(layer.Layer, layer.Codes)))];
+        SubFile[] files = [.. layers.Select((layer, i) => new SubFile(6 + (4 * i), BuildLayer(layer.Layer, layer.Codes, Model)))];
         byte[] list = [0x69, 0x6c, (byte)files.Length, (byte)(files.Length >> 8), .. files.SelectMany(_ => (byte[])[8, 0, 0, 0])];
         return new StoredPart(StoredProfile.LightingList, "lighting list", list, files);
     }
 
-    private static byte[] BuildLayer(LayerSettings layer, byte[] codes)
+    private static byte[] BuildLayer(LayerSettings layer, byte[] codes, KeyboardModel model)
     {
         ushort type = Effect.Names.Where(effect => effect.Value == layer.Effect).Select(effect => (ushort?)effect.Key).FirstOrDefault()
             ?? throw new InvalidDataException($"\"{layer.Effect}\" is not a known effect.");
@@ -175,7 +171,7 @@ public sealed partial class ProfileEditor
             throw new InvalidDataException($"The colours of {layer.Effect} are not valid.");
         }
 
-        if (LightingLimits.LayerProblem(layer.Effect, layer.Flags, layer.Speed, layer.Direction, layer.Colours.Count, codes) is { } problem)
+        if (LightingLimits.LayerProblem(layer.Effect, layer.Flags, layer.Speed, layer.Direction, layer.Colours.Count, codes, model) is { } problem)
         {
             throw new InvalidDataException(problem);
         }
@@ -307,9 +303,9 @@ public sealed partial class ProfileEditor
         ];
         foreach (string name in changed.Where(name => FnPattern().IsMatch(name)))
         {
-            if (Spot(name).Key is var key && FnLayer.IsFixed(key))
+            if (Spot(name).Key is var key && Model.Fn.IsFixed(key))
             {
-                throw new InvalidDataException(ProfileEdits.FixedProblem(key));
+                throw new InvalidDataException(ProfileEdits.FixedProblem(Model.Fn, key));
             }
         }
     }
@@ -478,7 +474,7 @@ public sealed partial class ProfileEditor
             bool isOwnReplaced = list.Any(action => action.Flags != AssignmentReader.FnFlags) || off.Contains((key, AssignmentReader.OwnFlags));
             bool hasFn = list.Any(action => action.Flags == AssignmentReader.FnFlags) || off.Contains((key, AssignmentReader.FnFlags));
             bool isFnReplaced = hasFn || (hadFn.Contains(key)
-                ? AssignmentReader.UsuallyOffWithFn.Contains(key) && !isFnFree // as the profile was delivered
+                ? Model.Fn.IsUsuallyOff(key) && !isFnFree // as the profile was delivered
                 : (switches[at] & 2) == 0); // nothing about Fn changes
             int bits = (switches[at] & ~3) | (isOwnReplaced ? 0 : 1) | (isFnReplaced ? 0 : 2);
             if (deep.ContainsKey(key))
@@ -521,7 +517,7 @@ public sealed partial class ProfileEditor
         var files = new List<SubFile>();
         foreach ((byte key, List<KeyAction> list) in actions)
         {
-            if (key > LastActionKey || list.DistinctBy(action => action.Flags).Count() != list.Count)
+            if (key > Model.LastActionKey || list.DistinctBy(action => action.Flags).Count() != list.Count)
             {
                 throw new InvalidDataException($"{Keys.Label(key)} can only have one action for each way of pressing it.");
             }

@@ -43,7 +43,7 @@ public sealed class ProfileDescriptionsTests : IDisposable
     [Fact]
     public void LightingSummaryCountsKeysAndNamesIndicators()
     {
-        string[] lines = Lines(ProfileDescriptions.Summary(Cafe, ProfileView.Lighting, isIso: true));
+        string[] lines = Lines(ProfileDescriptions.Summary(Cafe, ProfileView.Lighting, KeyboardModel.Clipper.Iso));
         Assert.Equal("Layer 1 (on top): Colour wave, speed fast, direction left, 10 keys", lines[0]);
         Assert.Contains("Layer 2: Static, 1 key", lines);
         Assert.Contains("Layer 3: Rainbow wave, speed medium, direction right, all keys", lines);
@@ -77,7 +77,7 @@ public sealed class ProfileDescriptionsTests : IDisposable
         Assert.Contains("Text: Hello world", Lines(ProfileDescriptions.KeyDetails(Everyday, ProfileView.Assignments, H)));
         Assert.Contains(Lines(ProfileDescriptions.KeyDetails(Everyday, ProfileView.Assignments, K)), line => line.StartsWith("Codes: ", StringComparison.Ordinal));
         Assert.Equal(["On its own: Normal"], Lines(ProfileDescriptions.KeyDetails(Everyday, ProfileView.Assignments, Keys.Fn)));
-        Assert.Equal(["Changed on their own: 8 keys", "Changed with Fn: 1 key"], Lines(ProfileDescriptions.Summary(Everyday, ProfileView.Assignments, isIso: true)));
+        Assert.Equal(["Changed on their own: 8 keys", "Changed with Fn: 1 key"], Lines(ProfileDescriptions.Summary(Everyday, ProfileView.Assignments, KeyboardModel.Clipper.Iso)));
     }
 
     [Fact]
@@ -90,8 +90,8 @@ public sealed class ProfileDescriptionsTests : IDisposable
             [100] = new(new RemapBinding("B"), null),
         };
         Profile profile = Everyday with { Assignments = new Part<Assignments>(new Assignments(bindings), null) };
-        Assert.Contains("Not on this layout: Key 117", Lines(ProfileDescriptions.Summary(profile, ProfileView.Assignments, isIso: true)));
-        Assert.Contains("Not on this layout: Key 117, Backslash", Lines(ProfileDescriptions.Summary(profile, ProfileView.Assignments, isIso: false)));
+        Assert.Contains("Not on this layout: Key 117", Lines(ProfileDescriptions.Summary(profile, ProfileView.Assignments, KeyboardModel.Clipper.Iso)));
+        Assert.Contains("Not on this layout: Key 117, Backslash", Lines(ProfileDescriptions.Summary(profile, ProfileView.Assignments, KeyboardModel.Clipper.Ansi)));
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public sealed class ProfileDescriptionsTests : IDisposable
         Assert.Contains("Release: 0.7 mm", details);
         Assert.Contains("Rapid Trigger: On, continuous", details);
         Assert.Contains("FlashTap: On, paired with D, last key wins", details);
-        string[] summary = Lines(ProfileDescriptions.Summary(Everyday, ProfileView.Press, isIso: false));
+        string[] summary = Lines(ProfileDescriptions.Summary(Everyday, ProfileView.Press, KeyboardModel.Clipper.Ansi));
         Assert.Equal(["Press: 2.0 mm: most keys", ": 0.8 mm: A, D, S, W", ": 3.0 mm: Escape", "Rapid Trigger: A, D, S, W"], summary[..4]);
     }
 
@@ -135,8 +135,8 @@ public sealed class ProfileDescriptionsTests : IDisposable
             foreach (ProfileView view in Enum.GetValues<ProfileView>())
             {
                 Assert.NotEmpty(ProfileDescriptions.Problem(profile, view)!);
-                Assert.NotEmpty(ProfileDescriptions.Summary(profile, view, isIso: true));
-                foreach (byte key in Keys.OnBoard(isIso: true))
+                Assert.NotEmpty(ProfileDescriptions.Summary(profile, view, KeyboardModel.Clipper.Iso));
+                foreach (byte key in KeyboardModel.Clipper.Iso.Keys)
                 {
                     Assert.NotEmpty(Key(profile, view, key).Description);
                     Assert.NotEmpty(ProfileDescriptions.KeyDetails(profile, view, key));
@@ -145,7 +145,7 @@ public sealed class ProfileDescriptionsTests : IDisposable
         }
     }
 
-    private static Profile[] Read(SimulatedKeyboard keyboard) => [.. ProfileReader.ReadAll(keyboard.Files).Select(entry => entry.Profile!)];
+    private static Profile[] Read(SimulatedKeyboard keyboard) => [.. ProfileReader.ReadAll(keyboard.Files, keyboard.Model).Select(entry => entry.Profile!)];
 
     private static KeyPicture Key(Profile profile, ProfileView view, byte key) => ProfileDescriptions.Key(profile, view, key);
 

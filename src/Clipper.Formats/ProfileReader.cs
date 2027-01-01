@@ -12,18 +12,20 @@ public sealed class ProfileReader
 
     private readonly IReadOnlyDictionary<ushort, byte[]> _files;
 
-    private ProfileReader(IReadOnlyDictionary<ushort, byte[]> files) => _files = files;
+    private readonly KeyboardModel _model;
 
-    public static IReadOnlyList<ProfileEntry> ReadAll(IReadOnlyDictionary<ushort, byte[]> files)
+    private ProfileReader(IReadOnlyDictionary<ushort, byte[]> files, KeyboardModel model) => (_files, _model) = (files, model);
+
+    public static IReadOnlyList<ProfileEntry> ReadAll(IReadOnlyDictionary<ushort, byte[]> files, KeyboardModel model)
     {
-        var reader = new ProfileReader(files);
+        var reader = new ProfileReader(files, model);
         return files.TryGetValue(FileReferences.ProfileListId, out byte[]? list)
             ? [.. FileReferences.ProfileIds(list).Select(reader.Read)]
             : [];
     }
 
     /// <summary>Reads one profile file, whether or not it is in the profile list.</summary>
-    internal static ProfileEntry ReadOne(IReadOnlyDictionary<ushort, byte[]> files, ushort id) => new ProfileReader(files).Read(id);
+    internal static ProfileEntry ReadOne(IReadOnlyDictionary<ushort, byte[]> files, ushort id, KeyboardModel model) => new ProfileReader(files, model).Read(id);
 
     internal static ushort U16(ReadOnlySpan<byte> data, int offset) => BinaryPrimitives.ReadUInt16LittleEndian(data[offset..]);
 
@@ -51,13 +53,14 @@ public sealed class ProfileReader
         Part<Distances> secondPress = ReadPart(U16(raw, 26), 0x30, 0x00, PartReader.Distances);
         ushort assignments = U16(raw, 6);
         var profile = new Profile(
+            _model,
             id,
             Encoding.UTF8.GetString(raw, NameOffset, nameLength),
             changed == 0 ? null : DateTimeOffset.FromUnixTimeSeconds(changed),
             ReadPart(U16(raw, 12), 0x69, 0x6c, ReadLighting),
             assignments == 0
-                ? new Part<Assignments>(AssignmentReader.Read([], _files, switches.Value, secondPress.Value), null)
-                : ReadPart(assignments, 0x75, 0x00, map => AssignmentReader.Read(map, _files, switches.Value, secondPress.Value)),
+                ? new Part<Assignments>(AssignmentReader.Read([], _files, switches.Value, secondPress.Value, _model.Fn), null)
+                : ReadPart(assignments, 0x75, 0x00, map => AssignmentReader.Read(map, _files, switches.Value, secondPress.Value, _model.Fn)),
             switches,
             ReadPart(U16(raw, 24), 0x30, 0x00, PartReader.Distances),
             secondPress,

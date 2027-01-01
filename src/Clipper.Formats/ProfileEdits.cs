@@ -41,6 +41,8 @@ public sealed class ProfileEdits
     /// <summary>The settings as they are now. Don't change them directly.</summary>
     public ProfileDocument Document { get; private set; }
 
+    public KeyboardModel Model => Original.Layout.Model;
+
     public bool CanUndo => _undo.Count > 0;
 
     public bool CanRedo => _redo.Count > 0;
@@ -51,10 +53,10 @@ public sealed class ProfileEdits
     public bool IsUnsaved => IsChanged && Document.ToJson() != _savedToFile;
 
     /// <summary>The number of different colours when every key has a fixed one, or null for other lighting.</summary>
-    public int? ColourCount => Document.Lighting?.VisibleColours(Original.IsIso) is { } keys ? keys.Select(key => key.Value).Distinct(StringComparer.OrdinalIgnoreCase).Count() : null;
+    public int? ColourCount => Document.Lighting?.VisibleColours(Original.Layout) is { } keys ? keys.Select(key => key.Value).Distinct(StringComparer.OrdinalIgnoreCase).Count() : null;
 
     /// <summary>The look of each key, or null for lighting that this app can't edit key by key.</summary>
-    public KeyLights? Lights => KeyLights.Of(Document.Lighting, Original.IsIso);
+    public KeyLights? Lights => KeyLights.Of(Document.Lighting, Original.Layout);
 
     /// <summary>Why the lighting can't be saved yet, or null.</summary>
     public string? LightingProblem => (ColourCount, LayerCount) switch
@@ -135,7 +137,7 @@ public sealed class ProfileEdits
     public void UseKeyColours(string colour)
     {
         KeyLights? last = _undo.Prepend(Original.Document).Append(Document).Where(document => AnimatedEffect.Of(document.Lighting) is null)
-            .Select(document => KeyLights.Of(document.Lighting, Original.IsIso)).LastOrDefault(lights => lights?.IsEmpty == false);
+            .Select(document => KeyLights.Of(document.Lighting, Original.Layout)).LastOrDefault(lights => lights?.IsEmpty == false);
         ChangeLights(lights =>
         {
             foreach (string key in last is null ? Board().Select(Keys.Label) : [])
@@ -294,12 +296,12 @@ public sealed class ProfileEdits
     public void SetWithFn(byte key, string? sends) => Change(document =>
     {
         CheckActions(key);
-        if (FnLayer.IsFixed(key))
+        if (Fn.IsFixed(key))
         {
-            throw new InvalidDataException(FixedProblem(key));
+            throw new InvalidDataException(FixedProblem(Fn, key));
         }
 
-        if (sends == ProfileDocument.Nothing && FnLayer.BuiltIn(key) is null)
+        if (sends == ProfileDocument.Nothing && Fn.BuiltIn(key) is null)
         {
             sends = null; // that is what it does anyway
         }
@@ -317,7 +319,7 @@ public sealed class ProfileEdits
 
     public string? WithFn(byte key) => Document.Remap?.TryGet(FnName(key), out string? sends) == true ? sends : null;
 
-    internal static string FixedProblem(byte key) => $"What {Keys.Label(key)} does with Fn can't be changed: {(FnLayer.BuiltIn(key) is { } fn ? $"the keyboard uses it to {fn.Action}" : "it belongs to the keyboard")}.";
+    internal static string FixedProblem(FnTable table, byte key) => $"What {Keys.Label(key)} does with Fn can't be changed: {(table.BuiltIn(key) is { } fn ? $"the keyboard uses it to {fn.Action}" : "it belongs to the keyboard")}.";
 
     private static string FnName(byte key) => "Fn+" + Keys.Label(key);
 
@@ -330,7 +332,7 @@ public sealed class ProfileEdits
         var result = new KeyMap<string>();
         foreach ((string key, string colour) in keys)
         {
-            byte code = Keys.CodeOf(key, Original.IsIso) ?? throw new InvalidDataException($"\"{key}\" is not a key on this keyboard.");
+            byte code = Original.Layout.CodeOf(key) ?? throw new InvalidDataException($"\"{key}\" is not a key on this keyboard.");
             result[Keys.Label(code)] = colour.Length == 7 && colour[0] == '#' && colour.Skip(1).All(char.IsAsciiHexDigit)
                 ? colour.ToLowerInvariant()
                 : throw new InvalidDataException($"\"{colour}\" for {key} is not a colour like #ff2800.");
@@ -346,7 +348,9 @@ public sealed class ProfileEdits
         (to.TapHold, to.Remap, to.Macros, to.TapLock, to.MultiAction) = (copy.TapHold, copy.Remap, copy.Macros, copy.TapLock, copy.MultiAction);
     }
 
-    private IReadOnlySet<byte> Board() => Keys.OnBoard(Original.IsIso);
+    private FnTable Fn => Model.Fn;
+
+    private IReadOnlySet<byte> Board() => Original.Layout.Keys;
 
     private void CheckKind(byte key, AssignmentKind kind)
     {
@@ -395,9 +399,9 @@ public sealed class ProfileEdits
 
     private void ChangeLights(Action<KeyLights> change, KeyLights? start = null) => Change(document =>
     {
-        KeyLights lights = start ?? KeyLights.Of(document.Lighting, Original.IsIso) ?? new KeyLights();
+        KeyLights lights = start ?? KeyLights.Of(document.Lighting, Original.Layout) ?? new KeyLights();
         change(lights);
-        document.Lighting = lights.ToSettings(Original.IsIso);
+        document.Lighting = lights.ToSettings(Original.Layout);
     });
 
     // Anything but the number of colours or layers has to fit the keyboard at every step.
@@ -417,7 +421,7 @@ public sealed class ProfileEdits
     private void RestoreOrder(ProfileDocument document)
     {
         ProfileDocument original = Original.Document.Copy();
-        document.Lighting = IsBack("lighting") || (Original.LayerCount <= LightingLimits.MaxLayers && KeyLights.Of(document.Lighting, Original.IsIso) is { } now && KeyLights.Of(original.Lighting, Original.IsIso) is { } then && now.LooksLike(then)) ? original.Lighting : document.Lighting;
+        document.Lighting = IsBack("lighting") || (Original.LayerCount <= LightingLimits.MaxLayers && KeyLights.Of(document.Lighting, Original.Layout) is { } now && KeyLights.Of(original.Lighting, Original.Layout) is { } then && now.LooksLike(then)) ? original.Lighting : document.Lighting;
         document.Press = IsBack("pressDistance") ? original.Press : document.Press;
         document.RapidTrigger = IsBack("rapidTrigger") ? original.RapidTrigger : document.RapidTrigger;
         document.TapHold = IsBack("tapHold") ? original.TapHold : document.TapHold;

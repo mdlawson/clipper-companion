@@ -12,12 +12,12 @@ internal sealed class SaveGuard : IWriteGuard
     public const ushort FirstOwnId = 29500;
     public const int BankSize = 100;
     public const int BankCount = 10;
-    public const int MaxProfileFileLength = 55; // fits in one request, so a profile file is never half written
     public const int MaxFileLength = 4096; // the keyboard accepts more, and then damages the next file
     public const byte NormalMode = 1;
     public const byte SoftwareMode = 2;
     public const ushort ModeProperty = 3;
 
+    private readonly KeyboardModel _model;
     private readonly ushort _bank;
     private readonly ushort _profileId;
     private readonly IReadOnlySet<ushort> _forbidden;
@@ -42,6 +42,7 @@ internal sealed class SaveGuard : IWriteGuard
 
         _forbidden = forbidden ?? new HashSet<ushort>();
         _kept = kept ?? new HashSet<ushort>();
+        _model = backup.Contents.Model;
         _bank = bank;
         _profileId = profileId;
     }
@@ -106,7 +107,8 @@ internal sealed class SaveGuard : IWriteGuard
     {
         uint length = BinaryPrimitives.ReadUInt32LittleEndian(data[1..]);
         ReadOnlySpan<byte> contents = data[5..];
-        bool isProfile = _openFile == _profileId && IsProfileUnlocked && length <= MaxProfileFileLength && contents is [0x1e, 0xf1, ..];
+        // A profile file has to fit in one request, so that it is never half written.
+        bool isProfile = _openFile == _profileId && IsProfileUnlocked && length <= Frame.BytesInFirstWrite(_model) && contents is [0x1e, 0xf1, ..];
         if (data[0] != 0 || length is 0 or > MaxFileLength || !(IsNew(_openFile) || isProfile))
         {
             return false;

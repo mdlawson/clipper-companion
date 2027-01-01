@@ -61,7 +61,7 @@ internal static class HelpTexts
 
     public static string Format()
     {
-        string[] iso = [.. Keys.OnBoard(isIso: true).Order().Select(Keys.Label)], ansi = [.. Keys.OnBoard(isIso: false).Order().Select(Keys.Label)];
+        string[] iso = [.. KeyboardModel.Clipper.Iso.Keys.Order().Select(Keys.Label)], ansi = [.. KeyboardModel.Clipper.Ansi.Keys.Order().Select(Keys.Label)];
         return $$"""
             The profile file: JSON in UTF-8. Names are written exactly as here. Colours are like "#ff8000".
 
@@ -117,7 +117,7 @@ internal static class HelpTexts
             Keys of the keyboard, ISO layout (UK and most of Europe)
               {{List(iso)}}
             ANSI layout (US): the same, but without {{List(iso.Except(ansi))}}. "\" is above Enter there, and left of Z on ISO.
-            These keys have a fixed function with Fn: {{List(Keys.OnBoard(isIso: true).Where(FnLayer.IsFixed).Order().Select(Keys.Label))}}.
+            These keys have a fixed function with Fn: {{List(KeyboardModel.Clipper.Iso.Keys.Where(KeyboardModel.Clipper.Fn.IsFixed).Order().Select(Keys.Label))}}.
 
             What a key can send
               {{Wrap(Keys.SendNames)}}

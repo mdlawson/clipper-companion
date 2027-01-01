@@ -13,7 +13,7 @@ public sealed record LayerSettings(string Effect, int Flags, int Speed, int Dire
 public sealed record LightingSettings(KeyMap<string>? Keys, IReadOnlyList<LayerSettings>? Layers)
 {
     /// <summary>The colour each key shows, or null when something moves or is partly transparent.</summary>
-    public KeyMap<string>? VisibleColours(bool isIso)
+    public KeyMap<string>? VisibleColours(KeyLayout layout)
     {
         if (Layers is null || Layers.Any(layer => layer.Effect is not ("static" or "solid") || layer.Colours is not [{ Length: 7 }]))
         {
@@ -24,7 +24,7 @@ public sealed record LightingSettings(KeyMap<string>? Keys, IReadOnlyList<LayerS
         foreach (LayerSettings layer in Layers)
         {
             // The first layer of a key is the one that shows.
-            foreach (string key in (layer.Keys ?? [.. Formats.Keys.OnBoard(isIso).Order().Select(Formats.Keys.Label)]).Where(key => !colours.Contains(key)))
+            foreach (string key in (layer.Keys ?? [.. layout.Keys.Order().Select(Formats.Keys.Label)]).Where(key => !colours.Contains(key)))
             {
                 colours[key] = layer.Colours[0];
             }

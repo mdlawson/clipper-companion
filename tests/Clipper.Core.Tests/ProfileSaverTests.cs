@@ -102,7 +102,7 @@ public sealed class ProfileSaverTests : IDisposable
     {
         SimulatedKeyboard keyboard = WithDistancesPointingAtLighting();
         byte[] lighting = [.. keyboard.Files[28212]];
-        IReadOnlyList<(ushort Id, StoredProfile? Profile, string? Problem)> all = StoredProfile.ReadAll(keyboard.Files, isIso: true);
+        IReadOnlyList<(ushort Id, StoredProfile? Profile, string? Problem)> all = StoredProfile.ReadAll(keyboard.Files, KeyboardModel.Clipper.Iso);
         StoredProfile games = all.Single(p => p.Id == Games).Profile!;
         Assert.True(games.HasStandInDistances);
 
@@ -567,8 +567,8 @@ public sealed class ProfileSaverTests : IDisposable
     [Fact]
     public void ExactlyEnoughSpaceIsEnough()
     {
-        SavePrecautions.RequireSpace([0, 0x30, 0, 0], [0, 4096, 100]);
-        Assert.Throws<KeyboardException>(() => SavePrecautions.RequireSpace([0, 0x30, 0, 0], [0, 4097, 100]));
+        SavePrecautions.RequireSpace([0, 0x30, 0, 0], [0, 4096, 100], KeyboardModel.Clipper);
+        Assert.Throws<KeyboardException>(() => SavePrecautions.RequireSpace([0, 0x30, 0, 0], [0, 4097, 100], KeyboardModel.Clipper));
     }
 
     /// <summary>Shows that the count notices a profile that is loaded without its files.</summary>
@@ -647,7 +647,7 @@ public sealed class ProfileSaverTests : IDisposable
         UnfinishedSave unfinished = new UnfinishedSaves(StateFolder).Find(Café)!;
         Assert.Equal(result.BackupPath, unfinished.BackupPath);
         Backup backup = Backup.Parse(File.ReadAllText(unfinished.BackupPath));
-        StoredProfile original = StoredProfile.ReadAll(backup.Files, isIso: true).Single(p => p.Id == Café).Profile!;
+        StoredProfile original = StoredProfile.ReadAll(backup.Files, KeyboardModel.Clipper.Iso).Single(p => p.Id == Café).Profile!;
         Assert.Empty(original.DifferencesFrom(old));
 
         // Another interrupted save doesn't replace the older original, and a finished one clears the mark.
@@ -749,7 +749,7 @@ public sealed class ProfileSaverTests : IDisposable
         Assert.Equal((SaveOutcome.OldOrNewProfile, true, 1), (result.Outcome, result.IsContentWrong, profileWrites));
         Assert.Equal(1, keyboard.Properties[3][0]);
         Backup backup = Backup.Parse(File.ReadAllText(Saver(keyboard).Unfinished.Find(Café)!.BackupPath));
-        StoredProfile original = StoredProfile.ReadAll(backup.Files, isIso: true).Single(p => p.Id == Café).Profile!;
+        StoredProfile original = StoredProfile.ReadAll(backup.Files, KeyboardModel.Clipper.Iso).Single(p => p.Id == Café).Profile!;
 
         SaveResult back = Saver(keyboard).Save(new SaveApproval(Café, [.. keyboard.Files[Café]], null, original));
 
@@ -1104,7 +1104,7 @@ public sealed class ProfileSaverTests : IDisposable
     private static SaveGuard Guard() => SaveGuardTests.MakeGuard();
 
     private static StoredProfile Read(SimulatedKeyboard keyboard, ushort id) =>
-        StoredProfile.Collect([.. keyboard.Files[id]], part => keyboard.Files.TryGetValue(part, out byte[]? file) ? [.. file] : null, isIso: true);
+        StoredProfile.Collect([.. keyboard.Files[id]], part => keyboard.Files.TryGetValue(part, out byte[]? file) ? [.. file] : null, KeyboardModel.Clipper.Iso);
 
     private static byte[] WithName(byte[] profile, string name)
     {
@@ -1139,7 +1139,7 @@ public sealed class ProfileSaverTests : IDisposable
     private SaveResult SaveColours(SimulatedKeyboard keyboard, int count, bool isFreezeAccepted = false)
     {
         var edits = new ProfileEdits(Read(keyboard, Everyday));
-        byte[] keys = [.. Keys.OnBoard(isIso: true)];
+        byte[] keys = [.. KeyboardModel.Clipper.Iso.Keys];
         for (int i = 0; i < count; i++)
         {
             edits.SetColour([.. keys.Where((_, at) => at % count == i)], $"#0000{16 * (i + 1):x2}");
@@ -1248,6 +1248,8 @@ public sealed class ProfileSaverTests : IDisposable
         public int Writes { get; private set; }
 
         public string DeviceName => "Not simulated";
+
+        public KeyboardModel Model => KeyboardModel.Clipper;
 
         public void Write(ReadOnlySpan<byte> request) => Writes++;
 

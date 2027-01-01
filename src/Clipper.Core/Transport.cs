@@ -1,9 +1,14 @@
+using Clipper.Formats;
+
 namespace Clipper.Core;
 
-/// <summary>Raw 64-byte reports, without the Windows report id. Only <see cref="ProtocolChannel"/> may call Write.</summary>
+/// <summary>Raw reports of the length that the model has, without the Windows report id. Only <see cref="ProtocolChannel"/> may call Write.</summary>
 internal interface IHidTransport : IDisposable
 {
     string DeviceName { get; }
+
+    /// <summary>Decides how long the messages are, and what may be written.</summary>
+    KeyboardModel Model { get; }
 
     /// <summary>Only for a keyboard that isn't real. It gets the kinds of change in <see cref="Formats.NewKinds"/>.</summary>
     bool IsSimulated => false;
@@ -17,10 +22,6 @@ internal interface IHidTransport : IDisposable
 /// <summary>Finds the keyboard. Opening it is internal so that everything goes through <see cref="KeyboardSession"/>.</summary>
 public abstract class KeyboardConnector
 {
-    public const int VendorId = 0x1b1c;
-    public const int ProductId = 0x2b31;
-    public const string UsbId = "1b1c:2b31";
-
     /// <summary>Raised, on any thread, when a USB device is plugged in or removed.</summary>
     public abstract event EventHandler? DevicesChanged;
 

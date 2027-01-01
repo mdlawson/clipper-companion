@@ -21,7 +21,7 @@ internal static class Rehearsal
             Do(ProfileListChange.Delete(list, id, backup.Files[id]));
             Do(ProfileListChange.Create(Read().Files[FileReferences.ProfileListId], profile));
             KeyboardInfo info = Read();
-            if (Guide.Find(info.Files, Guide.IsIso(info), FileReferences.ProfileIds(info.Files[FileReferences.ProfileListId])[^1]) is not { } now || !Guide.IsSame(now, profile))
+            if (Guide.Find(info.Files, Guide.LayoutOf(info), FileReferences.ProfileIds(info.Files[FileReferences.ProfileListId])[^1]) is not { } now || !Guide.IsSame(now, profile))
             {
                 throw new KeyboardException("On a simulated copy of your keyboard the profile didn't come back the same. Nothing was written.");
             }

@@ -186,8 +186,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     private ushort? SelectedId => SelectedIndex >= 0 && SelectedIndex < _entries.Count ? _entries[SelectedIndex].FileId : null;
 
-    private string? FirmwareProblem => State == ConnectionState.Connected && FirmwareVersion != KeyboardInfo.ExaminedFirmware
-        ? $"This app only saves to keyboards with firmware {KeyboardInfo.ExaminedFirmware}. Changes can be saved to a file." : null;
+    private string? FirmwareProblem => State == ConnectionState.Connected && _onKeyboard?.Model is { } model && FirmwareVersion != model.Firmware
+        ? $"This app only saves to keyboards with firmware {model.Firmware}. Changes can be saved to a file." : null;
 
     private bool CanBackUp => State == ConnectionState.Connected && !IsSaving;
 
@@ -260,7 +260,7 @@ public sealed partial class MainViewModel : ObservableObject
                 Backup backup = Backup.Parse(File.ReadAllText(path));
                 string saved = $"{Path.GetFileName(path)}\nSaved {backup.CreatedAt.ToLocalTime():f}";
                 string problems = backup.Problems.Count == 0 ? "" : $"\nProblems while it was saved: {backup.Problems.Count}";
-                return new ProfileSource(backup.Files, KeyboardSettings.Read(backup.Properties), StoredSettings.Read(backup.Properties, backup.Files), backup.FirmwareVersion, saved + problems);
+                return new ProfileSource(backup.Model, backup.Files, KeyboardSettings.Read(backup.Properties), StoredSettings.Read(backup.Properties, backup.Files, backup.Model), backup.FirmwareVersion, saved + problems);
             });
             ShowSource(keepSelection: false);
         }
@@ -419,7 +419,7 @@ public sealed partial class MainViewModel : ObservableObject
             (KeyboardInfo info, ProfileSource source) = await Task.Run(() =>
             {
                 KeyboardInfo read = isJustPluggedIn ? KeyboardInfo.ReadWhenReady(_keyboard, _stopping.Token) : ReadOnce();
-                return (read, new ProfileSource(read.Files, read.Settings, read.Stored, read.FirmwareVersion, ""));
+                return (read, new ProfileSource(read.Model, read.Files, read.Settings, read.Stored, read.FirmwareVersion, ""));
             });
 
             FirmwareVersion = info.FirmwareVersion ?? "Unknown";

@@ -54,7 +54,7 @@ public sealed class BackupReader
         reader.ReadReferencedFiles();
         reader.ReadProperties(KnownProperties);
         reader.CheckReferencedFiles();
-        return new Backup(createdAt, session.DeviceName, reader._problems, reader._properties, reader._files);
+        return new Backup(createdAt, session.DeviceName, reader._problems, reader._properties, reader._files) { Model = session.Model };
     }
 
     /// <summary>
@@ -92,7 +92,7 @@ public sealed class BackupReader
             reader._files.TryAdd(id, contents);
         }
 
-        return new Backup(createdAt, session.DeviceName, reader._problems, reader._properties, reader._files);
+        return new Backup(createdAt, session.DeviceName, reader._problems, reader._properties, reader._files) { Model = session.Model };
 
         bool IsKnown(ushort id) => known.GetValueOrDefault(id)?.AsSpan().SequenceEqual(reader._files[id]) == true;
     }
@@ -115,7 +115,7 @@ public sealed class BackupReader
         ScanOtherFiles();
         ReadProperties([.. Range(0, LastProperty)]);
         CheckReferencedFiles();
-        return new Backup(createdAt, _session.DeviceName, _problems, _properties, _files);
+        return new Backup(createdAt, _session.DeviceName, _problems, _properties, _files) { Model = _session.Model };
     }
 
     private void ReadReferencedFiles()

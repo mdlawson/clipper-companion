@@ -102,7 +102,7 @@ public sealed class GuidedRunOnFirmwareTests : IDisposable
         IReadOnlyList<ushort> now = FileReferences.ProfileIds(after[15]);
         Assert.Equal((ids.Count, 5), (now.Count, now.Count));
         Assert.Equal(ids.SkipLast(1), now.SkipLast(1));
-        Assert.True(Guide.IsSame(Guide.Find(before, true, ids[^1])!, Guide.Find(after, true, now[^1])!));
+        Assert.True(Guide.IsSame(Guide.Find(before, KeyboardModel.Clipper.Iso, ids[^1])!, Guide.Find(after, KeyboardModel.Clipper.Iso, now[^1])!));
         Switch(keyboard, 4);
         emulator.Draw(frames: 60);
         AssertHealthy(emulator);
@@ -113,7 +113,7 @@ public sealed class GuidedRunOnFirmwareTests : IDisposable
     {
         Dictionary<ushort, byte[]> files = keyboard.Emulator.Files();
         ushort id = FileReferences.ProfileIds(files[15])[^1];
-        StoredProfile profile = Guide.Find(files, isIso: true, id)!;
+        StoredProfile profile = Guide.Find(files, KeyboardModel.Clipper.Iso, id)!;
         var approval = new SaveApproval(id, files[id], profile, ProfileEditor.Apply(profile, profile.Document), isFreezeAccepted: false);
         Assert.True(new ProfileSaver(keyboard, _folder, Path.Combine(_folder, "Unfinished"), () => []) { Wait = _ => { } }.Save(approval).IsSaved);
     }

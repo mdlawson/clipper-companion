@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using Clipper.Formats;
 
 namespace Clipper.Core.Simulation;
 
@@ -68,6 +69,8 @@ internal sealed class SimulatedTransport(SimulatedKeyboard keyboard) : IHidTrans
     private bool _isFrozen;
 
     public string DeviceName => "Simulated keyboard";
+
+    public KeyboardModel Model => keyboard.Model;
 
     private bool IsWritable => keyboard.Properties.GetValueOrDefault(ModeProperty) is [2, ..];
 
@@ -143,16 +146,16 @@ internal sealed class SimulatedTransport(SimulatedKeyboard keyboard) : IHidTrans
 
     public void Dispose() => _closed.Set();
 
-    private static byte[] Answer(byte[] request, byte status)
+    private byte[] Answer(byte[] request, byte status)
     {
-        byte[] reply = new byte[64];
+        byte[] reply = new byte[Model.MessageLength];
         (reply[2], reply[3], reply[4]) = (request[2], request[3], status);
         return reply;
     }
 
     private byte[] Answer(byte[] request)
     {
-        byte[] reply = new byte[64];
+        byte[] reply = new byte[Model.MessageLength];
         reply[2] = request[2];
         reply[3] = request[3];
         Span<byte> data = request.AsSpan(4);
@@ -237,7 +240,7 @@ internal sealed class SimulatedTransport(SimulatedKeyboard keyboard) : IHidTrans
                 break;
             case Command.Read:
                 byte[] file = keyboard.Files[_openFile];
-                int count = Math.Min(59, file.Length - _position);
+                int count = Math.Min(Frame.BytesPerRead(Model), file.Length - _position);
                 file.AsSpan(_position, count).CopyTo(reply.AsSpan(5));
                 _position += count;
                 break;
@@ -260,7 +263,7 @@ internal sealed class SimulatedTransport(SimulatedKeyboard keyboard) : IHidTrans
             case Command.BeginWrite:
                 _expectedLength = BinaryPrimitives.ReadInt32LittleEndian(data[1..]);
                 keyboard.WritesOverNextFile += _expectedLength > SaveGuard.MaxFileLength ? 1 : 0;
-                _written = data.Slice(5, Math.Min(55, _expectedLength)).ToArray();
+                _written = data.Slice(5, Math.Min(Frame.BytesInFirstWrite(Model), _expectedLength)).ToArray();
                 Store();
                 if (_openFile == Formats.FileReferences.ProfileListId)
                 {
@@ -269,7 +272,7 @@ internal sealed class SimulatedTransport(SimulatedKeyboard keyboard) : IHidTrans
 
                 break;
             case Command.WriteMore:
-                _written = [.. _written, .. data.Slice(1, Math.Min(59, _expectedLength - _written.Length))];
+                _written = [.. _written, .. data.Slice(1, Math.Min(Frame.BytesInNextWrite(Model), _expectedLength - _written.Length))];
                 Store();
                 break;
             case Command.Unbind:

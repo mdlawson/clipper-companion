@@ -78,7 +78,7 @@ public sealed partial class FilesViewModel(ProfileViewModel viewer, SettingsView
             if (SettingsEdits.FormatOf(text) == Backup.FileFormat)
             {
                 Backup backup = Backup.Parse(text);
-                StoredSettings stored = StoredSettings.Read(backup.Properties, backup.Files);
+                StoredSettings stored = StoredSettings.Read(backup.Properties, backup.Files, backup.Model);
                 BoardSettings? board = stored.Board is { } read ? read with { Brightness = (int)Math.Round(read.Brightness!.Value / 10.0, MidpointRounding.AwayFromZero) * 10 } : null;
                 settings.Apply(edits => edits.Take(board, stored.Game));
             }

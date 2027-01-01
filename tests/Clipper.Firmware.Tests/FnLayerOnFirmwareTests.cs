@@ -44,7 +44,7 @@ public sealed class FnLayerOnFirmwareTests : IDisposable
             }
         }
 
-        foreach (byte key in Keys.OnBoard(isIso: true).Where(key => FnLayer.BuiltIn(key) is null && key != Keys.Fn))
+        foreach (byte key in KeyboardModel.Clipper.Iso.Keys.Where(key => KeyboardModel.Clipper.Fn.BuiltIn(key) is null && key != Keys.Fn))
         {
             var sent = emulator.Press(key);
             emulator.Release(key);
@@ -69,7 +69,7 @@ public sealed class FnLayerOnFirmwareTests : IDisposable
         foreach (ushort id in ids)
         {
             byte[] switches = files[BitConverter.ToUInt16(files[id], 14)];
-            Assert.All(Keys.OnBoard(isIso: true).Where(key => key != Keys.Fn), key =>
+            Assert.All(KeyboardModel.Clipper.Iso.Keys.Where(key => key != Keys.Fn), key =>
                 Assert.Equal(usuallyOff.Contains(key) ? switches[2 + Keys.Fn] & 2 : 2, switches[2 + key] & 2));
         }
     }
@@ -97,7 +97,7 @@ public sealed class FnLayerOnFirmwareTests : IDisposable
         }
 
         ushort id = FileReferences.ProfileIds(backup.Files[15])[0];
-        var edits = new ProfileEdits(StoredProfile.ReadAll(backup.Files, isIso: true)[0].Profile!);
+        var edits = new ProfileEdits(StoredProfile.ReadAll(backup.Files, KeyboardModel.Clipper.Iso)[0].Profile!);
         change(edits);
         SaveResult result = new ProfileSaver(keyboard, _folder, Path.Combine(_folder, "state"), () => []) { Wait = _ => { } }.Save(id, edits.Original, edits.Build());
         Assert.Equal((SaveOutcome.Saved, null), (result.Outcome, result.Problem));

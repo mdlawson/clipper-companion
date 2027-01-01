@@ -7,8 +7,6 @@ namespace Clipper.Core;
 internal sealed class WriteSession : IDisposable
 {
     private const ushort ModeProperty = 3;
-    private const int BytesInFirstRequest = 55;
-    private const int BytesInRequest = 59;
     private static readonly TimeSpan SettleTime = TimeSpan.FromSeconds(1);
 
     private static readonly TimeSpan AfterModeChange = TimeSpan.FromMilliseconds(400);
@@ -130,11 +128,11 @@ internal sealed class WriteSession : IDisposable
 
         try
         {
-            int first = Math.Min(BytesInFirstRequest, contents.Length);
+            int first = Math.Min(Frame.BytesInFirstWrite(Reader.Model), contents.Length), most = Frame.BytesInNextWrite(Reader.Model);
             Check(Reader.Send(Command.BeginWrite, [0, .. BitConverter.GetBytes(contents.Length), .. contents.AsSpan(0, first)]), $"Writing file {id}");
-            for (int at = first; at < contents.Length; at += BytesInRequest)
+            for (int at = first; at < contents.Length; at += most)
             {
-                Check(Reader.Send(Command.WriteMore, [0, .. contents.AsSpan(at, Math.Min(BytesInRequest, contents.Length - at))]), $"Writing file {id}");
+                Check(Reader.Send(Command.WriteMore, [0, .. contents.AsSpan(at, Math.Min(most, contents.Length - at))]), $"Writing file {id}");
             }
         }
         catch

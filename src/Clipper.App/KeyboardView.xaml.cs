@@ -45,6 +45,9 @@ public sealed partial class KeyboardView : UserControl
         Board.AddHandler(PointerReleasedEvent, new PointerEventHandler(OnPointerReleased), handledEventsToo: true);
     }
 
+    /// <summary>Raised by Ctrl+A.</summary>
+    public event EventHandler? SelectAllRequested;
+
     public IReadOnlyList<PlacedKey>? Keys
     {
         get => (IReadOnlyList<PlacedKey>?)GetValue(KeysProperty);
@@ -160,7 +163,7 @@ public sealed partial class KeyboardView : UserControl
     {
         if (e.Key == VirtualKey.A && IsDown(VirtualKey.Control))
         {
-            SelectedKeys = [.. Clipper.Formats.Keys.SortForFile([.. (Keys ?? []).Select(key => key.Code)])];
+            SelectAllRequested?.Invoke(this, EventArgs.Empty);
         }
         else if (e.Key == VirtualKey.Escape && SelectedKeys.Count > 0)
         {

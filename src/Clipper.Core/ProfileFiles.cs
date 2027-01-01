@@ -120,7 +120,7 @@ internal sealed class ProfileFiles(Func<ushort, byte[]?> read)
             BitConverter.GetBytes(reusable?.FindPart(part.At, profile, bytes) ?? Put(bytes)).CopyTo(profile, part.At);
         }
 
-        if (profile.Length > SaveGuard.MaxProfileFileLength)
+        if (profile.Length > Frame.BytesInFirstWrite(wanted.Layout.Model))
         {
             throw new KeyboardException("The profile name is too long to write safely.");
         }

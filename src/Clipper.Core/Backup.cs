@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using Clipper.Formats;
 
 namespace Clipper.Core;
 
@@ -14,6 +15,8 @@ public sealed record Backup(
     IReadOnlyDictionary<ushort, byte[]> Properties,
     IReadOnlyDictionary<ushort, byte[]> Files)
 {
+    public KeyboardModel Model { get; init; } = KeyboardModel.Clipper;
+
     /// <summary>The firmware the keyboard had, if the backup says.</summary>
     public string? FirmwareVersion => KeyboardInfo.Firmware(Properties.GetValueOrDefault(KeyboardInfo.FirmwareProperty));
 
@@ -37,7 +40,7 @@ public sealed record Backup(
             json.WriteString("createdAt", CreatedAt.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture));
             json.WriteStartObject("device");
             json.WriteString("name", DeviceName);
-            json.WriteString("usb", KeyboardConnector.UsbId);
+            json.WriteString("usb", Model.UsbId);
             json.WriteEndObject();
             json.WriteStartArray("problems");
             foreach (string problem in Problems)
@@ -84,12 +87,16 @@ public sealed record Backup(
                 throw new InvalidDataException("This backup was made by a newer version.");
             }
 
+            string? usb = root.GetProperty("device").TryGetProperty("usb", out JsonElement id) ? id.GetString() : KeyboardModel.Clipper.UsbId;
             return new Backup(
                 root.GetProperty("createdAt").GetDateTimeOffset(),
                 root.GetProperty("device").GetProperty("name").GetString() ?? "",
                 [.. root.GetProperty("problems").EnumerateArray().Select(problem => problem.GetString() ?? "")],
                 root.GetProperty("properties").EnumerateObject().ToDictionary(p => ParsePropertyId(p.Name), p => Convert.FromHexString(p.Value.GetString() ?? "")),
-                root.GetProperty("files").EnumerateObject().ToDictionary(f => ushort.Parse(f.Name, NumberStyles.None, CultureInfo.InvariantCulture), f => Convert.FromHexString(f.Value.GetString() ?? "")));
+                root.GetProperty("files").EnumerateObject().ToDictionary(f => ushort.Parse(f.Name, NumberStyles.None, CultureInfo.InvariantCulture), f => Convert.FromHexString(f.Value.GetString() ?? "")))
+            {
+                Model = KeyboardModel.WithUsbId(usb) ?? throw new InvalidDataException("This backup is from a keyboard that this app does not know."),
+            };
         }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or FormatException or OverflowException or InvalidOperationException or ArgumentException)
         {

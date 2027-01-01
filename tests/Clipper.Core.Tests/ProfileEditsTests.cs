@@ -6,7 +6,7 @@ namespace Clipper.Core.Tests;
 public class ProfileEditsTests
 {
     private const byte A = 4, D = 7, Q = 20, W = 26, One = 30, Caps = 57, Z = 29;
-    private static readonly byte[] Board = [.. Keys.OnBoard(isIso: true)];
+    private static readonly byte[] Board = [.. KeyboardModel.Clipper.Iso.Keys];
 
     private readonly ProfileEdits _edits = Edits(28100);
 
@@ -14,7 +14,7 @@ public class ProfileEditsTests
     public void ChangingBackLeavesNothingChanged()
     {
         ProfileEdits edits = Edits(28000);
-        KeyMap<string> colours = edits.Document.Lighting!.VisibleColours(isIso: true)!;
+        KeyMap<string> colours = edits.Document.Lighting!.VisibleColours(KeyboardModel.Clipper.Iso)!;
         edits.SetColour([W, One], "#123456");
         edits.SetPress([W], 1.7);
         edits.SetRapidTrigger([W], isOn: false);
@@ -110,7 +110,7 @@ public class ProfileEditsTests
             keyboard.Files[28901] = [.. keyboard.Files[28902]];
         }
 
-        StoredProfile stored = StoredProfile.ReadAll(keyboard.Files, isIso: true)[0].Profile!;
+        StoredProfile stored = StoredProfile.ReadAll(keyboard.Files, KeyboardModel.Clipper.Iso)[0].Profile!;
         var edits = new ProfileEdits(stored);
         Assert.Equal((6, false, 6), (edits.LayerCount, edits.IsChanged, edits.Preview.Lighting.Value!.Layers.Count));
         Assert.Contains(isAnimated ? "6 different colours and effects" : "6 layers", edits.LightingProblem);
@@ -132,7 +132,7 @@ public class ProfileEditsTests
         }
         else
         {
-            KeyMap<string> shown = stored.Document.Lighting!.VisibleColours(isIso: true)!;
+            KeyMap<string> shown = stored.Document.Lighting!.VisibleColours(KeyboardModel.Clipper.Iso)!;
             edits.SetColour([31], shown["2"]); // the colour it has already
             Assert.Null(edits.LightingProblem);
             Assert.Equal(5, edits.Build().LayerCount);
@@ -392,15 +392,15 @@ public class ProfileEditsTests
     {
         ProfileEdits edits = Edits(28000);
         edits.SetFlashTap(edits.Document.FlashTap! with { IsOn = false });
-        Detail change = Assert.Single(ProfileChanges.Describe(edits.Original.Document, edits.Document, edits.Original.IsIso));
+        Detail change = Assert.Single(ProfileChanges.Describe(edits.Original.Document, edits.Document, edits.Original.Layout));
         Assert.Equal(("FlashTap", "off", null), (change.Name, change.Value, change.Colour));
         edits.SetFlashTap(edits.Document.FlashTap! with { Colour = "#00ff00" });
-        Assert.NotNull(Assert.Single(ProfileChanges.Describe(edits.Original.Document, edits.Document, edits.Original.IsIso)).Colour);
+        Assert.NotNull(Assert.Single(ProfileChanges.Describe(edits.Original.Document, edits.Document, edits.Original.Layout)).Colour);
     }
 
     private static string[] Changes(ProfileEdits edits) =>
-        [.. ProfileChanges.Describe(edits.Original.Document, edits.Document, edits.Original.IsIso).Select(change => $"{change.Name}: {change.Value}")];
+        [.. ProfileChanges.Describe(edits.Original.Document, edits.Document, edits.Original.Layout).Select(change => $"{change.Name}: {change.Value}")];
 
     internal static ProfileEdits Edits(ushort id) =>
-        new(StoredProfile.ReadAll(SimulatedKeyboard.WithSampleProfiles().Files, isIso: true).Single(profile => profile.Id == id).Profile!);
+        new(StoredProfile.ReadAll(SimulatedKeyboard.WithSampleProfiles().Files, KeyboardModel.Clipper.Iso).Single(profile => profile.Id == id).Profile!);
 }

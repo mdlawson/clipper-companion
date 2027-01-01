@@ -26,11 +26,11 @@ public sealed class StoredProfile
 
     private ProfileDocument? _document;
 
-    internal StoredProfile(byte[] raw, IReadOnlyList<StoredPart> parts, bool isIso)
+    internal StoredProfile(byte[] raw, IReadOnlyList<StoredPart> parts, KeyLayout layout)
     {
         Raw = raw;
         Parts = parts;
-        IsIso = isIso;
+        Layout = layout;
     }
 
     /// <summary>The profile file. Its file numbers mean nothing until the parts are stored.</summary>
@@ -39,7 +39,7 @@ public sealed class StoredProfile
     public IReadOnlyList<StoredPart> Parts { get; }
 
     /// <summary>The layout that key names refer to.</summary>
-    public bool IsIso { get; }
+    public KeyLayout Layout { get; }
 
     /// <summary>True when the press distances pointed at another kind of file, and standard distances stand in for them.</summary>
     public bool HasStandInDistances { get; private init; }
@@ -50,7 +50,7 @@ public sealed class StoredProfile
     public string Name => Encoding.UTF8.GetString(Raw, NameAt, U16(Raw, NameLengthAt));
 
     /// <summary>The editable form. Don't change it: change a copy.</summary>
-    public ProfileDocument Document => _document ??= ProfileDocumentReader.Read(ToProfile(), IsIso);
+    public ProfileDocument Document => _document ??= ProfileDocumentReader.Read(ToProfile(), Layout);
 
     /// <summary>Where the references after the name start.</summary>
     internal int End => EndOf(Raw);
@@ -59,7 +59,7 @@ public sealed class StoredProfile
 
     /// <summary>Reads the profiles the keyboard lists, in its order.</summary>
     /// <returns>For each profile, either the profile or why it can't be edited.</returns>
-    public static IReadOnlyList<(ushort Id, StoredProfile? Profile, string? Problem)> ReadAll(IReadOnlyDictionary<ushort, byte[]> files, bool isIso)
+    public static IReadOnlyList<(ushort Id, StoredProfile? Profile, string? Problem)> ReadAll(IReadOnlyDictionary<ushort, byte[]> files, KeyLayout layout)
     {
         if (!files.TryGetValue(FileReferences.ProfileListId, out byte[]? list))
         {
@@ -67,15 +67,15 @@ public sealed class StoredProfile
         }
 
         (ushort Id, StoredProfile? Profile, string? Problem)[] results =
-            [.. FileReferences.ProfileIds(list).Select(id => TryRead(files, id, isIso, donor: null))];
+            [.. FileReferences.ProfileIds(list).Select(id => TryRead(files, id, layout, donor: null))];
 
         // One profile can lend its distance files to another whose own can't be read.
         StoredProfile? donor = results.Skip(1).Select(r => r.Profile).FirstOrDefault(p => p is not null) ?? results.Select(r => r.Profile).FirstOrDefault(p => p is not null);
-        return donor is null ? results : [.. results.Select(r => r.Profile is null ? TryRead(files, r.Id, isIso, donor) : r)];
+        return donor is null ? results : [.. results.Select(r => r.Profile is null ? TryRead(files, r.Id, layout, donor) : r)];
     }
 
     /// <exception cref="InvalidDataException">Some part isn't understood.</exception>
-    public static StoredProfile Collect(byte[]? raw, Func<ushort, byte[]?> read, bool isIso) => Collect(raw, read, isIso, donor: null);
+    public static StoredProfile Collect(byte[]? raw, Func<ushort, byte[]?> read, KeyLayout layout) => Collect(raw, read, layout, donor: null);
 
     /// <summary>The names of the parts that behave differently, whatever their file numbers and change times.</summary>
     public IReadOnlyList<string> DifferencesFrom(StoredProfile other)
@@ -108,10 +108,10 @@ public sealed class StoredProfile
         }
 
         files[next] = raw;
-        return ReadOne(files, next).Profile ?? throw new InvalidDataException("The profile can't be read back.");
+        return ReadOne(files, next, Layout.Model).Profile ?? throw new InvalidDataException("The profile can't be read back.");
     }
 
-    internal StoredProfile With(byte[] raw, IReadOnlyList<StoredPart> parts) => new(raw, parts, IsIso) { HasStandInDistances = HasStandInDistances };
+    internal StoredProfile With(byte[] raw, IReadOnlyList<StoredPart> parts) => new(raw, parts, Layout) { HasStandInDistances = HasStandInDistances };
 
     internal static void PutU16(byte[] data, int offset, ushort value)
     {
@@ -121,11 +121,11 @@ public sealed class StoredProfile
 
     internal StoredPart? Part(int at) => Parts.FirstOrDefault(part => part.At == at);
 
-    private static (ushort Id, StoredProfile? Profile, string? Problem) TryRead(IReadOnlyDictionary<ushort, byte[]> files, ushort id, bool isIso, StoredProfile? donor)
+    private static (ushort Id, StoredProfile? Profile, string? Problem) TryRead(IReadOnlyDictionary<ushort, byte[]> files, ushort id, KeyLayout layout, StoredProfile? donor)
     {
         try
         {
-            StoredProfile profile = Collect(files.GetValueOrDefault(id), part => files.GetValueOrDefault(part), isIso, donor);
+            StoredProfile profile = Collect(files.GetValueOrDefault(id), part => files.GetValueOrDefault(part), layout, donor);
             _ = profile.Document;
             return (id, profile, null);
         }
@@ -135,7 +135,7 @@ public sealed class StoredProfile
         }
     }
 
-    private static StoredProfile Collect(byte[]? raw, Func<ushort, byte[]?> read, bool isIso, StoredProfile? donor)
+    private static StoredProfile Collect(byte[]? raw, Func<ushort, byte[]?> read, KeyLayout layout, StoredProfile? donor)
     {
         if (raw is not [0x1e, 0xf1, ..] || raw.Length < NameAt)
         {
@@ -160,10 +160,10 @@ public sealed class StoredProfile
             Dictionary<int, byte[]> standIns = StandInDistances(donor, end);
             StoredPart[] others = [.. wanted.Where(w => !standIns.ContainsKey(w.At)).Select(w => ReadPart(raw, w, read)).OfType<StoredPart>()];
             StoredPart[] all = [.. others.Concat(standIns.Select(s => new StoredPart(s.Key, wanted.First(w => w.At == s.Key).What, s.Value, []))).OrderBy(p => p.At)];
-            return new StoredProfile(raw, all, isIso) { HasStandInDistances = true };
+            return new StoredProfile(raw, all, layout) { HasStandInDistances = true };
         }
 
-        return new StoredProfile(raw, [.. wanted.Select(w => ReadPart(raw, w, read)).OfType<StoredPart>()], isIso);
+        return new StoredProfile(raw, [.. wanted.Select(w => ReadPart(raw, w, read)).OfType<StoredPart>()], layout);
     }
 
     // 2.0 mm to press and 1.9 mm to release. The second distances are the donor's.

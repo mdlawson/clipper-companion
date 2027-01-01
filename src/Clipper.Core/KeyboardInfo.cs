@@ -7,6 +7,7 @@ namespace Clipper.Core;
 /// <param name="Files">Every file the profiles use.</param>
 /// <param name="Stored">The settings outside the profiles.</param>
 public sealed record KeyboardInfo(
+    KeyboardModel Model,
     string DeviceName,
     string? FirmwareVersion,
     IReadOnlyDictionary<ushort, byte[]> Files,
@@ -14,8 +15,8 @@ public sealed record KeyboardInfo(
     StoredSettings Stored,
     int IgnoredReplies)
 {
-    /// <summary>The only version whose rules were examined. Other versions can be read, but not saved to.</summary>
-    public const string ExaminedFirmware = "2.0.70";
+    /// <summary>The layout that names the keys. ISO when the keyboard doesn't say.</summary>
+    public KeyLayout Layout => Settings.LayoutOf(Model);
 
     internal const ushort FirmwareProperty = 0x0013;
 
@@ -35,7 +36,7 @@ public sealed record KeyboardInfo(
         }
 
         IReadOnlyDictionary<ushort, byte[]> files = BackupReader.ReadProfileFiles(session);
-        return new KeyboardInfo(session.DeviceName, firmware, files, KeyboardSettings.Read(properties), StoredSettings.Read(properties, files), session.IgnoredReplies);
+        return new KeyboardInfo(session.Model, session.DeviceName, firmware, files, KeyboardSettings.Read(properties), StoredSettings.Read(properties, files, session.Model), session.IgnoredReplies);
     }
 
     /// <summary>

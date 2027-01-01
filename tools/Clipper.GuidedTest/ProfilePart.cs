@@ -46,10 +46,10 @@ public sealed class ProfilePart(Guide guide, ProfileSaver saver, IReadOnlyList<P
     {
         Guide.WaitForOtherPrograms();
         Original kept = ReadMark<Original>();
-        StoredProfile original = LoadOriginal(kept, out bool isIso);
+        StoredProfile original = LoadOriginal(kept, out KeyLayout layout);
         KeyboardInfo info = Guide.Read();
         byte[] stored = info.Files.GetValueOrDefault(kept.ProfileId) ?? throw new KeyboardException("The profile isn't on the keyboard any more. The backup still has it.");
-        StoredProfile? now = Guide.Find(info.Files, isIso, kept.ProfileId);
+        StoredProfile? now = Guide.Find(info.Files, layout, kept.ProfileId);
         if (now is null || !Guide.IsSame(now, original))
         {
             string title = now is null ? "Put your original profile back. (What is there now can't be read, and the keyboard may freeze once while it is replaced.)" : "Put your original profile back";
@@ -69,7 +69,7 @@ public sealed class ProfilePart(Guide guide, ProfileSaver saver, IReadOnlyList<P
             }
         }
 
-        Compare(kept, original, isIso);
+        Compare(kept, original, layout);
         ClearMark();
         saver.Unfinished.Clear(kept.ProfileId); // it was just compared as a whole
         Screen.Say("Your profile is back, and everything matches the backup.");
@@ -80,15 +80,15 @@ public sealed class ProfilePart(Guide guide, ProfileSaver saver, IReadOnlyList<P
     private void Prepare()
     {
         KeyboardInfo info = Guide.ReadSuitable();
-        bool isIso = Guide.IsIso(info);
-        IReadOnlyList<(ushort Id, StoredProfile? Profile, string? Problem)> profiles = StoredProfile.ReadAll(info.Files, isIso);
+        KeyLayout layout = Guide.LayoutOf(info);
+        IReadOnlyList<(ushort Id, StoredProfile? Profile, string? Problem)> profiles = StoredProfile.ReadAll(info.Files, layout);
         int[] suitable = [.. Enumerable.Range(0, profiles.Count).Where(i => profiles[i].Profile is { HasStandInDistances: false, Document.CanChangeActions: true })];
         int position = suitable.Length == 0 ? throw new KeyboardException("No profile is suitable for this test. Nothing was written.")
             : suitable.Contains(SuggestedPosition) ? SuggestedPosition : suitable[^1];
         Guide.SwitchTo(position, info, $"The test uses Profile {position + 1}, and puts it back afterwards.");
         (ushort id, StoredProfile? profile, _) = profiles[position];
         (_, string path) = Guide.MakeBackup(backup => KeyboardSettings.Read(backup.Properties).ActiveProfile == position
-            && Guide.Find(backup.Files, isIso, id) is { } original && Guide.IsSame(original, profile!));
+            && Guide.Find(backup.Files, layout, id) is { } original && Guide.IsSame(original, profile!));
         Mark(new Original(id, position, path));
     }
 
@@ -96,7 +96,7 @@ public sealed class ProfilePart(Guide guide, ProfileSaver saver, IReadOnlyList<P
     private bool TrySets()
     {
         Original kept = ReadMark<Original>();
-        StoredProfile original = LoadOriginal(kept, out bool isIso);
+        StoredProfile original = LoadOriginal(kept, out KeyLayout layout);
         bool isStopped = false;
         try
         {
@@ -111,7 +111,7 @@ public sealed class ProfilePart(Guide guide, ProfileSaver saver, IReadOnlyList<P
 
                 IReadOnlyDictionary<ushort, byte[]> files = Guide.Read().Files;
                 byte[] stored = files.GetValueOrDefault(kept.ProfileId) ?? throw new KeyboardException("The profile isn't on the keyboard any more.");
-                StoredProfile now = Guide.Find(files, isIso, kept.ProfileId) ?? throw new KeyboardException("The profile can't be read any more.");
+                StoredProfile now = Guide.Find(files, layout, kept.ProfileId) ?? throw new KeyboardException("The profile can't be read any more.");
                 SaveResult? result = SaveIfApproved(kept.ProfileId, stored, now, ProfileEditor.Apply(now, set.Document), set.Title, "yes", "press Enter to leave out this part");
                 if (result is null)
                 {
@@ -142,7 +142,7 @@ public sealed class ProfilePart(Guide guide, ProfileSaver saver, IReadOnlyList<P
         return PutBack() && !isStopped;
     }
 
-    private void Compare(Original kept, StoredProfile original, bool isIso)
+    private void Compare(Original kept, StoredProfile original, KeyLayout layout)
     {
         Backup before = Load(kept.BackupPath);
         IReadOnlyDictionary<ushort, byte[]> files = Guide.Read().Files;
@@ -151,10 +151,10 @@ public sealed class ProfilePart(Guide guide, ProfileSaver saver, IReadOnlyList<P
             throw new KeyboardException("The list of profiles isn't as it was.");
         }
 
-        foreach ((ushort id, StoredProfile? profile, _) in StoredProfile.ReadAll(before.Files, isIso))
+        foreach ((ushort id, StoredProfile? profile, _) in StoredProfile.ReadAll(before.Files, layout))
         {
             // Another profile must not have changed at all. One that can't be read has only its own file to compare.
-            StoredProfile? now = Guide.Find(files, isIso, id), wanted = id == kept.ProfileId ? original : profile;
+            StoredProfile? now = Guide.Find(files, layout, id), wanted = id == kept.ProfileId ? original : profile;
             if ((now is null != wanted is null) || (now is not null && !Guide.IsSame(now, wanted!)) || (id != kept.ProfileId && !files[id].SequenceEqual(before.Files[id])))
             {
                 throw new KeyboardException("A profile isn't as it was in the backup.");
@@ -170,7 +170,7 @@ public sealed class ProfilePart(Guide guide, ProfileSaver saver, IReadOnlyList<P
     {
         Screen.Say("");
         Screen.Say(title);
-        foreach (Detail change in before is null ? [new Detail("Whole profile", "as in the backup")] : ProfileChanges.Describe(before.Document, wanted.Document, wanted.IsIso))
+        foreach (Detail change in before is null ? [new Detail("Whole profile", "as in the backup")] : ProfileChanges.Describe(before.Document, wanted.Document, wanted.Layout))
         {
             Screen.Say($"  {change.Name}: {change.Value}");
         }
@@ -192,11 +192,11 @@ public sealed class ProfilePart(Guide guide, ProfileSaver saver, IReadOnlyList<P
     /// <summary>After a lost connection nothing more is sent. Any other failed save left a keyboard that still answers.</summary>
     private static bool MustBeUnplugged(SaveResult result) => result.IsFrozen || result.IsModeUncertain || result.IsContentWrong || result.Outcome is SaveOutcome.OldOrNewProfile || result.IsSaved;
 
-    private static StoredProfile LoadOriginal(Original kept, out bool isIso)
+    private static StoredProfile LoadOriginal(Original kept, out KeyLayout layout)
     {
         Backup backup = Load(kept.BackupPath);
-        isIso = KeyboardSettings.Read(backup.Properties).IsIso ?? true;
-        return Guide.Find(backup.Files, isIso, kept.ProfileId) ?? throw new InvalidDataException("The backup doesn't have this profile.");
+        layout = KeyboardSettings.Read(backup.Properties).LayoutOf(backup.Model);
+        return Guide.Find(backup.Files, layout, kept.ProfileId) ?? throw new InvalidDataException("The backup doesn't have this profile.");
     }
 
     /// <summary>Optional, and only for a profile whose stored distances are incomplete. The incomplete version isn't put back.</summary>
@@ -204,7 +204,7 @@ public sealed class ProfilePart(Guide guide, ProfileSaver saver, IReadOnlyList<P
     {
         const string Kind = "repairing press distances";
         KeyboardInfo info = Guide.Read();
-        IReadOnlyList<(ushort Id, StoredProfile? Profile, string? Problem)> all = StoredProfile.ReadAll(info.Files, Guide.IsIso(info));
+        IReadOnlyList<(ushort Id, StoredProfile? Profile, string? Problem)> all = StoredProfile.ReadAll(info.Files, Guide.LayoutOf(info));
         int position = Enumerable.Range(0, all.Count).FirstOrDefault(i => all[i].Profile?.HasStandInDistances == true, -1);
         if (position < 0)
         {
@@ -222,7 +222,7 @@ public sealed class ProfilePart(Guide guide, ProfileSaver saver, IReadOnlyList<P
             return;
         }
 
-        bool isRepaired = Guide.Find(Guide.Read().Files, Guide.IsIso(info), id) is { HasStandInDistances: false };
+        bool isRepaired = Guide.Find(Guide.Read().Files, Guide.LayoutOf(info), id) is { HasStandInDistances: false };
         Screen.Say($"Switch to it with Fn+{Guide.SwitchKeys[position]} and type a few letters.");
         Screen.Watch(null, null);
         char answer = Screen.Choose("Do the keys work normally? Y = yes, N = no, U = not sure, S = skip", "ynus");

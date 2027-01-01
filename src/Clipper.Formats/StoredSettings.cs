@@ -6,7 +6,7 @@ namespace Clipper.Formats;
 /// <param name="Values">The raw values behind <paramref name="Board"/> and <paramref name="Game"/>.</param>
 /// <param name="GameFile">File 72, the press distances of Game Mode, or null.</param>
 public sealed record StoredSettings(
-    BoardSettings? Board, GameMode? Game, bool IsGameModeOn, bool IsIso, IReadOnlyDictionary<ushort, byte[]> Values, byte[]? GameFile)
+    BoardSettings? Board, GameMode? Game, bool IsGameModeOn, KeyLayout Layout, IReadOnlyDictionary<ushort, byte[]> Values, byte[]? GameFile)
 {
     public const ushort GameFileId = 72;
     internal const int MinGameFileLength = 14;
@@ -24,9 +24,9 @@ public sealed record StoredSettings(
     public static IReadOnlyList<ushort> GameProperties { get; } =
         [GameModeOn, 227, 228, 229, 234, 235, 236, 238, 239, 250, 256, 257, 258, 259, 260];
 
-    public static StoredSettings Read(IReadOnlyDictionary<ushort, byte[]> properties, IReadOnlyDictionary<ushort, byte[]> files)
+    public static StoredSettings Read(IReadOnlyDictionary<ushort, byte[]> properties, IReadOnlyDictionary<ushort, byte[]> files, KeyboardModel model)
     {
-        bool isIso = KeyboardSettings.Read(properties).IsIso ?? true;
+        KeyLayout layout = KeyboardSettings.Read(properties).LayoutOf(model);
         Dictionary<ushort, byte[]> values = BoardProperties.Concat(GameProperties)
             .Where(id => properties.GetValueOrDefault(id) is { Length: 4 }).ToDictionary(id => id, id => properties[id]);
         byte[]? file = files.GetValueOrDefault(GameFileId);
@@ -47,10 +47,10 @@ public sealed record StoredSettings(
                 Number(250) == 1,
                 file[3] / 10.0,
                 new GameRapidTrigger(Number(236) == 1 && (file[10] & 1) != 0, file[12] / 10.0, file[13] / 10.0, (file[10] & 2) != 0)),
-            Number(257) < FlashTapModes.Length && Keys.OnBoard(isIso) is var keys && keys.Contains(values[259][0]) && keys.Contains(values[260][0])
+            Number(257) < FlashTapModes.Length && layout.Keys is var keys && keys.Contains(values[259][0]) && keys.Contains(values[260][0])
                 ? new GameFlashTap(Number(256) == 1, [Keys.Label(values[259][0]), Keys.Label(values[260][0])], FlashTapModes[Number(257)], Colour(values[258]))
                 : null);
-        return new StoredSettings(board, game, values.TryGetValue(GameModeOn, out byte[]? on) && on is [1, 0, ..], isIso, values, file);
+        return new StoredSettings(board, game, values.TryGetValue(GameModeOn, out byte[]? on) && on is [1, 0, ..], layout, values, file);
     }
 
     /// <summary>True when the keyboard holds exactly the same, also in what this app doesn't show.</summary>

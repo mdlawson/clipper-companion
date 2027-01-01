@@ -267,7 +267,7 @@ public sealed class GuidedRunTests : IDisposable
         Assert.Contains("repairing press distances: worked", yes.Text);
     }
 
-    private static StoredProfile[] Profiles(SimulatedKeyboard keyboard) => [.. StoredProfile.ReadAll(keyboard.Files, isIso: true).Select(entry => entry.Profile).OfType<StoredProfile>()];
+    private static StoredProfile[] Profiles(SimulatedKeyboard keyboard) => [.. StoredProfile.ReadAll(keyboard.Files, KeyboardModel.Clipper.Iso).Select(entry => entry.Profile).OfType<StoredProfile>()];
 
     private static int Suitable(SimulatedKeyboard keyboard)
     {

@@ -26,7 +26,7 @@ internal sealed class ListRun(WriteSession session, VerifiedBackup? backup, Prof
 
     public void Execute()
     {
-        SavePrecautions.RequireKnownState(backup?.Contents.Properties ?? ReadState());
+        SavePrecautions.RequireKnownState(backup?.Contents.Properties ?? ReadState(), session.Reader.Model);
         RequireSameList();
         ProfileList.Check(change.List);
         _files.RequireFewLayers(change.List);
@@ -50,6 +50,7 @@ internal sealed class ListRun(WriteSession session, VerifiedBackup? backup, Prof
 
     private void Create(StoredProfile wanted)
     {
+        SavePrecautions.RequireModel(session.Reader.Model, wanted.Layout.Model);
         IReadOnlyList<ushort> ids = FileReferences.ProfileIds(change.List);
         if (ids.Count >= ProfileList.MaxProfiles)
         {
@@ -68,7 +69,7 @@ internal sealed class ListRun(WriteSession session, VerifiedBackup? backup, Prof
 
         (List<(ushort Id, byte[] Bytes)> files, byte[] profile) = ProfileFiles.LayOut(wanted, bank, forbidden, now);
         _files.CheckName(profile, []);
-        SavePrecautions.RequireSpace(session.Reader.GetProperty(SavePrecautions.FreeSpaceProperty), [.. files.Select(file => file.Bytes.Length), profile.Length]);
+        SavePrecautions.RequireSpace(session.Reader.GetProperty(SavePrecautions.FreeSpaceProperty), [.. files.Select(file => file.Bytes.Length), profile.Length], session.Reader.Model);
         _newList = NewList([.. ids, id]);
         var guard = new ListGuard(backup!, _newList, id, bank, inUse, forbidden);
         IEnumerable<ushort> restOfBank = leftovers.Except(files.Select(file => file.Id));
@@ -82,7 +83,7 @@ internal sealed class ListRun(WriteSession session, VerifiedBackup? backup, Prof
             guard.IsProfileUnlocked = true;
             session.WriteFile(id, profile, isNew);
             guard.IsProfileUnlocked = false;
-            if (StoredProfile.Collect(session.Reader.ReadFile(id), session.Reader.ReadFile, wanted.IsIso).DifferencesFrom(wanted).Count > 0)
+            if (StoredProfile.Collect(session.Reader.ReadFile(id), session.Reader.ReadFile, wanted.Layout).DifferencesFrom(wanted).Count > 0)
             {
                 throw new KeyboardException("The stored profile does not match what was sent.");
             }

@@ -308,7 +308,7 @@ public sealed partial class MainPage : Page
 
     private async void OnSaveCorsairFile(object sender, RoutedEventArgs e)
     {
-        if (await PickNewFileAsync("Corsair profile", CorsairProfile.SuggestedFileName(Viewer.Edits?.Document.Name ?? ""), ".cprofile") is { } path)
+        if (await PickNewFileAsync("Corsair profile", CorsairProfile.SuggestedFileName(Viewer.Edits?.Document.Name ?? "", Viewer.Layout.Model), ".cprofile") is { } path)
         {
             await Files.SaveProfileAsync(path);
         }

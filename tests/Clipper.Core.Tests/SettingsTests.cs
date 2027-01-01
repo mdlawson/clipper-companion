@@ -347,7 +347,7 @@ public sealed class SettingsTests : IDisposable
 
     private static byte[] Request(byte command, byte[] data) => [0, 1, 0x21, command, .. data, .. new byte[60 - data.Length]];
 
-    private static StoredSettings Stored(SimulatedKeyboard keyboard) => StoredSettings.Read(keyboard.Properties, keyboard.Files);
+    private static StoredSettings Stored(SimulatedKeyboard keyboard) => StoredSettings.Read(keyboard.Properties, keyboard.Files, keyboard.Model);
 
     private void ChangeEverything()
     {

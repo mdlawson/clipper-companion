@@ -32,7 +32,7 @@ public sealed class AppOnFirmwareTests : IDisposable
         using var keyboard = new FirmwareKeyboard();
         Backup backup = Read(keyboard);
         Assert.Empty(backup.Problems);
-        var profiles = StoredProfile.ReadAll(backup.Files, isIso: true);
+        var profiles = StoredProfile.ReadAll(backup.Files, KeyboardModel.Clipper.Iso);
         Assert.Equal(5, profiles.Count);
         Assert.All(profiles, profile => Assert.Empty(ProfileEditor.Apply(profile.Profile!, profile.Profile!.Document).DifferencesFrom(profile.Profile)));
         AssertHealthy(keyboard, layers: 1);
@@ -147,13 +147,13 @@ public sealed class AppOnFirmwareTests : IDisposable
         using var keyboard = new FirmwareKeyboard();
         SetGameMode(keyboard);
         Backup backup = Read(keyboard);
-        var edits = new SettingsEdits(StoredSettings.Read(backup.Properties, backup.Files));
+        var edits = new SettingsEdits(StoredSettings.Read(backup.Properties, backup.Files, backup.Model));
         edits.Change((BoardSettings board) => board with { WinLock = true });
         edits.Change((GameMode game) => game with { WinLock = false, FlashTap = new GameFlashTap(true, ["Q", "E"], "first", "#010203") });
         SettingsResult result = new SettingsSaver(keyboard, _folder, () => []) { Wait = _ => { } }.Save(new SettingsApproval(edits.Original, edits.Board, edits.Game));
         Assert.Equal((SettingsOutcome.Saved, null), (result.Outcome, result.Problem));
         backup = Read(keyboard);
-        var after = StoredSettings.Read(backup.Properties, backup.Files);
+        var after = StoredSettings.Read(backup.Properties, backup.Files, backup.Model);
         Assert.Equal((edits.Board!.ToJson(), edits.Game!.ToJson()), (after.Board!.ToJson(), after.Game!.ToJson()));
         AssertHealthy(keyboard, layers: 1);
     }
@@ -250,7 +250,7 @@ public sealed class AppOnFirmwareTests : IDisposable
         return BackupReader.ReadInUse(session);
     }
 
-    private static StoredProfile Profile(Backup backup, ushort id) => StoredProfile.ReadAll(backup.Files, isIso: true).Single(profile => profile.Id == id).Profile!;
+    private static StoredProfile Profile(Backup backup, ushort id) => StoredProfile.ReadAll(backup.Files, KeyboardModel.Clipper.Iso).Single(profile => profile.Id == id).Profile!;
 
     /// <summary>Everything the firmware can say about a save: right away, while it draws, and after it was unplugged.</summary>
     private static void AssertHealthy(FirmwareKeyboard keyboard, int layers)

@@ -1,3 +1,5 @@
+using Clipper.Formats;
+
 namespace Clipper.Core;
 
 internal static class Command
@@ -23,9 +25,9 @@ internal static class Command
 /// </summary>
 internal static class SendPolicy
 {
-    public static void Check(ReadOnlySpan<byte> request, IWriteGuard? guard = null)
+    public static void Check(ReadOnlySpan<byte> request, KeyboardModel model, IWriteGuard? guard = null)
     {
-        if (request.Length != Frame.Length || request[0] != 0 || request[1] != 1)
+        if (request.Length != model.MessageLength || request[0] != 0 || request[1] != 1)
         {
             throw new CommandNotAllowedException("The request is not a valid frame.");
         }
@@ -52,7 +54,6 @@ internal static class SendPolicy
 
 internal static class Frame
 {
-    public const int Length = 64;
     public const int SessionOffset = 2;
     public const int CommandOffset = 3;
     public const int DataOffset = 4;
@@ -68,4 +69,13 @@ internal static class Frame
 
     /// <summary>A file was still open when an earlier session ended. No file can be opened until the keyboard is unplugged.</summary>
     public const byte FileLeftOpen = 7;
+
+    /// <summary>How much of a file fits in one answer.</summary>
+    public static int BytesPerRead(KeyboardModel model) => model.MessageLength - ReplyDataOffset;
+
+    /// <summary>How much of a file fits in the request that starts writing it, after a zero and the length.</summary>
+    public static int BytesInFirstWrite(KeyboardModel model) => model.MessageLength - DataOffset - 5;
+
+    /// <summary>How much fits in each request after that.</summary>
+    public static int BytesInNextWrite(KeyboardModel model) => model.MessageLength - DataOffset - 1;
 }

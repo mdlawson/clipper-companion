@@ -45,7 +45,7 @@ public sealed class ListPart(Guide guide, ProfileListSaver saver, Action<Backup,
         }
 
         KeyboardInfo info = Guide.ReadSuitable();
-        IReadOnlyList<(ushort Id, StoredProfile? Profile, string? Problem)> profiles = StoredProfile.ReadAll(info.Files, Guide.IsIso(info));
+        IReadOnlyList<(ushort Id, StoredProfile? Profile, string? Problem)> profiles = StoredProfile.ReadAll(info.Files, Guide.LayoutOf(info));
         bool isFull = profiles.Count >= ProfileListSaver.MaxProfiles;
         ushort source = isFull
             ? profiles[^1].Profile switch
@@ -157,11 +157,11 @@ public sealed class ListPart(Guide guide, ProfileListSaver saver, Action<Backup,
     {
         IReadOnlyList<ushort> before = FileReferences.ProfileIds(backup.Files[FileReferences.ProfileListId]), now = FileReferences.ProfileIds(info.Files[FileReferences.ProfileListId]);
         ushort[] others = [.. before.Take(kept.IsDeleted ? before.Count - 1 : before.Count)];
-        bool isIso = Guide.IsIso(info);
+        KeyLayout layout = Guide.LayoutOf(info);
         bool areOthersSame = now.Take(others.Length).SequenceEqual(others) && others.All(id => info.Files.GetValueOrDefault(id)?.SequenceEqual(backup.Files[id]) == true
-            && (Guide.Find(backup.Files, isIso, id), Guide.Find(info.Files, isIso, id)) is var (was, isNow) && (was is null ? isNow is null : isNow is not null && Guide.IsSame(isNow, was)));
+            && (Guide.Find(backup.Files, layout, id), Guide.Find(info.Files, layout, id)) is var (was, isNow) && (was is null ? isNow is null : isNow is not null && Guide.IsSame(isNow, was)));
         ushort[] rest = [.. now.Skip(others.Length)];
-        return !areOthersSame || rest.Length > 1 || (rest.Length == 1 && (Guide.Find(info.Files, isIso, rest[0]) is not { } last || !Guide.IsSame(last, wanted)))
+        return !areOthersSame || rest.Length > 1 || (rest.Length == 1 && (Guide.Find(info.Files, layout, rest[0]) is not { } last || !Guide.IsSame(last, wanted)))
             ? throw new KeyboardException("The profiles on the keyboard aren't what this test left there. The backup still has yours.")
             : (kept.IsDeleted, rest.Length) switch
             {
@@ -175,7 +175,7 @@ public sealed class ListPart(Guide guide, ProfileListSaver saver, Action<Backup,
     /// <summary>The copy, or the profile that is deleted and created again.</summary>
     private static StoredProfile Wanted(Original kept, Backup backup)
     {
-        StoredProfile source = Guide.Find(backup.Files, KeyboardSettings.Read(backup.Properties).IsIso ?? true, kept.SourceId) ?? throw new InvalidDataException("The backup doesn't have this profile.");
+        StoredProfile source = Guide.Find(backup.Files, KeyboardSettings.Read(backup.Properties).LayoutOf(backup.Model), kept.SourceId) ?? throw new InvalidDataException("The backup doesn't have this profile.");
         if (kept.IsDeleted)
         {
             return source;

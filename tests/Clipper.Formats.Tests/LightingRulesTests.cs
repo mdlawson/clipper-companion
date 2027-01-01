@@ -57,8 +57,8 @@ public sealed class LightingRulesTests
     [InlineData(new byte[] { 0 })]
     [InlineData(new byte[] { 4, 124 })]
     public void AStillColourNeedsKeysWithALight(byte[] keys) =>
-        Assert.NotNull(LightingLimits.LayerProblem("static", 1, 0, 0, 1, keys));
+        Assert.NotNull(LightingLimits.LayerProblem("static", 1, 0, 0, 1, keys, KeyboardModel.Clipper));
 
     private static string? Problem(string effect, int flags, int speed, int direction, int colours) =>
-        LightingLimits.LayerProblem(effect, flags, speed, direction, colours, SomeKeys);
+        LightingLimits.LayerProblem(effect, flags, speed, direction, colours, SomeKeys, KeyboardModel.Clipper);
 }

@@ -74,7 +74,7 @@ public sealed partial class MainViewModel
         {
             var edits = new ProfileEdits(now.Original);
             edits.Open(document);
-            IReadOnlyList<Detail> changes = ProfileChanges.Describe(now.Original.Document, edits.Document, now.Original.IsIso);
+            IReadOnlyList<Detail> changes = ProfileChanges.Describe(now.Original.Document, edits.Document, now.Original.Layout);
             return new SuggestionPreview(changes.Count > 0 ? changes : [new Detail("No change", "The profile is like this already")], edits.LightingProblem ?? "", now.IsChanged);
         }
         catch (InvalidDataException e)

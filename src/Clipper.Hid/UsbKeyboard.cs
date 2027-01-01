@@ -1,4 +1,5 @@
 using Clipper.Core;
+using Clipper.Formats;
 using HidSharp;
 
 namespace Clipper.Hid;
@@ -16,12 +17,12 @@ public sealed class UsbKeyboard : KeyboardConnector
 
     internal override IHidTransport Open()
     {
-        HidDevice device = Find() ?? throw new KeyboardNotFoundException();
+        (HidDevice device, KeyboardModel model) = Find() ?? throw new KeyboardNotFoundException();
         try
         {
             HidStream stream = device.Open();
             stream.WriteTimeout = (int)ProtocolChannel.DefaultSendTimeout.TotalMilliseconds;
-            return new Transport(device, stream);
+            return new Transport(device, stream, model);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -29,8 +30,19 @@ public sealed class UsbKeyboard : KeyboardConnector
         }
     }
 
-    private static HidDevice? Find() =>
-        DeviceList.Local.GetHidDevices(VendorId, ProductId).FirstOrDefault(HasVendorUsage);
+    /// <summary>The first keyboard that the app knows. With two plugged in, it is the model that comes first in <see cref="KeyboardModel.All"/>.</summary>
+    private static (HidDevice Device, KeyboardModel Model)? Find()
+    {
+        foreach (KeyboardModel model in KeyboardModel.All)
+        {
+            if (DeviceList.Local.GetHidDevices(KeyboardModel.VendorId, model.ProductId).FirstOrDefault(HasVendorUsage) is { } device)
+            {
+                return (device, model);
+            }
+        }
+
+        return null;
+    }
 
     private static bool HasVendorUsage(HidDevice device)
     {
@@ -44,19 +56,21 @@ public sealed class UsbKeyboard : KeyboardConnector
         }
     }
 
-    private sealed class Transport(HidDevice device, HidStream stream) : IHidTransport
+    private sealed class Transport(HidDevice device, HidStream stream, KeyboardModel model) : IHidTransport
     {
         private const int ReportIdLength = 1;
 
         private readonly int _outputLength = device.GetMaxOutputReportLength();
 
-        public string DeviceName { get; } = GetName(device);
+        public string DeviceName { get; } = GetName(device, model);
+
+        public KeyboardModel Model => model;
 
         public void Write(ReadOnlySpan<byte> request)
         {
             if (_outputLength != request.Length + ReportIdLength)
             {
-                throw new KeyboardException($"The keyboard's report length is {_outputLength}, not the expected 65.");
+                throw new KeyboardException($"The keyboard's report length is {_outputLength}, not the expected {request.Length + ReportIdLength}.");
             }
 
             byte[] report = new byte[_outputLength];
@@ -79,7 +93,7 @@ public sealed class UsbKeyboard : KeyboardConnector
 
         public void Dispose() => stream.Dispose();
 
-        private static string GetName(HidDevice device)
+        private static string GetName(HidDevice device, KeyboardModel model)
         {
             try
             {
@@ -87,7 +101,7 @@ public sealed class UsbKeyboard : KeyboardConnector
             }
             catch (IOException)
             {
-                return "Clipper Pro Mini 60";
+                return model.Name;
             }
         }
     }

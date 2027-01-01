@@ -230,7 +230,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         string[] rates = [.. StoredSettings.PollingRates.Select(Text)];
         PollingRate.Show(rates, Board?.PollingRate is { } rate ? Text(rate) : null);
         GamePollingRate.Show(rates, Game?.PollingRate is { } gameRate ? Text(gameRate.Hertz) : null);
-        string[] keys = Edits is null ? [] : [.. Keys.OnBoard(Edits.Original.IsIso).Where(key => key != Keys.Fn).Order().Select(Keys.Label)];
+        string[] keys = Edits is null ? [] : [.. Edits.Original.Layout.Keys.Where(key => key != Keys.Fn).Order().Select(Keys.Label)];
         FirstKey.Show(keys, Tap?.Keys[0]);
         SecondKey.Show(keys, Tap?.Keys[1]);
         Mode.Show([.. Modes.Select(mode => mode.Name)], Modes.FirstOrDefault(mode => mode.Code == Tap?.Mode).Name);

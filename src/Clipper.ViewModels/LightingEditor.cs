@@ -153,7 +153,7 @@ public sealed class LightingEditor : EditorViewModel
     {
         if (Effect is { } effect && Layer is { } layer)
         {
-            IEnumerable<byte> keys = Whole is null ? Selected : Keys.OnBoard(Edits!.Original.IsIso);
+            IEnumerable<byte> keys = Whole is null ? Selected : Edits!.Original.Layout.Keys;
             Change(edits => edits.SetKeyEffect(keys, effect, speed ?? layer.Speed, direction ?? layer.Direction, isRandom ?? AnimatedEffect.IsRandom(layer), colours ?? layer.Colours));
         }
     }

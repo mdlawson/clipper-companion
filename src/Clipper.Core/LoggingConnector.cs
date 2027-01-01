@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Globalization;
+using Clipper.Formats;
 
 namespace Clipper.Core;
 
@@ -59,6 +60,8 @@ internal sealed class LoggingConnector(KeyboardConnector keyboard, TextWriter lo
     private sealed class Transport(IHidTransport inner, LoggingConnector owner) : IHidTransport
     {
         public string DeviceName => inner.DeviceName;
+
+        public KeyboardModel Model => inner.Model;
 
         public void Write(ReadOnlySpan<byte> request)
         {

@@ -1,4 +1,5 @@
 using Clipper.Core.Simulation;
+using Clipper.Formats;
 
 namespace Clipper.Core.Tests;
 
@@ -87,7 +88,7 @@ public class SendPolicyTests
             frame[1] = 1;
             frame[3] = command;
             frame[4] = command == 0x1b ? (byte)1 : (byte)0;
-            SendPolicy.Check(frame);
+            SendPolicy.Check(frame, KeyboardModel.Clipper);
         }
     }
 

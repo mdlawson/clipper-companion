@@ -79,7 +79,7 @@ public sealed class GuidedSessionsTests : IDisposable
         Assert.Equal(2, screen.Saves);
         Assert.Contains("typing effect on chosen keys: worked", Result());
 
-        StoredProfile original = StoredProfile.ReadAll(keyboard.Files, isIso: true)[1].Profile!;
+        StoredProfile original = StoredProfile.ReadAll(keyboard.Files, KeyboardModel.Clipper.Iso)[1].Profile!;
         TrySet set = Assert.Single(Sessions.Fifth).Make(original);
         Assert.Equal(["lighting list"], ProfileEditor.Apply(original, set.Document).DifferencesFrom(original));
         Assert.Equal(4, ProfileEditor.Apply(original, set.Document).LayerCount);
@@ -89,7 +89,7 @@ public sealed class GuidedSessionsTests : IDisposable
     public void TheSetsAreOfTheKindsTheyAreListedUnder()
     {
         SimulatedKeyboard keyboard = Keyboard();
-        StoredProfile original = StoredProfile.ReadAll(keyboard.Files, isIso: true)[1].Profile!;
+        StoredProfile original = StoredProfile.ReadAll(keyboard.Files, KeyboardModel.Clipper.Iso)[1].Profile!;
         foreach (PlannedSet planned in (PlannedSet[])[.. Sessions.Second, .. Sessions.First.Skip(2)])
         {
             TrySet set = planned.Make(original);
@@ -365,7 +365,7 @@ public sealed class GuidedSessionsTests : IDisposable
     {
         SimulatedKeyboard keyboard = SimulatedKeyboard.WithSampleProfiles();
         keyboard.Files[72] = [0x63, 0, 1, 20, 1, 19, 0, 30, 0, 29, 1, 10, 3, 3]; // like a new keyboard: Rapid Trigger starts at 1 mm, not at the press distance
-        StoredProfile first = StoredProfile.ReadAll(keyboard.Files, isIso: true)[0].Profile!;
+        StoredProfile first = StoredProfile.ReadAll(keyboard.Files, KeyboardModel.Clipper.Iso)[0].Profile!;
         for (int count = 3; count < profiles; count++)
         {
             string folder = Directory.CreateTempSubdirectory("clipper-tests-").FullName;
@@ -378,7 +378,7 @@ public sealed class GuidedSessionsTests : IDisposable
         return keyboard;
     }
 
-    private static StoredSettings Settings(SimulatedKeyboard keyboard) => StoredSettings.Read(keyboard.Properties, keyboard.Files);
+    private static StoredSettings Settings(SimulatedKeyboard keyboard) => StoredSettings.Read(keyboard.Properties, keyboard.Files, keyboard.Model);
 
     /// <summary>Fn+G, when the guide asks for it.</summary>
     private static Action<string> GameModeKey(SimulatedKeyboard keyboard) => said =>
@@ -411,7 +411,7 @@ public sealed class GuidedSessionsTests : IDisposable
     private sealed class Snapshot(SimulatedKeyboard keyboard)
     {
         private readonly StoredSettings _settings = Settings(keyboard);
-        private readonly IReadOnlyList<(ushort Id, StoredProfile? Profile, string? Problem)> _profiles = StoredProfile.ReadAll(Copy(keyboard), isIso: true);
+        private readonly IReadOnlyList<(ushort Id, StoredProfile? Profile, string? Problem)> _profiles = StoredProfile.ReadAll(Copy(keyboard), KeyboardModel.Clipper.Iso);
         private readonly IReadOnlyList<ushort> _ids = FileReferences.ProfileIds([.. keyboard.Files[15]]);
 
         public void AssertSame(SimulatedKeyboard after, bool isLastNew = false, string where = "")
@@ -421,7 +421,7 @@ public sealed class GuidedSessionsTests : IDisposable
             Assert.Equal((0, 0), (after.ReturnsWithMissingFiles, after.LoadsOfTooManyLayers));
             IReadOnlyList<ushort> ids = FileReferences.ProfileIds(after.Files[15]);
             Assert.Equal(_ids.SkipLast(isLastNew ? 1 : 0), ids.SkipLast(isLastNew ? 1 : 0));
-            var now = StoredProfile.ReadAll(after.Files, isIso: true);
+            var now = StoredProfile.ReadAll(after.Files, KeyboardModel.Clipper.Iso);
             Assert.Equal(_profiles.Count, now.Count);
             foreach ((var was, var isNow) in _profiles.Zip(now))
             {

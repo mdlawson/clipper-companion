@@ -145,5 +145,5 @@ public sealed class KnownFilesTests : IDisposable
         return (result.Problem, result.BackupPath);
     }
 
-    private StoredProfile Read(ushort id) => StoredProfile.Collect(_info.Files[id], part => _info.Files.GetValueOrDefault(part), isIso: true);
+    private StoredProfile Read(ushort id) => StoredProfile.Collect(_info.Files[id], part => _info.Files.GetValueOrDefault(part), KeyboardModel.Clipper.Iso);
 }

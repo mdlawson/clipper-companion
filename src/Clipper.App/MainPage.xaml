@@ -600,6 +600,7 @@
                 MaxWidth="956"
                 HorizontalAlignment="Left"
                 Keys="{x:Bind Viewer.PlacedKeys, Mode=OneWay}"
+                SelectAllRequested="{x:Bind Viewer.SelectAll}"
                 SelectedKeys="{x:Bind Viewer.SelectedKeys, Mode=TwoWay}" />
 
             <Grid Grid.Row="5" ColumnSpacing="12" Visibility="{x:Bind Viewer.HasProfile, Mode=OneWay}">

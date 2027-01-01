@@ -25,7 +25,7 @@ internal static class ListChangePlanner
         try
         {
             string[] names = [.. source.Entries.Select((entry, i) => entry.Profile?.Name ?? $"Profile {i + 1}")];
-            string name = NewProfiles.FreeName(suggested.Name?.Trim() is { Length: > 0 } wanted ? wanted : $"Profile {names.Length + 1}", names);
+            string name = NewProfiles.FreeName(suggested.Name?.Trim() is { Length: > 0 } wanted ? wanted : $"Profile {names.Length + 1}", names, source.Model);
             StoredProfile plain = NewProfiles.Plain(basis, $"Profile {names.Length + 1}");
             ProfileDocument document = suggested.Copy();
             document.Name = name;
@@ -33,7 +33,7 @@ internal static class ListChangePlanner
             return saver.ProblemOf(created) is { } notYet ? Refused(notYet) : new PlannedListChange(Title, null, ProfileListChange.Create(list, created), name,
             [
                 new Detail("New profile", $"{name}, in place {names.Length + 1}"),
-                .. ProfileChanges.Describe(plain.Document, created.Document, basis.IsIso).Where(change => change.Name != "Name"),
+                .. ProfileChanges.Describe(plain.Document, created.Document, basis.Layout).Where(change => change.Name != "Name"),
                 new Detail("Everything else", "As in any new profile"),
             ]);
         }
@@ -114,7 +114,7 @@ internal static class ListChangePlanner
             string[] names = [.. Enumerable.Range(0, source.Entries.Count).Select(i => NameOf(source.Entries, i))];
             StoredProfile original = edits.Original;
             bool isCopy = kind == ListChangeKind.Copy;
-            string name = NewProfiles.FreeName(isCopy ? original.Name : $"Profile {names.Length + 1}", names);
+            string name = NewProfiles.FreeName(isCopy ? original.Name : $"Profile {names.Length + 1}", names, source.Model);
             StoredProfile created = isCopy ? NewProfiles.Copy(original, name) : NewProfiles.Plain(original, name);
             if (saver.ProblemOf(created) is { } notYet)
             {

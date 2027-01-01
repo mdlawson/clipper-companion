@@ -11,16 +11,23 @@ internal static class SavePrecautions
     /// <summary>The keyboard's storage is handed out in pieces of this size.</summary>
     public const int BlockSize = 4096;
 
-    public const int StorageSize = 1024 * 1024;
-
     private const ushort ModeProperty = 3;
 
-    /// <summary>Refuses firmware whose rules aren't known, and a keyboard that a program such as Web Hub has switched to its own mode.</summary>
-    public static void RequireKnownState(IReadOnlyDictionary<ushort, byte[]> properties)
+    /// <summary>Refuses a change that was made for another kind of keyboard, such as when they were swapped meanwhile.</summary>
+    public static void RequireModel(KeyboardModel connected, KeyboardModel wanted)
     {
-        if (KeyboardInfo.Firmware(properties.GetValueOrDefault(KeyboardInfo.FirmwareProperty)) is var firmware && firmware != KeyboardInfo.ExaminedFirmware)
+        if (connected != wanted)
         {
-            throw new KeyboardException($"The keyboard has firmware {firmware ?? "of an unknown version"}. This app only saves to version {KeyboardInfo.ExaminedFirmware}, because others may work differently.");
+            throw new KeyboardException($"This change is for a {wanted.Name}, and the keyboard is a {connected.Name}. Refresh, then try again.");
+        }
+    }
+
+    /// <summary>Refuses firmware whose rules aren't known, and a keyboard that a program such as Web Hub has switched to its own mode.</summary>
+    public static void RequireKnownState(IReadOnlyDictionary<ushort, byte[]> properties, KeyboardModel model)
+    {
+        if (KeyboardInfo.Firmware(properties.GetValueOrDefault(KeyboardInfo.FirmwareProperty)) is var firmware && firmware != model.Firmware)
+        {
+            throw new KeyboardException($"The keyboard has firmware {firmware ?? "of an unknown version"}. This app only saves to version {model.Firmware}, because others may work differently.");
         }
 
         if (properties.GetValueOrDefault(ModeProperty) is not [SaveGuard.NormalMode, 0, 0, 0])
@@ -31,9 +38,9 @@ internal static class SavePrecautions
 
     /// <summary>Refuses when the new files don't fit, or when the free space isn't known.</summary>
     /// <param name="freeSpace">The value of <see cref="FreeSpaceProperty"/>, or null when the keyboard has none.</param>
-    public static void RequireSpace(byte[]? freeSpace, IEnumerable<int> newFileLengths)
+    public static void RequireSpace(byte[]? freeSpace, IEnumerable<int> newFileLengths, KeyboardModel model)
     {
-        if (freeSpace is not { Length: 4 } || BinaryPrimitives.ReadUInt32LittleEndian(freeSpace) is var free && (free > StorageSize || free % BlockSize != 0))
+        if (freeSpace is not { Length: 4 } || BinaryPrimitives.ReadUInt32LittleEndian(freeSpace) is var free && (free > model.StorageSize || free % BlockSize != 0))
         {
             throw new KeyboardException("The keyboard did not give a usable answer about its free space, so it is not known whether the profile fits.");
         }

@@ -10,16 +10,19 @@ internal sealed class ProfileSource
     private readonly Dictionary<ushort, string> _problems = [];
     private readonly HashSet<ushort> _editable = [];
 
-    public ProfileSource(IReadOnlyDictionary<ushort, byte[]> files, KeyboardSettings settings, StoredSettings stored, string? firmware, string detail)
+    public ProfileSource(KeyboardModel model, IReadOnlyDictionary<ushort, byte[]> files, KeyboardSettings settings, StoredSettings stored, string? firmware, string detail)
     {
+        Model = model;
         _files = files;
-        Entries = ProfileReader.ReadAll(files);
+        Entries = ProfileReader.ReadAll(files, model);
         Settings = settings;
         Detail = detail;
         FirmwareVersion = firmware;
         SettingsEdits = new SettingsEdits(stored);
         ReadEditable(settings.IsIso ?? true);
     }
+
+    public KeyboardModel Model { get; }
 
     public IReadOnlyList<ProfileEntry> Entries { get; }
 
@@ -59,7 +62,7 @@ internal sealed class ProfileSource
         _edits.Clear();
         _problems.Clear();
         _editable.Clear();
-        foreach ((ushort id, StoredProfile? profile, string? problem) in StoredProfile.ReadAll(_files, isIso))
+        foreach ((ushort id, StoredProfile? profile, string? problem) in StoredProfile.ReadAll(_files, Model.Layout(isIso)))
         {
             if (profile is not null)
             {

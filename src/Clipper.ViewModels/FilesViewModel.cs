@@ -16,6 +16,19 @@ public sealed partial class FilesViewModel(ProfileViewModel viewer, SettingsView
     [RelayCommand]
     private void CloseError() => Error = "";
 
+    /// <summary>Whether a profile file says more than the settings. False for one that can't be read: opening it says why.</summary>
+    public static async Task<bool> IsSuggestionAsync(string path)
+    {
+        try
+        {
+            return ProfileDocument.Parse(await Task.Run(() => File.ReadAllText(path))).IsSuggestion;
+        }
+        catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Puts the settings in a profile file into the selected profile. They still have to be saved.</summary>
     public async Task OpenProfileAsync(string path)
     {

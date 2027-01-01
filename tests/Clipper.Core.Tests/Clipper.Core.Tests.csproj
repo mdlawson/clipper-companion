@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Clipper.Core\Clipper.Core.csproj" />
+    <ProjectReference Include="..\..\src\Clipper.Cli\Clipper.Cli.csproj" />
   </ItemGroup>
 
 </Project>

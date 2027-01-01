@@ -179,7 +179,7 @@ public class ProfileEditorTests
     [InlineData("")]
     [InlineData("[]")]
     [InlineData("{\"format\":\"clipper-backup\",\"version\":1}")]
-    [InlineData("{\"format\":\"clipper-profile\",\"version\":2}")]
+    [InlineData("{\"format\":\"clipper-profile\",\"version\":3}")]
     [InlineData("{\"format\":\"clipper-profile\",\"version\":1,\"extra\":1}")]
     [InlineData("{\"format\":\"clipper-profile\",\"version\":1,\"tapHold\":[]}")]
     [InlineData("{\"format\":\"clipper-profile\",\"version\":1,\"pressDistance\":{\"default\":\"2\"}}")]

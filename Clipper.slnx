@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Clipper.App/Clipper.App.csproj" />
+    <Project Path="src/Clipper.Cli/Clipper.Cli.csproj" />
     <Project Path="src/Clipper.Core/Clipper.Core.csproj" />
     <Project Path="src/Clipper.Formats/Clipper.Formats.csproj" />
     <Project Path="src/Clipper.Hid/Clipper.Hid.csproj" />

@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentDialog
+    x:Class="ClipperCompanion.SuggestionDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:ClipperCompanion"
+    xmlns:vm="using:ClipperCompanion.ViewModels"
+    Title="{x:Bind ViewModel.Title, Mode=OneTime}"
+    AutomationProperties.AutomationId="SuggestionDialog"
+    CloseButtonText="Cancel"
+    DefaultButton="Close"
+    IsPrimaryButtonEnabled="{x:Bind ViewModel.CanGoOn, Mode=OneWay}"
+    PrimaryButtonText="Continue"
+    Style="{StaticResource DefaultContentDialogStyle}">
+    <ContentDialog.Resources>
+        <x:Double x:Key="ContentDialogMaxWidth">720</x:Double>
+    </ContentDialog.Resources>
+
+    <ScrollViewer
+        Width="640"
+        Padding="0,0,16,0"
+        AutomationProperties.AutomationId="SuggestionContents"
+        AutomationProperties.Name="Suggestion"
+        IsTabStop="True">
+        <StackPanel Spacing="12">
+            <TextBlock
+                AutomationProperties.AutomationId="SuggestionFile"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Style="{StaticResource CaptionTextBlockStyle}"
+                Text="{x:Bind ViewModel.File, Mode=OneTime}"
+                TextWrapping="Wrap" />
+            <TextBlock
+                AutomationProperties.AutomationId="SuggestionNote"
+                IsTextSelectionEnabled="True"
+                Text="{x:Bind ViewModel.Note, Mode=OneTime}"
+                TextWrapping="Wrap"
+                Visibility="{x:Bind local:MainPage.TextVisibility(ViewModel.Note), Mode=OneTime}" />
+            <StackPanel Visibility="{x:Bind local:MainPage.TextVisibility(ViewModel.Sources), Mode=OneTime}">
+                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Sources" />
+                <TextBlock
+                    AutomationProperties.AutomationId="SuggestionSources"
+                    IsTextSelectionEnabled="True"
+                    Text="{x:Bind ViewModel.Sources, Mode=OneTime}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+            <ComboBox
+                MinWidth="280"
+                AutomationProperties.AutomationId="SuggestionTarget"
+                Header="Use it for"
+                ItemsSource="{x:Bind ViewModel.Targets, Mode=OneTime}"
+                PlaceholderText="Choose a profile"
+                SelectedItem="{x:Bind ViewModel.Target, Mode=TwoWay}" />
+            <InfoBar
+                AutomationProperties.AutomationId="SuggestionReplaces"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.ReplacesEdits, Mode=OneWay}"
+                Message="They are replaced. Undo brings them back."
+                Severity="Warning"
+                Title="This profile has unsaved changes"
+                Visibility="{x:Bind ViewModel.ReplacesEdits, Mode=OneWay}" />
+            <InfoBar
+                AutomationProperties.AutomationId="SuggestionProblem"
+                IsClosable="False"
+                IsOpen="{x:Bind local:MainPage.HasText(ViewModel.Problem), Mode=OneWay}"
+                Message="{x:Bind ViewModel.Problem, Mode=OneWay}"
+                Severity="Error"
+                Title="Not possible"
+                Visibility="{x:Bind local:MainPage.TextVisibility(ViewModel.Problem), Mode=OneWay}" />
+            <StackPanel Spacing="4">
+                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="What changes" />
+                <local:DetailList AutomationProperties.AutomationId="SuggestionChanges" Items="{x:Bind ViewModel.Changes, Mode=OneWay}" />
+            </StackPanel>
+            <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.HasTyped, Mode=OneTime}">
+                <InfoBar
+                    AutomationProperties.AutomationId="SuggestionTypes"
+                    IsClosable="False"
+                    IsOpen="True"
+                    Message="Read what they press or type. Some games forbid macros."
+                    Severity="Warning"
+                    Title="Some keys play a macro or type text" />
+                <local:DetailList AutomationProperties.AutomationId="SuggestionTyped" Items="{x:Bind ViewModel.Typed, Mode=OneTime}" />
+            </StackPanel>
+            <StackPanel Visibility="{x:Bind local:MainPage.TextVisibility(ViewModel.ProgramsNote), Mode=OneTime}">
+                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Switch to it for these programs" />
+                <ItemsControl AutomationProperties.AutomationId="SuggestionPrograms" IsTabStop="False" ItemsSource="{x:Bind ViewModel.Programs, Mode=OneTime}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SuggestedProgram">
+                            <CheckBox
+                                AutomationProperties.AutomationId="SuggestedProgram"
+                                AutomationProperties.Name="{x:Bind Name, Mode=OneTime}"
+                                IsChecked="{x:Bind IsChosen, Mode=TwoWay}">
+                                <StackPanel>
+                                    <TextBlock Text="{x:Bind Name, Mode=OneTime}" TextWrapping="Wrap" />
+                                    <TextBlock
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        Text="{x:Bind Path, Mode=OneTime}"
+                                        TextWrapping="Wrap" />
+                                </StackPanel>
+                            </CheckBox>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{x:Bind ViewModel.ProgramsNote, Mode=OneTime}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+            <TextBlock
+                AutomationProperties.AutomationId="SuggestionHint"
+                Text="{x:Bind ViewModel.Hint, Mode=OneWay}"
+                TextWrapping="Wrap" />
+        </StackPanel>
+    </ScrollViewer>
+</ContentDialog>

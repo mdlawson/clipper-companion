@@ -12,12 +12,15 @@ The app does what Corsair's Web Hub does for this keyboard, apart from calibrati
 - A new profile can't be made while the selected one has key actions that the app doesn't know. Select another one first.
 - Switching for games: a game whose folder changes with an update, in more than its numbers, has to be added again. Two games whose paths differ only in such numbers count as one, unless both are on
   the list. An older kind of Store app shows as `ApplicationFrameHost`, so it can't be told from others. When the app quits during a game, the keyboard stays on the game's profile.
+- Suggested profiles: a program that is already on the list of games changes to the suggested profile without a separate question, but the dialog says so. What a game allows is up to whoever
+  makes the suggestion: the app doesn't know.
 - There is no installer. `tools/update-app.ps1` installs from a checkout.
 
 ## Never checked
 
 - On a real keyboard: unplugging during a save or a backup, a real clash with Web Hub, how Web Hub shows a profile that the app saved, and reading again by itself after the keyboard was plugged in. The last one works with the simulated keyboard.
 - Switching for games: games with anti-cheat, whose file Windows may not name, whether a key press is missed during a switch, and how long one takes.
+- Suggested profiles: no suggestion was saved to a real keyboard yet. It goes the same way as every other profile.
 - Starting with Windows: only the same start with `--tray` was seen.
 - High contrast, screen readers, the tray menu, the notification after a backup from it, and the icon outside the window.
 - A release build was only built, never run. x86 and ARM64 were never built.

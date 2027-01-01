@@ -93,6 +93,12 @@
           "xunit.extensibility.core": "[2.9.3]"
         }
       },
+      "clipper-profile": {
+        "type": "Project",
+        "dependencies": {
+          "Clipper.Core": "[1.0.0, )"
+        }
+      },
       "clipper.core": {
         "type": "Project",
         "dependencies": {

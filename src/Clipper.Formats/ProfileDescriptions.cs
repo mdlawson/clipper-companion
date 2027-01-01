@@ -92,6 +92,12 @@ public static class ProfileDescriptions
         };
     }
 
+    /// <summary>What each macro and typed text says in full. Other lists leave it out, because it can be private.</summary>
+    public static IReadOnlyList<Detail> Macros(ProfileDocument document) =>
+        [.. (document.Macros ?? []).Select(macro => macro.Value.Text is { } text
+            ? new Detail($"{macro.Key} types", $"“{text}”")
+            : new Detail(macro.Value.IsWhileHeld ? $"{macro.Key} repeats while held" : $"{macro.Key} plays", string.Join(", ", macro.Value.Steps ?? [])))];
+
     /// <summary>The name shown for an indicator light's name in a profile file.</summary>
     public static string IndicatorName(string name) => name switch
     {

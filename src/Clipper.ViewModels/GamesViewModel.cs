@@ -139,6 +139,24 @@ public sealed partial class GamesViewModel(GameRules rules, string? problem, Fun
         }
     }
 
+    /// <summary>The person's yes to these programs of a suggested profile. Only the page calls this, after the person left them chosen and pressed the button.</summary>
+    public async Task AddSuggestedAsync(IReadOnlyList<string> programs, ushort profileId)
+    {
+        if (programs.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            await UseAsync(programs.Aggregate(_rules, (rules, program) => rules.With(new GameRule(program, profileId))));
+        }
+        catch (InvalidDataException e)
+        {
+            Problem = e.Message;
+        }
+    }
+
     public Task RemoveAsync() => Selected is { } item ? UseAsync(_rules.Without(item.Program)) : Task.CompletedTask;
 
     /// <summary>For a profile that was deleted.</summary>

@@ -6,6 +6,45 @@ namespace ClipperCompanion.ViewModels;
 /// <summary>Works out what creating, copying, deleting, moving or choosing a profile would do. The page shows it and asks, and nothing is changed before that.</summary>
 internal static class ListChangePlanner
 {
+    /// <summary>A new profile from a file: what the file leaves out is plain.</summary>
+    /// <param name="keyboard">Null when it isn't connected, or busy.</param>
+    public static PlannedListChange PlanSuggested(ProfileDocument suggested, ProfileSource? keyboard, ProfileListSaver saver)
+    {
+        const string Title = "Create the suggested profile?";
+        if (keyboard is not { } source || source.StoredFileOf(FileReferences.ProfileListId) is not { } list
+            || source.Entries.Where(entry => source.IsEditable(entry.FileId)).Select(entry => source.EditsOf(entry.FileId)).FirstOrDefault(edits => edits?.Original.Document.CanChangeActions == true) is not { Original: var basis })
+        {
+            return Refused("Connect the keyboard first. At least one profile on it has to be one that this app can read completely.");
+        }
+
+        if (source.Entries.Count >= ProfileListSaver.MaxProfiles)
+        {
+            return Refused($"The keyboard has room for {ProfileListSaver.MaxProfiles} profiles, and has them all. Delete one first.");
+        }
+
+        try
+        {
+            string[] names = [.. source.Entries.Select((entry, i) => entry.Profile?.Name ?? $"Profile {i + 1}")];
+            string name = NewProfiles.FreeName(suggested.Name?.Trim() is { Length: > 0 } wanted ? wanted : $"Profile {names.Length + 1}", names);
+            StoredProfile plain = NewProfiles.Plain(basis, $"Profile {names.Length + 1}");
+            ProfileDocument document = suggested.Copy();
+            document.Name = name;
+            StoredProfile created = ProfileEditor.Apply(plain, document);
+            return saver.ProblemOf(created) is { } notYet ? Refused(notYet) : new PlannedListChange(Title, null, ProfileListChange.Create(list, created), name,
+            [
+                new Detail("New profile", $"{name}, in place {names.Length + 1}"),
+                .. ProfileChanges.Describe(plain.Document, created.Document, basis.IsIso).Where(change => change.Name != "Name"),
+                new Detail("Everything else", "As in any new profile"),
+            ]);
+        }
+        catch (InvalidDataException e)
+        {
+            return Refused(e.Message);
+        }
+
+        static PlannedListChange Refused(string reason) => new(Title, reason, null, "", []);
+    }
+
     /// <param name="keyboard">Null when it isn't connected, or busy.</param>
     /// <param name="opened">The backup on show, or null.</param>
     /// <param name="entries">The profiles on show.</param>

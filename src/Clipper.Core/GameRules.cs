@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Clipper.Formats;
 
 namespace Clipper.Core;
 
@@ -83,7 +84,7 @@ public sealed partial class GameRules
     private static partial Regex Numbers { get; }
 
     private static GameRule Checked(GameRule rule) =>
-        Path.IsPathFullyQualified(rule.Program) && Path.GetExtension(rule.Program).Equals(".exe", StringComparison.OrdinalIgnoreCase)
+        ProfileDocument.IsProgram(rule.Program)
             ? rule : throw new InvalidDataException("Choose a program, a file that ends in .exe.");
 
     private sealed record Stored(string? Format, int Version, bool IsOn, StoredRule?[]? Games);

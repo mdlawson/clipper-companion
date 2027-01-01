@@ -52,12 +52,13 @@ public sealed record MacroSettings(IReadOnlyList<string>? Steps, string? Text, b
 public sealed record MultiActionSettings(double DeepAt, IReadOnlyList<(string Key, string When)> Actions);
 
 /// <summary>
-/// The editable form of a profile, and the clipper-profile version 1 file format.
+/// The editable form of a profile, and the clipper-profile file format, versions 1 and 2. Version 2 adds what only a suggested profile has.
 /// A section that is null is left as it is on the keyboard. Names like "Fn+A" mean the key with Fn held.
 /// </summary>
 public sealed partial class ProfileDocument
 {
     public const string Nothing = "Nothing";
+    public const int MaxNoteLength = 2000, MaxSources = 20, MaxPrograms = 20;
     private const string Format = "clipper-profile";
 
     public string? Name { get; set; }
@@ -82,6 +83,17 @@ public sealed partial class ProfileDocument
 
     public KeyMap<MultiActionSettings>? MultiAction { get; set; }
 
+    /// <summary>Why the profile is as it is, for the person who decides about it. Never stored on the keyboard, like the sources and programs.</summary>
+    public string? Note { get; set; }
+
+    /// <summary>Web addresses that the note is based on.</summary>
+    public IReadOnlyList<string>? Sources { get; set; }
+
+    /// <summary>Full paths of the programs this profile is for. Only a suggestion: the person decides whether they go on their list.</summary>
+    public IReadOnlyList<string>? Programs { get; set; }
+
+    public bool IsSuggestion => Note is not null || Sources is not null || Programs is not null;
+
     /// <summary>False when the profile has key actions this app doesn't know. They are then kept exactly as they are.</summary>
     public bool CanChangeActions => TapHold is not null;
 
@@ -104,6 +116,14 @@ public sealed partial class ProfileDocument
         ("multiAction", MultiAction is null ? null : json => WriteMap(json, MultiAction, WriteMultiAction)),
     ];
 
+    // Not among the sections, so that they never count as a change of the profile.
+    private IEnumerable<(string Name, Action<Utf8JsonWriter>? Write)> SuggestionSections =>
+    [
+        ("note", Note is null ? null : json => json.WriteStringValue(Note)),
+        ("sources", Sources is null ? null : json => WriteStrings(json, Sources)),
+        ("programs", Programs is null ? null : json => WriteStrings(json, Programs)),
+    ];
+
     /// <summary>One section as text, or null when it is missing. Equal text means equal settings.</summary>
     public string? SectionText(string name) =>
         Sections.First(section => section.Name == name).Write is { } write ? ToText(write, isIndented: false) : null;
@@ -115,8 +135,8 @@ public sealed partial class ProfileDocument
         {
             json.WriteStartObject();
             json.WriteString("format", Format);
-            json.WriteNumber("version", 1);
-            foreach ((string name, Action<Utf8JsonWriter>? write) in Sections)
+            json.WriteNumber("version", IsSuggestion ? 2 : 1); // earlier versions of the app open everything else
+            foreach ((string name, Action<Utf8JsonWriter>? write) in Sections.Concat(SuggestionSections))
             {
                 if (write is not null)
                 {
@@ -139,20 +159,34 @@ public sealed partial class ProfileDocument
             using JsonDocument json = JsonDocument.Parse(text);
             JsonElement root = json.RootElement;
             if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("format", out JsonElement format) || format.ValueKind != JsonValueKind.String
-                || format.GetString() != Format || !root.TryGetProperty("version", out JsonElement version) || version.ValueKind != JsonValueKind.Number || version.GetDouble() != 1)
+                || format.GetString() != Format || !root.TryGetProperty("version", out JsonElement version) || version.ValueKind != JsonValueKind.Number || version.GetDouble() < 1)
             {
                 throw new InvalidDataException("This is not a Clipper profile file.");
+            }
+
+            if (version.GetDouble() is not (1 or 2))
+            {
+                throw new InvalidDataException("This profile file is from a newer version of this app.");
             }
 
             var document = new ProfileDocument();
             foreach (JsonProperty section in root.EnumerateObject())
             {
-                document.ReadSection(section.Name, section.Value);
+                if (section.Name is "note" or "sources" or "programs" && version.GetDouble() == 1)
+                {
+                    throw new InvalidDataException($"A file with \"{section.Name}\" needs \"version\": 2.");
+                }
+
+                In(section.Name, () =>
+                {
+                    document.ReadSection(section.Name, section.Value);
+                    return true;
+                });
             }
 
             return document;
         }
-        catch (Exception e) when (e is JsonException or KeyNotFoundException or FormatException or InvalidOperationException)
+        catch (JsonException e)
         {
             throw new InvalidDataException("This profile file is damaged.", e);
         }
@@ -176,13 +210,13 @@ public sealed partial class ProfileDocument
                     Optional(value, "keys") is { } keys ? Map(keys, v => v.GetDouble()) : []);
                 break;
             case "rapidTrigger":
-                RapidTrigger = Map(value, v => new RapidTriggerSettings(v.GetProperty("press").GetDouble(), v.GetProperty("release").GetDouble(), Flag(v, "continuous")));
+                RapidTrigger = Map(value, v => new RapidTriggerSettings(Need(v, "press").GetDouble(), Need(v, "release").GetDouble(), Flag(v, "continuous")));
                 break;
             case "flashTap": FlashTap = ReadFlashTap(value); break;
             case "indicators": Indicators = Map(value, Text); break;
             case "tapHold":
                 TapHold = Map(value, v => new TapHoldSettings(
-                    Text(v.GetProperty("tap")), Text(v.GetProperty("hold")), Optional(v, "holdMs") is { } ms ? Whole(ms) : 200, Flag(v, "holdOnOtherKey")));
+                    Text(Need(v, "tap")), Text(Need(v, "hold")), Optional(v, "holdMs") is { } ms ? Whole(ms) : 200, Flag(v, "holdOnOtherKey")));
                 break;
             case "remap": Remap = Map(value, Text); break;
             case "macros":
@@ -190,14 +224,60 @@ public sealed partial class ProfileDocument
                     Optional(v, "steps") is { } steps ? Strings(steps) : null, Optional(v, "text") is { } typed ? Text(typed) : null, Flag(v, "whileHeld")));
                 break;
             case "tapLock": TapLock = Strings(value); break;
+            case "note":
+                Note = Text(value) is { Length: <= MaxNoteLength } note ? note : throw new InvalidDataException($"It can have {MaxNoteLength} characters at most.");
+                break;
+            case "sources":
+                Sources = Strings(value);
+                if (Sources.Count > MaxSources || Sources.FirstOrDefault(source => !IsWebAddress(source)) is not null)
+                {
+                    throw new InvalidDataException($"It takes up to {MaxSources} web addresses that start with https:// or http://.");
+                }
+
+                break;
+            case "programs":
+                Programs = Strings(value);
+                if (Programs.Count > MaxPrograms || Programs.FirstOrDefault(program => !IsProgram(program) || program.StartsWith('\\') || program.StartsWith('/')) is not null) // none on a network: looking for one would sign in there
+                {
+                    throw new InvalidDataException($"It takes up to {MaxPrograms} full paths of programs on a drive of this PC, each ending in .exe.");
+                }
+
+                break;
             case "multiAction":
                 MultiAction = Map(value, v => new MultiActionSettings(
                     Optional(v, "deepAt") is { } deep ? deep.GetDouble() : 3.2,
-                    [.. v.GetProperty("actions").EnumerateArray().Select(a => (Text(a.GetProperty("key")), Text(a.GetProperty("when"))))]));
+                    [.. Need(v, "actions").EnumerateArray().Select(a => (Text(Need(a, "key")), Text(Need(a, "when"))))]));
                 break;
-            default: throw new InvalidDataException($"This profile file has an unknown section, \"{name}\".");
+            default: throw new InvalidDataException("This app does not know such a section.");
         }
     }
+
+    /// <summary>Whether this is the full path of a program.</summary>
+    public static bool IsProgram(string path) =>
+        Path.IsPathFullyQualified(path) && Path.GetExtension(path).Equals(".exe", StringComparison.OrdinalIgnoreCase) && !path.Any(char.IsControl);
+
+    private static bool IsWebAddress(string text) =>
+        text.Length <= 500 && Uri.TryCreate(text, UriKind.Absolute, out Uri? address) && (address.Scheme == Uri.UriSchemeHttps || address.Scheme == Uri.UriSchemeHttp);
+
+    /// <summary>Puts the place in front of what is wrong there.</summary>
+    private static T In<T>(string place, Func<T> read)
+    {
+        try
+        {
+            return read();
+        }
+        catch (InvalidDataException e)
+        {
+            throw new InvalidDataException($"{place}: {e.Message}", e);
+        }
+        catch (Exception e) when (e is FormatException or InvalidOperationException)
+        {
+            throw new InvalidDataException($"{place}: a value there is of the wrong kind.", e);
+        }
+    }
+
+    private static JsonElement Need(JsonElement value, string name) =>
+        value.TryGetProperty(name, out JsonElement found) ? found : throw new InvalidDataException($"\"{name}\" is missing.");
 
     private static LightingSettings ReadLighting(JsonElement value)
     {
@@ -209,16 +289,16 @@ public sealed partial class ProfileDocument
 
         return new LightingSettings(null, [.. layers.EnumerateArray().Select(layer =>
         {
-            JsonElement keys = layer.GetProperty("keys");
+            JsonElement keys = Need(layer, "keys");
             return new LayerSettings(
-                Text(layer.GetProperty("effect")), Whole(layer.GetProperty("flags")), Whole(layer.GetProperty("speed")), Whole(layer.GetProperty("direction")),
-                Strings(layer.GetProperty("colours")), keys.ValueKind == JsonValueKind.String && keys.GetString() == "all" ? null : Strings(keys));
+                Text(Need(layer, "effect")), Whole(Need(layer, "flags")), Whole(Need(layer, "speed")), Whole(Need(layer, "direction")),
+                Strings(Need(layer, "colours")), keys.ValueKind == JsonValueKind.String && keys.GetString() == "all" ? null : Strings(keys));
         })]);
     }
 
     private static FlashTapSettings ReadFlashTap(JsonElement value) =>
-        Strings(value.GetProperty("keys")) is [var first, var second]
-            ? new FlashTapSettings(Flag(value, "on"), first, second, Text(value.GetProperty("mode")), Text(value.GetProperty("colour")))
+        Strings(Need(value, "keys")) is [var first, var second]
+            ? new FlashTapSettings(Flag(value, "on"), first, second, Text(Need(value, "mode")), Text(Need(value, "colour")))
             : throw new InvalidDataException("FlashTap needs two keys.");
 
     private static JsonElement? Optional(JsonElement value, string name) =>
@@ -237,7 +317,7 @@ public sealed partial class ProfileDocument
         var map = new KeyMap<T>();
         foreach (JsonProperty entry in value.EnumerateObject())
         {
-            map[entry.Name] = read(entry.Value);
+            map[entry.Name] = In(entry.Name, () => read(entry.Value));
         }
 
         return map;

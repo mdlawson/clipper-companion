@@ -12,6 +12,7 @@ namespace ClipperCompanion;
 public sealed partial class MainPage : Page
 {
     private bool _isDialogOpen;
+    private string? _suggestedFile;
 
     public MainPage(MainViewModel viewModel)
     {
@@ -148,6 +149,39 @@ public sealed partial class MainPage : Page
         }
     }
 
+    /// <summary>
+    /// Shows a suggested profile. The person chooses where it goes. Into a profile they have means into the editor, and a new one is asked about like every other
+    /// new profile.
+    /// </summary>
+    public async Task ShowSuggestionAsync(string path)
+    {
+        _suggestedFile = path;
+        while (_isDialogOpen || ViewModel.IsSaving || ViewModel.IsBackingUp || ViewModel.State == ConnectionState.Connecting)
+        {
+            await Task.Delay(250);
+        }
+
+        if (_suggestedFile != path)
+        {
+            return; // another one came meanwhile, or this one was shown already
+        }
+
+        _suggestedFile = null;
+        if (await ViewModel.ReadSuggestionAsync(path) is not { } suggestion || await ShowAsync(new SuggestionDialog(suggestion)) != ContentDialogResult.Primary)
+        {
+            return;
+        }
+
+        if (suggestion.Target?.Id is not null)
+        {
+            await ViewModel.EditSuggestionAsync(suggestion);
+        }
+        else if (await AskAndChangeListAsync(ViewModel.PlanSuggestedProfile(suggestion), "Create") is { } created)
+        {
+            await ViewModel.Games.AddSuggestedAsync(suggestion.ChosenPrograms, created);
+        }
+    }
+
     private async void OnNewProfile(object sender, RoutedEventArgs e) => await AskAndChangeListAsync(ViewModel.PlanListChange(ListChangeKind.New), "Create");
 
     private async void OnCopyProfile(object sender, RoutedEventArgs e) => await AskAndChangeListAsync(ViewModel.PlanListChange(ListChangeKind.Copy), "Copy");
@@ -161,18 +195,21 @@ public sealed partial class MainPage : Page
     private async void OnMoveProfileDown(object sender, RoutedEventArgs e) => await AskAndChangeListAsync(ViewModel.PlanListChange(ListChangeKind.MoveDown), "Move");
 
     /// <summary>The only place that approves creating, deleting, moving or using a profile: right after the person has seen what will happen and pressed the button for it.</summary>
-    private async Task AskAndChangeListAsync(PlannedListChange plan, string button)
+    /// <returns>The number of the new profile, if one was created.</returns>
+    private async Task<ushort?> AskAndChangeListAsync(PlannedListChange plan, string button)
     {
         if (plan.Change is null)
         {
             await ShowAsync(new ContentDialog { Title = "Not possible now", Content = new TextBlock { Text = plan.Problem, TextWrapping = TextWrapping.Wrap }, CloseButtonText = "OK" });
-            return;
+            return null;
         }
 
         if (await ShowAsync(new ChangesDialog(plan.Title, plan.Details, UntriedChanges.ForList(plan.Change.Kinds), mayFreeze: false, isDamaged: false, button, hasBackup: plan.Change.UsedId is null)) == ContentDialogResult.Primary)
         {
-            await ViewModel.SaveListAsync(new ListApproval(plan.Change), plan.Name);
+            return await ViewModel.SaveListAsync(new ListApproval(plan.Change), plan.Name);
         }
+
+        return null;
     }
 
     private void OnSettingsChecked(bool? value) => ViewModel.IsSettingsShown = value == true;
@@ -246,7 +283,16 @@ public sealed partial class MainPage : Page
 
     private async void OnOpenProfileFile(object sender, RoutedEventArgs e)
     {
-        if (await PickFileAsync(".cprofile") is { } path)
+        if (await PickFileAsync(".cprofile") is not { } path)
+        {
+            return;
+        }
+
+        if (!ViewModel.IsBackupOpen && await FilesViewModel.IsSuggestionAsync(path))
+        {
+            await ShowSuggestionAsync(path); // it has a note or programs, which the editor has no place for
+        }
+        else
         {
             await Files.OpenProfileAsync(path);
         }

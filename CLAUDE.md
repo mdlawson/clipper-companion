@@ -29,7 +29,7 @@ Some commands erase files or start the bootloader, which could make a keyboard u
 - Never send a command that is not in `SendPolicy`. Never widen `SendPolicy` without the maintainer's explicit decision.
 - Only `ProtocolChannel` writes to a transport. Only `Clipper.Hid` opens USB, and tests must never reference it.
 - Every save needs an approval: a person's yes to exactly one save of exactly that content. In the app only `MainPage` makes them, right after the person has
-  seen the changes and pressed the button. Never save at a start, a refresh, a profile switch or by itself, and never add another place that approves (a
+  seen the changes and pressed the button. A suggested profile (`clipper-profile open`) goes the same way. Never save at a start, a refresh, a profile switch or by itself, and never add another place that approves (a
   test checks this). There are two exceptions: the guided test, see below, and `AutoSwitcher`, which only chooses the profile in use, and only for programs
   on the person's own list. Never give it any other change.
 - Every write passes a guard (`SaveGuard`, `SettingsGuard`, `ListGuard`, `SwitchGuard`) that allows only what was planned. The simulated and the real
@@ -44,6 +44,7 @@ Some commands erase files or start the bootloader, which could make a keyboard u
 - Never put a hook or anything else into another program: games with anti-cheat may take that badly.
 
 If you are Claude or another agent: never save to a real keyboard, never press its button and never type the "yes" of the guided test. Only a person does.
+Never press anything in the dialog of a suggested profile either, except in the UI tests.
 Never run the app without `--simulate`, or read a real keyboard, unless you were asked to.
 
 ## Private and foreign data
@@ -94,6 +95,8 @@ Never run the app without `--simulate`, or read a real keyboard, unless you were
   file's header, report only that part as unreadable, and show unknown codes as unknown: never guess.
 - `src/Clipper.Core`: protocol, sessions, backups, saving, the simulated keyboard. No UI and no USB.
 - `src/Clipper.Hid`: finds and opens the real keyboard.
+- `src/Clipper.Cli`: `clipper-profile`, the command line tool for profile files. It never references `Clipper.Hid` or the view models, and only hands the app a path. Its help is the only
+  guide that agents get: change it together with the format, and keep its examples working (tests check them).
 - `src/Clipper.ViewModels`: what the window shows and does, without WinUI. `MainViewModel` ties it together. Every change of a profile goes through `ProfileViewModel.Change`.
 - `src/Clipper.App`: the WinUI 3 app: windows, dialogs, the tray icon, and what needs Windows itself. For Claude: use Microsoft's `winui` plugin skills when changing it.
 - `tools`: the guided test, the script that installs the app, and `make-icon.ps1`, which draws the icon in every size. Change the drawing there, never the images.

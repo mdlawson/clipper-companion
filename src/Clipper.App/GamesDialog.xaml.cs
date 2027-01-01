@@ -5,7 +5,7 @@ using Microsoft.Windows.Storage.Pickers;
 
 namespace ClipperCompanion;
 
-/// <summary>The person's list of games. Its Add button is the only place that adds one.</summary>
+/// <summary>The person's list of games. Only its Add button and the programs of a suggested profile, after the person agreed, add one.</summary>
 public sealed partial class GamesDialog : ContentDialog
 {
     public GamesDialog(GamesViewModel viewModel)

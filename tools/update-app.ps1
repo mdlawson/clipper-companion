@@ -89,8 +89,8 @@ try {
     # The checkout is "Clipper Companion (dev)", so that trying it never replaces the installed app.
     $manifest = "$work\source\src\Clipper.App\Package.appxmanifest"
     $text = [IO.File]::ReadAllText($manifest)
-    if (-not $text.Contains('Name="ClipperCompanion.Dev"') -or -not $text.Contains('Clipper Companion (dev)')) { throw 'The manifest has other names than expected.' }
-    [IO.File]::WriteAllText($manifest, $text.Replace('Name="ClipperCompanion.Dev"', "Name=`"$Name`"").Replace('Clipper Companion (dev)', 'Clipper Companion'))
+    if (-not $text.Contains('Name="ClipperCompanion.Dev"') -or -not $text.Contains('Clipper Companion (dev)') -or -not $text.Contains('clipper-profile-dev.exe')) { throw 'The manifest has other names than expected.' }
+    [IO.File]::WriteAllText($manifest, $text.Replace('Name="ClipperCompanion.Dev"', "Name=`"$Name`"").Replace('Clipper Companion (dev)', 'Clipper Companion').Replace('clipper-profile-dev.exe', $(if ($Name -eq 'ClipperCompanion') { 'clipper-profile.exe' } else { 'clipper-profile-test.exe' })))
 
     dotnet build "$work\source\src\Clipper.App" --nologo -v q
     if ($LASTEXITCODE) { throw 'The build failed. Nothing was changed.' }

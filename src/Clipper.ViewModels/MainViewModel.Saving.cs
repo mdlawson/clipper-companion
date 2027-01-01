@@ -174,12 +174,14 @@ public sealed partial class MainViewModel
         ListChangePlanner.Plan(kind, State == ConnectionState.Connected && !IsSaving ? _onKeyboard : null, _opened, _entries, SelectedIndex, Viewer.Edits, _listSaver);
 
     /// <summary>Creates, deletes, moves or uses the profile that the person has just agreed to. Only the page calls this, after asking.</summary>
-    public async Task SaveListAsync(ListApproval approval, string name)
+    /// <returns>The number of the new profile when one was created and read again, or else null.</returns>
+    public async Task<ushort?> SaveListAsync(ListApproval approval, string name)
     {
+        ushort? created = null;
         if (State != ConnectionState.Connected || IsSaving)
         {
             Result.Say("Not changed", "The keyboard changed meanwhile. It still has the same profiles. Try again.", BackupOutcome.Failed);
-            return;
+            return null;
         }
 
         bool isDeleted = approval.Change.DeletedId is not null, isCreated = approval.Change.NewProfile is not null;
@@ -204,7 +206,9 @@ public sealed partial class MainViewModel
                 await Games.ForgetProfileAsync(deleted); // its number may be given to a new profile
             }
 
+            HashSet<ushort> before = [.. FileReferences.ProfileIds(approval.Change.List)];
             await RefreshCommand.ExecuteAsync(null);
+            created = result.IsDone && isCreated ? _onKeyboard?.Entries.Select(entry => (ushort?)entry.FileId).FirstOrDefault(id => !before.Contains(id!.Value)) : null;
             if (result.IsDone && (isDeleted || isCreated) && _opened is null && _entries.Count > 0)
             {
                 SelectedIndex = isDeleted ? Math.Clamp(place - 1, 0, _entries.Count - 1) : _entries.Count - 1;
@@ -213,6 +217,7 @@ public sealed partial class MainViewModel
 
         Result.Say(SaveMessages.For(result, name, approval.Change));
         _unplug.Expect(result.IsFrozen || result.IsModeUncertain ? Result.Detail : null, result.IsFrozen || State == ConnectionState.NotConnected);
+        return created;
     }
 
     /// <summary>What every save has in common: nothing else talks to the keyboard meanwhile, and its progress is shown.</summary>

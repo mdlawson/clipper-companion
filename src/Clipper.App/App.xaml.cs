@@ -6,6 +6,7 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
+using Windows.ApplicationModel.Activation;
 using Windows.Storage;
 
 namespace ClipperCompanion;
@@ -62,7 +63,21 @@ public partial class App : Application
             };
         }
 
-        instance.Activated += (_, _) => dispatcher.TryEnqueue(_window.ShowFromTray);
+        instance.Activated += (_, e) =>
+        {
+            string? file = SuggestedFile.Of((e.Data as ILaunchActivatedEventArgs)?.Arguments);
+            dispatcher.TryEnqueue(() =>
+            {
+                if (file is null)
+                {
+                    _window.ShowFromTray();
+                }
+                else
+                {
+                    _window.Suggest(file);
+                }
+            });
+        };
         _quitSignal = new QuitSignal(simulation is not null, () => dispatcher.TryEnqueue(_window.QuitIfIdle));
         if (simulation?.IsInTray ?? AppInstance.GetCurrent().GetActivatedEventArgs()?.Kind == ExtendedActivationKind.StartupTask)
         {
@@ -74,5 +89,9 @@ public partial class App : Application
         }
 
         await viewModel.RefreshCommand.ExecuteAsync(null);
+        if (SuggestedFile.Of(Environment.CommandLine) is { } suggested)
+        {
+            _window.Suggest(suggested);
+        }
     }
 }

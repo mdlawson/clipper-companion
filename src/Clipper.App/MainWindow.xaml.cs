@@ -73,6 +73,13 @@ public sealed partial class MainWindow : Window
         Activate();
     }
 
+    /// <summary>Shows a profile file that the command line tool was asked to open.</summary>
+    public void Suggest(string path)
+    {
+        ShowFromTray();
+        _ = _page.ShowSuggestionAsync(path);
+    }
+
     /// <summary>The same as Quit in the tray menu, unless that is already waiting for a save or an answer.</summary>
     public void QuitIfIdle()
     {

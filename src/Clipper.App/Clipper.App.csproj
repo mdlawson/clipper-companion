@@ -61,6 +61,17 @@
     <ProjectReference Include="..\Clipper.ViewModels\Clipper.ViewModels.csproj" />
   </ItemGroup>
 
+  <!-- The command line tool goes next to the app, in a folder of its own. It shares nothing with it but the package. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Clipper.Cli\Clipper.Cli.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="RuntimeIdentifier;Platform;PlatformTarget;SelfContained;WindowsPackageType" Private="false" />
+  </ItemGroup>
+  <Target Name="AddCommandLineTool" AfterTargets="Build">
+    <ItemGroup>
+      <CommandLineTool Include="..\Clipper.Cli\bin\$(Configuration)\net10.0\*.exe;..\Clipper.Cli\bin\$(Configuration)\net10.0\*.dll;..\Clipper.Cli\bin\$(Configuration)\net10.0\*.json" />
+    </ItemGroup>
+    <Copy SourceFiles="@(CommandLineTool)" DestinationFolder="$(OutDir)cli" SkipUnchangedFiles="true" />
+  </Target>
+
   <!--
     Defining the "HasPackageAndPublishMenuAddedByProject" property here allows the Solution
     Explorer "Package and Publish" context menu entry to be enabled for this project even if

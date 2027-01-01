@@ -330,6 +330,16 @@ function Open-BackupFile { param([string]$Path) Invoke-Ui @('invoke', 'BackupsBu
 
 function Invoke-MoreMenu { param([string]$Id) Invoke-Ui @('invoke', 'MoreButton'); Start-Sleep -Milliseconds 400; Invoke-Ui @('invoke', $Id) }
 
+# Runs the command line tool as an agent would: by the name that the app adds. Returns all it says, with its exit code.
+function Invoke-Tool {
+    param([string[]]$Arguments)
+    (Invoke-There {
+        $ErrorActionPreference = 'Continue' # what the tool says about a problem is not a failure of this step
+        $said = & "$env:LOCALAPPDATA\Microsoft\WindowsApps\clipper-profile-dev.exe" @args 2>&1 | ForEach-Object { "$_" }
+        "$($said -join ' ') exit code $LASTEXITCODE"
+    } $Arguments) -join ' '
+}
+
 # Starting the app a second time makes the copy that runs show its window.
 function Show-App {
     # As the Start menu does it, but always with the simulated keyboard. Not with winapp, which ends the copy that runs.
@@ -1232,6 +1242,61 @@ try {
         Invoke-Ui @('wait-for', 'NoGames', '-t', '3000')
         Invoke-Ui @('invoke', 'GamesOn')
         Invoke-Ui @('invoke', 'CloseButton')
+    }
+    Test-UI 'The command line tool lists what is wrong with a file' {
+        $file = Join-Path $ArtifactDirectory 'suggestion-with-mistakes.json'
+        '{ "format": "clipper-profile", "version": 2, "remap": { "Q": "Foo" }, "pressDistance": { "keys": { "W": 9 } } }' | Out-File $file -Encoding ascii
+        $said = Invoke-Tool @('open', (Copy-There $file), '--simulate')
+        foreach ($part in 'remap: Q: ', 'pressDistance: W: ', 'Nothing was opened', 'exit code 1') { if ($said -notlike "*$part*") { throw "`"$part`" is missing: $said" } }
+    }
+    Test-UI 'A suggestion from the command line becomes a new profile after asking' {
+        $file = Join-Path $ArtifactDirectory 'suggestion.json'
+        '{ "format": "clipper-profile", "version": 2, "name": "Shooter", "note": "Movement keys react early. Everything else needs a full press, so that nothing happens by accident.",
+           "sources": ["https://example.com/keyboard-settings"], "programs": ["' + $game.Replace('\', '\\') + '"],
+           "pressDistance": { "default": 2.4, "keys": { "W": 1.2, "A": 1.2, "S": 1.2, "D": 1.2 } }, "rapidTrigger": { "W": { "press": 0.3, "release": 0.3 } },
+           "macros": { "G": { "text": "good game" } }, "lighting": { "keys": { "W": "#ff8000", "A": "#ff8000", "S": "#ff8000", "D": "#ff8000" } } }' | Out-File $file -Encoding ascii
+        $said = Invoke-Tool @('open', (Copy-There $file), '--simulate')
+        if ($said -notlike '*exit code 0*') { throw $said }
+        Invoke-Ui @('wait-for', 'SuggestionTarget', '-t', '10000')
+        Wait-Value 'SuggestionNote' 'Movement keys react early' -Contains
+        Save-Screenshot '35-suggestion'
+        Invoke-Ui @('scroll-into-view', 'SuggestionHint')
+        Start-Sleep -Milliseconds 400
+        Save-Screenshot '36-suggestion-programs'
+        Invoke-Ui @('invoke', 'PrimaryButton')
+        Invoke-Ui @('wait-for', 'ChangeList', '-t', '5000')
+        Save-Screenshot '37-suggestion-new-profile'
+        Confirm-Save 'Profile created'
+        Wait-Value 'ProfileTitle' 'Shooter'
+        Invoke-Ui @('invoke', 'GamesButton')
+        Invoke-Ui @('wait-for', 'winver, Shooter', '-t', '5000')
+        Invoke-Ui @('invoke', 'CloseButton')
+        Start-Sleep -Milliseconds 500
+    }
+    Stop-App
+    Test-UI 'A suggestion opens the app when it is closed, and goes into the editor of a profile that is there' {
+        $file = Join-Path $ArtifactDirectory 'suggestion-for-editor.json'
+        '{ "format": "clipper-profile", "version": 2, "name": "Cafe", "note": "Only the press distance changes.", "pressDistance": { "keys": { "W": 1.1 } } }' | Out-File $file -Encoding ascii
+        $said = Invoke-Tool @('open', (Copy-There $file), '--simulate')
+        if ($said -notlike '*exit code 0*') { throw $said }
+        $name = ([xml](Get-Content (Join-Path $project 'Package.appxmanifest') -Raw)).Package.Identity.Name
+        for ($i = 0; $i -lt 60; $i++) {
+            # Only the checkout's copy, never an installed one.
+            $script:appPid = [int](Invoke-There { param($package) $folder = (Get-AppxPackage $package).InstallLocation; "0$((Get-Process Clipper.App -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq "$folder\Clipper.App.exe" } | Select-Object -First 1).Id)" } $name)
+            if ($script:appPid -and ($window = @(Get-AppWindow)[0])) { $script:hwnd = [string]$window.hwnd; break }
+            Start-Sleep -Milliseconds 250
+        }
+        Invoke-Ui @('wait-for', 'SuggestionTarget', '-t', '15000')
+        Invoke-Ui @('invoke', 'SuggestionTarget')
+        Start-Sleep -Milliseconds 400
+        foreach ($key in 'down', 'down', 'enter') { Send-Keys $key | Out-Null; Start-Sleep -Milliseconds 200 } # a new profile, Everyday, Café
+        Wait-Value 'SuggestionHint' 'into the editor' -Contains
+        Save-Screenshot '38-suggestion-for-editor'
+        Invoke-Ui @('invoke', 'PrimaryButton')
+        Invoke-Ui @('wait-for', 'SuggestionTarget', '--gone', '-t', '5000')
+        Wait-Value 'ProfileTitle' 'Cafe'
+        Wait-Enabled 'SaveButton' $true # nothing is saved before the person presses it
+        Save-Screenshot '39-suggestion-in-editor'
     }
     Stop-App
 

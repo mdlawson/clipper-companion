@@ -48,6 +48,18 @@ switches the profile with the keys, or unplugs the keyboard and plugs it in agai
 `tests/ui/ui-tests.ps1 -DesktopIsFree` tests the window with the simulated keyboard. It takes over the mouse and the keyboard for about 15 minutes.
 With `-Sandbox` instead, it runs in Windows Sandbox. That has to be turned on in Windows and opened once from the Start menu, and its window must not be minimised. The script moves that window off the screen, because otherwise some tests would move your own mouse pointer. The script turns off Smart App Control inside that sandbox only, because it would block the app. GitHub also runs these tests after each push to `main`, and keeps the screenshots for a week.
 
+## Let an agent suggest a profile
+
+The installed app adds a command, `clipper-profile`, for AI agents and people who like files. It describes, checks and opens profile files, and its help has everything an
+agent needs: the format, all names and limits, and how to research a game. So this is enough to ask for:
+
+> Run `clipper-profile --help`, then make me a keyboard profile for (your game).
+
+The agent can't save anything with it. The app shows the suggestion with its reasons and sources, and you decide. A file can also name the programs that the profile is for,
+and the app then offers to switch to it while you play. From a checkout, the command is `clipper-profile-dev` once the app was run, or `dotnet run --project src/Clipper.Cli -- --help`.
+
+Check yourself whether your game allows what was suggested. Some forbid macros or FlashTap.
+
 ## Install or update
 
 `powershell -ExecutionPolicy Bypass -File tools/update-app.ps1` builds the last commit and installs it as "Clipper Companion", or updates it. It asks a running

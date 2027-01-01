@@ -1054,13 +1054,19 @@ public sealed class ProfileSaverTests : IDisposable
             Assert.Equal(2, guide.Split("saver.Save(").Length);
         }
 
-        // Switching for a game has the person's list instead of a click. It can only choose the profile in use, and only the dialog adds to the list.
+        // Switching for a game has the person's list instead of a click. It can only choose the profile in use, and only two dialogs add to the list.
         string switcher = File.ReadAllText(code.Single(file => Path.GetFileName(file) == "AutoSwitcher.cs"));
         Assert.Matches(@"ProfileListChange change = ProfileListChange\.UseForGame\(list, id\);\s*ListResult result = saver\.Save\(new ListApproval\(change\)\);", switcher);
         Assert.Equal((2, 2), (switcher.Split("new ListApproval(").Length, switcher.Split("ProfileListChange.").Length));
         Assert.Equal(["AutoSwitcher.cs"], code.Where(file => File.ReadAllText(file).Contains(".UseForGame(")).Select(Path.GetFileName));
         Assert.Equal(["GameRules.cs", "GamesViewModel.cs"], code.Where(file => File.ReadAllText(file).Contains("new GameRule(")).Select(Path.GetFileName).Order());
         Assert.Equal(["GamesDialog.xaml.cs"], code.Where(file => File.ReadAllText(file).Contains(".AddGameAsync(")).Select(Path.GetFileName));
+        Assert.Equal(["MainPage.xaml.cs", "MainViewModel.Suggestions.cs"], code.Where(file => File.ReadAllText(file).Contains(".AddSuggestedAsync(")).Select(Path.GetFileName).Order());
+
+        // A suggested profile is used only after its dialog, on the page.
+        string suggested = File.ReadAllText(code.Single(file => Path.GetFileName(file) == "MainPage.xaml.cs"));
+        Assert.Matches(@"(?s)ShowAsync\(new SuggestionDialog\(suggestion\)\) != ContentDialogResult\.Primary\)\s*\{\s*return;\s*\}\s*if \(suggestion\.Target\?\.Id is not null\)\s*\{\s*await ViewModel\.EditSuggestionAsync", suggested);
+        Assert.Equal(["MainPage.xaml.cs"], code.Where(file => File.ReadAllText(file).Contains("ViewModel.EditSuggestionAsync(")).Select(Path.GetFileName));
 
         // The rehearsal has nobody to ask, so it must only know a simulated keyboard that it made itself.
         string rehearsal = File.ReadAllText(code.Single(file => Path.GetFileName(file) == "Rehearsal.cs"));

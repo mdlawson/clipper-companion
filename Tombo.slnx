@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Tombo.App/Tombo.App.csproj" />
+    <Project Path="src/Tombo.Cli/Tombo.Cli.csproj" />
+    <Project Path="src/Tombo.Core/Tombo.Core.csproj" />
+    <Project Path="src/Tombo.Formats/Tombo.Formats.csproj" />
+    <Project Path="src/Tombo.Hid/Tombo.Hid.csproj" />
+    <Project Path="src/Tombo.ViewModels/Tombo.ViewModels.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Tombo.Core.Tests/Tombo.Core.Tests.csproj" />
+    <Project Path="tests/Tombo.Firmware.Tests/Tombo.Firmware.Tests.csproj" />
+    <Project Path="tests/Tombo.Formats.Tests/Tombo.Formats.Tests.csproj" />
+    <Project Path="tests/Tombo.ViewModels.Tests/Tombo.ViewModels.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Tombo.GuidedTest/Tombo.GuidedTest.csproj" />
+  </Folder>
+</Solution>

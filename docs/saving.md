@@ -92,7 +92,7 @@ keyboard that stopped responding gets nothing more.
 
 ## Suggested profiles
 
-`clipper-profile open`, the command line tool, checks a profile file and asks Windows to start the app with `--suggest="<file>"`, or passes that to the copy that runs. The tool has no
+`tombo open`, the command line tool, checks a profile file and asks Windows to start the app with `--suggest="<file>"`, or passes that to the copy that runs. The tool has no
 USB code, and the app takes nothing but the path: it reads and checks the file itself.
 
 - `SuggestionDialog` shows the note, its sources, what changes, what macros and typed text say in full, and the programs. The person chooses where it goes.
@@ -105,7 +105,7 @@ USB code, and the app takes nothing but the path: it reads and checks the file i
 The person makes a list of programs with a profile for each. While one of them is in front, the keyboard uses its profile. A line on that list is the person's
 standing yes to its later switches, which need no click. This worked on the real keyboard.
 
-- `AutoSwitcher` (in `Clipper.Core`) decides and switches. It is the only place that makes a `ListApproval` without a click, only for `ProfileListChange.UseForGame`. That
+- `AutoSwitcher` (in `Tombo.Core`) decides and switches. It is the only place that makes a `ListApproval` without a click, only for `ProfileListChange.UseForGame`. That
   has the kinds `ActiveProfile` and `AutomaticSwitching`, and `SwitchGuard` allows nothing but property 110. A test checks who may do this. Never give it any other change.
 - Only the Add button of `GamesDialog` adds a line, and the programs that the person leaves chosen in `SuggestionDialog`, see below. Deleting a profile in the app removes its lines, because its number can be given to a new profile.
 - The rules: a program is known by its full path, or by one that differs only in the numbers of its folders (`GameRules.Find`), because updates move some games, and a profile by the number of its file. The profile from before comes back when something else was in front for

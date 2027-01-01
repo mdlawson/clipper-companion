@@ -19,7 +19,7 @@ $ErrorActionPreference = 'Stop'
 $env:WINAPP_CLI_TELEMETRY_OPTOUT = '1'
 $env:MSBUILDDISABLENODEREUSE = '1'
 $env:WINAPP_UI_WORKFLOW_ID = [guid]::NewGuid().ToString('N')
-$project = Join-Path $PSScriptRoot '..\..\src\Clipper.App'
+$project = Join-Path $PSScriptRoot '..\..\src\Tombo.App'
 $results = [Collections.Generic.List[object]]::new()
 $script:appPid = 0
 $scope = @(if ($Sandbox) { '--on', 'sandbox' })
@@ -55,7 +55,7 @@ function Test-AppRuns { (Invoke-There { param($id) [bool](Get-Process -Id $id -E
 function Send-QuitSignal {
     Invoke-There { param($id)
         $folder = Split-Path (Get-Process -Id $id).Path
-        $package = Get-AppxPackage -Name 'ClipperCompanion*' | Where-Object { $_.InstallLocation -eq $folder }
+        $package = Get-AppxPackage -Name 'Tombo*' | Where-Object { $_.InstallLocation -eq $folder }
         $signal = [Threading.EventWaitHandle]::OpenExisting("Local\$($package.PackageFamilyName).Quit.Simulated")
         [void]$signal.Set()
         $signal.Dispose()
@@ -68,7 +68,7 @@ function Read-There { param([string]$Path) [Text.Encoding]::UTF8.GetString([Conv
 # A new folder for files, where the app is.
 function Get-FilesThere {
     if (-not $Sandbox) { return $ArtifactDirectory }
-    Invoke-There { $folder = Join-Path $env:TEMP 'clipper-ui-tests'; [IO.Directory]::CreateDirectory($folder) | Out-Null; $folder }
+    Invoke-There { $folder = Join-Path $env:TEMP 'tombo-ui-tests'; [IO.Directory]::CreateDirectory($folder) | Out-Null; $folder }
 }
 
 # Copies a file from this PC to where the app is, in pieces because a command has a limited length. Returns its path there.
@@ -140,7 +140,7 @@ function Start-App {
 
 function Get-AppWindow {
     @(Invoke-WinApp @('ui', 'list-windows', '--json') | ConvertFrom-Json) |
-        ForEach-Object { $_ } | Where-Object { $_.processId -eq $script:appPid -and $_.title -eq 'Clipper Companion' }
+        ForEach-Object { $_ } | Where-Object { $_.processId -eq $script:appPid -and $_.title -eq 'Tombo' }
 }
 
 function Find-Node {
@@ -167,7 +167,7 @@ function Invoke-TrayIcon {
     param([switch]$Right)
     # A full-screen program in front would hide the taskbar.
     if (Get-AppWindow) { try { Invoke-Ui @('focus', 'RefreshButton') | Out-Null } catch { Write-Verbose "$_" } }
-    $isIcon = { param($n) $n.name -like 'Clipper Companion*' -and $n.name -notlike '*running window*' -and $n.type -eq 'Button' }
+    $isIcon = { param($n) $n.name -like 'Tombo*' -and $n.name -notlike '*running window*' -and $n.type -eq 'Button' }
     # An auto-hidden taskbar has no buttons until the mouse reaches the screen edge.
     Invoke-There {
         Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -196,15 +196,15 @@ function Invoke-TrayIcon {
         Invoke-There {
             param($x, $y, $down, $up)
             Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes, WindowsBase
-            if (-not ('ClipperTests.Mouse' -as [type])) {
-                Add-Type -Namespace ClipperTests -Name Mouse -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);'
+            if (-not ('TomboTests.Mouse' -as [type])) {
+                Add-Type -Namespace TomboTests -Name Mouse -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);'
             }
             [Windows.Forms.Cursor]::Position = [Drawing.Point]::new([int]$x, [int]$y)
             Start-Sleep -Milliseconds 300
             $there = [Windows.Automation.AutomationElement]::FromPoint([Windows.Point]::new([int]$x, [int]$y)).Current.Name
             # Windows may only name the popup the icon is in.
-            if ($there -notlike 'Clipper Companion*' -and $there -ne 'System tray overflow window.') { throw "The tray icon is not where it should be: $there" }
-            foreach ($flag in $down, $up) { [ClipperTests.Mouse]::mouse_event([uint32]$flag, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 50 }
+            if ($there -notlike 'Tombo*' -and $there -ne 'System tray overflow window.') { throw "The tray icon is not where it should be: $there" }
+            foreach ($flag in $down, $up) { [TomboTests.Mouse]::mouse_event([uint32]$flag, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 50 }
         } (@("$([int]($icon.x + ($icon.width / 2)))", "$([int]($icon.y + ($icon.height / 2)))") + $(if ($Right) { '8', '16' } else { '2', '4' }))
     }
     Start-Sleep -Milliseconds 700
@@ -238,12 +238,12 @@ function Send-Keys { param([string]$Keys, [string]$Target) Invoke-Ui (@('send-ke
 function Send-XAndSpace {
     Invoke-There {
         param($handle)
-        if (-not ('ClipperTests.Keys' -as [type])) {
-            Add-Type -Namespace ClipperTests -Name Keys -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();'
+        if (-not ('TomboTests.Keys' -as [type])) {
+            Add-Type -Namespace TomboTests -Name Keys -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();'
         }
-        if ([ClipperTests.Keys]::GetForegroundWindow() -ne [IntPtr][long]$handle) { throw 'The app is not in front, so no key was pressed.' }
+        if ([TomboTests.Keys]::GetForegroundWindow() -ne [IntPtr][long]$handle) { throw 'The app is not in front, so no key was pressed.' }
         foreach ($key in @(0x58, 0x2d), @(0x20, 0x39)) {
-            foreach ($flags in 0, 2) { [ClipperTests.Keys]::keybd_event($key[0], $key[1], $flags, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60 }
+            foreach ($flags in 0, 2) { [TomboTests.Keys]::keybd_event($key[0], $key[1], $flags, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60 }
         }
     } $script:hwnd
 }
@@ -290,12 +290,12 @@ function Set-WindowSize {
     param([int]$Width, [int]$Height)
     Invoke-There {
         param($handle, $width, $height)
-        if (-not ('ClipperTests.Native' -as [type])) {
-            Add-Type -Namespace ClipperTests -Name Native -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags); [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr window);'
+        if (-not ('TomboTests.Native' -as [type])) {
+            Add-Type -Namespace TomboTests -Name Native -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags); [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr window);'
         }
         $window = [IntPtr][long]$handle
-        $scale = [ClipperTests.Native]::GetDpiForWindow($window) / 96
-        [ClipperTests.Native]::SetWindowPos($window, [IntPtr]::Zero, 0, 0, [int]([int]$width * $scale), [int]([int]$height * $scale), 0x16) | Out-Null
+        $scale = [TomboTests.Native]::GetDpiForWindow($window) / 96
+        [TomboTests.Native]::SetWindowPos($window, [IntPtr]::Zero, 0, 0, [int]([int]$width * $scale), [int]([int]$height * $scale), 0x16) | Out-Null
     } @($script:hwnd, "$Width", "$Height")
     Start-Sleep -Milliseconds 500
 }
@@ -335,7 +335,7 @@ function Invoke-Tool {
     param([string[]]$Arguments)
     (Invoke-There {
         $ErrorActionPreference = 'Continue' # what the tool says about a problem is not a failure of this step
-        $said = & "$env:LOCALAPPDATA\Microsoft\WindowsApps\clipper-profile-dev.exe" @args 2>&1 | ForEach-Object { "$_" }
+        $said = & "$env:LOCALAPPDATA\Microsoft\WindowsApps\tombo-dev.exe" @args 2>&1 | ForEach-Object { "$_" }
         "$($said -join ' ') exit code $LASTEXITCODE"
     } $Arguments) -join ' '
 }
@@ -381,10 +381,10 @@ function Set-GameInFront {
         # Windows refuses a plain request from a program that isn't in front itself. Restoring a minimised window does it.
         Invoke-There {
             param($handle)
-            Add-Type -Namespace ClipperTests -Name Front -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how);'
-            [void][ClipperTests.Front]::ShowWindow([IntPtr][long]$handle, 6)
+            Add-Type -Namespace TomboTests -Name Front -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int how);'
+            [void][TomboTests.Front]::ShowWindow([IntPtr][long]$handle, 6)
             Start-Sleep -Milliseconds 300
-            [void][ClipperTests.Front]::ShowWindow([IntPtr][long]$handle, 9)
+            [void][TomboTests.Front]::ShowWindow([IntPtr][long]$handle, 9)
         } "$($window.hwnd)"
         Start-Sleep -Milliseconds 250
     }
@@ -431,7 +431,7 @@ function Move-SandboxAway {
     & winapp target exec sandbox -- cmd.exe /c exit 0 | Out-Null # opens the window
     if ($LASTEXITCODE -ne 0) { throw 'The sandbox did not answer.' }
     Add-Type -AssemblyName System.Windows.Forms
-    Add-Type -Namespace ClipperTests -Name Windows -MemberDefinition @'
+    Add-Type -Namespace TomboTests -Name Windows -MemberDefinition @'
 [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
 [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Rect rect);
 [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
@@ -439,11 +439,11 @@ function Move-SandboxAway {
     $window = @(& winapp ui list-windows --json | ConvertFrom-Json) | ForEach-Object { $_ } | Where-Object { $_.processName -like 'WindowsSandbox*' } | Select-Object -First 1
     if (-not $window) { throw 'The window of the sandbox was not found.' }
     $handle = [IntPtr][long]$window.hwnd
-    $rect = New-Object ClipperTests.Windows+Rect
-    [void][ClipperTests.Windows]::GetWindowRect($handle, [ref]$rect)
+    $rect = New-Object TomboTests.Windows+Rect
+    [void][TomboTests.Windows]::GetWindowRect($handle, [ref]$rect)
     $left = [Windows.Forms.SystemInformation]::VirtualScreen.Right - 10
-    [void][ClipperTests.Windows]::SetWindowPos($handle, [IntPtr]::Zero, $left, $rect.Top, 0, 0, 0x15) # same size and order, and no focus
-    [void][ClipperTests.Windows]::GetWindowRect($handle, [ref]$rect)
+    [void][TomboTests.Windows]::SetWindowPos($handle, [IntPtr]::Zero, $left, $rect.Top, 0, 0, 0x15) # same size and order, and no focus
+    [void][TomboTests.Windows]::GetWindowRect($handle, [ref]$rect)
     if ($rect.Left -lt $left) { throw "The window of the sandbox could not be moved off the screen. It is at $($rect.Left)." }
 }
 
@@ -607,10 +607,10 @@ try {
         # winapp's own '--modifiers ctrl' is so short that the app sees no Ctrl at all.
         $control = {
             param($flags)
-            if (-not ('ClipperTests.Keyboard' -as [type])) {
-                Add-Type -Namespace ClipperTests -Name Keyboard -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);'
+            if (-not ('TomboTests.Keyboard' -as [type])) {
+                Add-Type -Namespace TomboTests -Name Keyboard -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);'
             }
-            [ClipperTests.Keyboard]::keybd_event(0x11, 0x1d, [uint32]$flags, [UIntPtr]::Zero)
+            [TomboTests.Keyboard]::keybd_event(0x11, 0x1d, [uint32]$flags, [UIntPtr]::Zero)
         }
         try {
             Invoke-There $control '0'
@@ -1107,7 +1107,7 @@ try {
         $bad = Join-Path $ArtifactDirectory 'not-a-backup.json'
         '{ "format": "something else" }' | Out-File $bad -Encoding ascii
         Open-BackupFile (Copy-There $bad)
-        Invoke-Ui @('wait-for', 'This file is not a Clipper backup.', '-t', '5000')
+        Invoke-Ui @('wait-for', 'This file is not a Tombo backup.', '-t', '5000')
         Wait-Value 'ProfileTitle' 'Everyday'
     }
     Test-UI 'Closing the backup goes back to the keyboard' {
@@ -1304,7 +1304,7 @@ try {
         $name = ([xml](Get-Content (Join-Path $project 'Package.appxmanifest') -Raw)).Package.Identity.Name
         for ($i = 0; $i -lt 60; $i++) {
             # Only the checkout's copy, never an installed one.
-            $script:appPid = [int](Invoke-There { param($package) $folder = (Get-AppxPackage $package).InstallLocation; "0$((Get-Process Clipper.App -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq "$folder\Clipper.App.exe" } | Select-Object -First 1).Id)" } $name)
+            $script:appPid = [int](Invoke-There { param($package) $folder = (Get-AppxPackage $package).InstallLocation; "0$((Get-Process Tombo.App -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq "$folder\Tombo.App.exe" } | Select-Object -First 1).Id)" } $name)
             if ($script:appPid -and ($window = @(Get-AppWindow)[0])) { $script:hwnd = [string]$window.hwnd; break }
             Start-Sleep -Milliseconds 250
         }

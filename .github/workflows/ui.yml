@@ -41,7 +41,7 @@ jobs:
           Start-Sleep -Seconds 3
           powershell.exe -NoProfile -Command "Add-Type -AssemblyName System.Windows.Forms; 'After: ' + [Windows.Forms.Screen]::PrimaryScreen.Bounds"
       - name: Build the app
-        run: dotnet build src/Clipper.App
+        run: dotnet build src/Tombo.App
       - name: Run the UI tests
         shell: powershell
         run: tests/ui/ui-tests.ps1 -DesktopIsFree -ArtifactDirectory "$env:RUNNER_TEMP\ui"

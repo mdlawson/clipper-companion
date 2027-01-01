@@ -1,0 +1,418 @@
+using System.Buffers.Binary;
+using UnicornEngine.Const;
+using UnicornEngine;
+
+namespace Tombo.Firmware.Tests;
+
+/// <summary>The firmware stopped, as it would on a real keyboard until that is unplugged.</summary>
+public sealed class FirmwareCrashedException(string message) : Exception(message);
+
+/// <summary>
+/// The keyboard's own firmware 2.0.70 in an emulator. Real: everything it does with a command, its files on 1 MiB of storage, loading
+/// profiles, key actions and lighting, and drawing. Not there: USB, key scanning and timing. Waits for hardware are skipped, and its
+/// clocks only move when a method here moves them. The addresses are only right for this version.
+/// </summary>
+internal sealed class FirmwareEmulator : IDisposable
+{
+    private const uint Program = 0x08006000, Return = 0x08100000, StackTop = 0x20018c00;
+    private const uint Request = 0x2001fe00, Answer = 0x20011710, State = 0x2000b604, ProfileSetting = 0x2000b843;
+    private const uint LayerSlots = 0x2001193c, Lights = 0x20011954, FrameClock = 0x2000d298, SharedBuffer = 0x200111c8, FileTable = 0x200107b0, KeyStates = 0x2000e068;
+    private const int StorageSize = 0x100000, BlockSize = 0x1000, KeyStateSize = 48;
+
+    /// <summary>For one call, because the firmware can loop forever. A limit in time would make every call 15 ms slower.</summary>
+    private const long MaxInstructions = 60_000_000, MaxFrameInstructions = 3_000_000;
+
+    private static readonly Lazy<byte[]> Factory = new(() =>
+    {
+        using var first = new FirmwareEmulator([.. Enumerable.Repeat((byte)0xff, StorageSize)]);
+        return first._storage;
+    });
+
+    private readonly byte[] _storage;
+    private readonly List<string> _warnings = [];
+    private readonly List<(string What, int Usage)> _typed = [];
+    private Unicorn _cpu;
+    private Exception? _failure;
+    private string? _crash;
+    private bool _isTyping;
+
+    /// <summary>A keyboard with factory settings.</summary>
+    public FirmwareEmulator()
+        : this([.. Factory.Value])
+    {
+    }
+
+    private FirmwareEmulator(byte[] storage)
+    {
+        _storage = storage;
+        _cpu = Start(profile: 1);
+    }
+
+    public int Mode => Byte(State);
+
+    public bool IsFileOpen => Byte(0x20011856) != 0;
+
+    /// <summary>The file of the profile it runs.</summary>
+    public ushort LoadedProfile => Word(0x200107a6);
+
+    /// <summary>How many lighting layers are running.</summary>
+    public int Layers => Slots().Count(slot => slot != 0);
+
+    /// <summary>What a key shows, as red, green and blue. A still colour is a little different from the stored one.</summary>
+    public int Light(int key)
+    {
+        byte[] colour = Read(Lights + (3 * (uint)key), 3);
+        return (colour[0] << 16) | (colour[1] << 8) | colour[2];
+    }
+
+    /// <summary>Signs of damage, such as a file written over the next one. Reading them clears them.</summary>
+    public IReadOnlyList<string> TakeWarnings()
+    {
+        string[] warnings = [.. _warnings];
+        _warnings.Clear();
+        return warnings;
+    }
+
+    /// <summary>Gives it a report of 64 bytes and returns its answer.</summary>
+    public byte[] Send(ReadOnlySpan<byte> report)
+    {
+        _cpu.MemWrite(Request, report.ToArray());
+        Set(State + 0x14, 120);
+        Call(0x080142c4, Request, 0);
+        byte[] answer = Read(Answer, 64);
+        FinishWriting();
+        return answer;
+    }
+
+    /// <summary>Lets time pass without a command, in ticks of the timer that ends a session.</summary>
+    public void Wait(int ticks)
+    {
+        for (int i = 0; i < ticks; i++)
+        {
+            Set(State + 0x15, 1);
+            Set(State + 0x14, (byte)Math.Max(0, Byte(State + 0x14) - 1));
+            Set(0x20013cd5, Byte(0x200133be));
+            Call(0x0801be14);
+        }
+    }
+
+    /// <summary>Draws this many frames of the lighting, the last layer first, as the keyboard's own loop does.</summary>
+    public void Draw(int frames)
+    {
+        for (int i = 0; i < frames; i++)
+        {
+            byte[] clock = new byte[4];
+            BinaryPrimitives.WriteUInt32LittleEndian(clock, Long(FrameClock) + 40);
+            _cpu.MemWrite(FrameClock, clock);
+            foreach (uint slot in Slots().Where(slot => slot != 0))
+            {
+                Run(0x0802de90, StackTop, Return, MaxFrameInstructions, slot, 40);
+            }
+        }
+    }
+
+    /// <summary>Presses a key, by its code on the keyboard, and returns what the computer gets.</summary>
+    public IReadOnlyList<(string What, int Usage)> Press(int key) => Move(key, isUp: 0, 0x080174a0, 0x08016ca8);
+
+    public IReadOnlyList<(string What, int Usage)> Release(int key) => Move(key, isUp: 1, 0x08018984, 0x08018264);
+
+    /// <summary>Lets macros play for this many milliseconds, and returns what the computer gets.</summary>
+    public IReadOnlyList<(string What, int Usage)> Play(int milliseconds)
+    {
+        _typed.Clear();
+        for (int i = 0; i < milliseconds; i++)
+        {
+            Call(0x080140e0); // the waits of all macros
+            Set(0x2000f16d, 0); // USB has taken the last report
+            Set(0x2000d863, 0);
+            Call(0x0800bca0);
+            Set(0x2000d863, 0);
+            Call(0x08015418);
+        }
+
+        return [.. _typed];
+    }
+
+    /// <summary>Whether a key, but not Ctrl, Alt, Shift or Win, is down in the report for the computer.</summary>
+    public bool IsDown(int usage) => (Byte(0x2000ef9a + ((uint)usage / 8)) & (1 << (usage % 8))) != 0;
+
+    /// <summary>The press distance that a key uses now, and the depth where Rapid Trigger starts, in tenths of a millimetre.</summary>
+    public (int Press, int RapidStart) Distances(int key)
+    {
+        byte[] state = Read(KeyStates + (KeyStateSize * (Call(0x08011cd8, (uint)key) & 0xff)), KeyStateSize);
+        return (state[26], state[31]);
+    }
+
+    /// <summary>Cuts the power and starts it again with the same storage.</summary>
+    public void Replug()
+    {
+        byte profile = _crash is null ? Byte(ProfileSetting) : (byte)1;
+        _cpu.Close();
+        (_crash, _isTyping) = (null, false);
+        _cpu = Start(profile == 0 ? (byte)1 : profile);
+    }
+
+    /// <summary>All files in its storage.</summary>
+    public Dictionary<ushort, byte[]> Files()
+    {
+        byte[] table = Read(FileTable, 0x800);
+        var files = new Dictionary<ushort, byte[]>();
+        for (int at = 48; at < table.Length; at += 8)
+        {
+            ushort id = BinaryPrimitives.ReadUInt16BigEndian(table.AsSpan(at));
+            if (id is not (0 or 0xffff))
+            {
+                int start = BinaryPrimitives.ReadInt32BigEndian(table.AsSpan(at + 2));
+                files[id] = _storage[start..(start + BinaryPrimitives.ReadUInt16BigEndian(table.AsSpan(at + 6)))];
+            }
+        }
+
+        return files;
+    }
+
+    public byte[] Read(uint address, int length)
+    {
+        byte[] bytes = new byte[length];
+        _cpu.MemRead(address, bytes);
+        return bytes;
+    }
+
+    public ushort Word(uint address) => BinaryPrimitives.ReadUInt16LittleEndian(Read(address, 2));
+
+    public uint Long(uint address) => BinaryPrimitives.ReadUInt32LittleEndian(Read(address, 4));
+
+    public void Dispose() => _cpu.Close();
+
+    private Unicorn Start(byte profile)
+    {
+        var cpu = new Unicorn(Common.UC_ARCH_ARM, Common.UC_MODE_THUMB | Common.UC_MODE_MCLASS);
+        _cpu = cpu;
+        foreach ((uint address, uint size) in ((uint, uint)[])[(0x08000000, 0x200000), (0x20000000, 0x20000), (0x40000000, 0x10000000), (0xa0000000, 0x10000), (0xe0000000, 0x100000)])
+        {
+            cpu.MemMap(address, size, Common.UC_PROT_ALL);
+        }
+
+        cpu.MemWrite(Program, FirmwareFile.Clipper.Contents);
+        cpu.MemWrite(Return, [0xfe, 0xe7, 0xfe, 0xe7]); // an endless loop, where every call comes back to
+        cpu.MemWrite(0xe000ed88, [0, 0, 0xf0, 0]); // turns on the floating point unit
+        cpu.RegWrite(Arm.UC_ARM_REG_FPEXC, 0x40000000);
+        Run(0x080061e8, 0x20018cd8, 0x0802b51c, MaxInstructions);
+
+        // The C library's memory routines are done here, because the emulator trips over their conditional returns.
+        Replace(Copy, 0x08006590, 0x080067ec, 0x0800661a, 0x08006850);
+        Replace((address, length, value) => Fill(address, length, (byte)value), 0x0800669e);
+        Replace((address, length, _) => Fill(address, length, 0), 0x080066ae, 0x080066f2);
+        Replace((_, _, _) => 0, 0x0801bee8, 0x0801bf0c); // waits for hardware
+        Replace(ReadStorage, 0x080223e0);
+        Replace(WriteStorage, 0x080222e0);
+        Replace(EraseStorage, 0x08022270);
+
+        Call(0x08012ee0);
+        Set(State, 1);
+        Set(State + 0x10, 2); // the ISO layout
+        Set(0x20013cbd, 78);
+        Set(ProfileSetting, profile);
+        Call(0x080168fc);
+        if ((Call(0x0802a778, 0x0802a3d1, 0x0802a76d, 0x0802a159, 0x0802a149) & 1) == 0)
+        {
+            throw new FirmwareCrashedException("The lighting didn't start.");
+        }
+
+        Call(0x08007020);
+        FinishWriting();
+        Call(0x0802b0c8, 0);
+        return cpu;
+    }
+
+    private IEnumerable<uint> Slots() => Enumerable.Range(0, 6).Select(i => Long(LayerSlots + (4 * (uint)i))).ToArray();
+
+    private void FinishWriting()
+    {
+        Set(0x20013cc2, 0);
+        Set(0x20013cc3, 0);
+        Call(0x0802e6a0);
+    }
+
+    private List<(string What, int Usage)> Move(int key, byte isUp, uint first, uint then)
+    {
+        if (!_isTyping)
+        {
+            _isTyping = true;
+            foreach ((uint address, string what) in ((uint, string)[])[(0x080193d8, "down"), (0x08019488, "up"), (0x08019570, "media down"), (0x080195a4, "media up")])
+            {
+                Hook(address, () => _typed.Add((what, (ushort)Register(Arm.UC_ARM_REG_R0))));
+            }
+
+            for (uint i = 0; i < 90; i++)
+            {
+                Set(KeyStates + (KeyStateSize * i), 1);
+            }
+        }
+
+        uint position = Call(0x08011cd8, (uint)key) & 0xff;
+        Set(KeyStates + (KeyStateSize * position), isUp);
+        _typed.Clear();
+        Call(first, (uint)key);
+        Call(then, (uint)key);
+        for (int i = 0; i < 12; i++)
+        {
+            Set(0x2000d863, 0);
+            Call(0x08015418);
+        }
+
+        return [.. _typed];
+    }
+
+    private uint Call(uint function, params uint[] arguments) => Run(function, StackTop, Return, MaxInstructions, arguments);
+
+    private uint Run(uint start, uint stack, uint stop, long maxInstructions, params uint[] arguments)
+    {
+        if (_crash is not null)
+        {
+            throw new FirmwareCrashedException(_crash);
+        }
+
+        int[] registers = [Arm.UC_ARM_REG_R0, Arm.UC_ARM_REG_R1, Arm.UC_ARM_REG_R2, Arm.UC_ARM_REG_R3];
+        for (int i = 0; i < arguments.Length; i++)
+        {
+            _cpu.RegWrite(registers[i], arguments[i]);
+        }
+
+        _cpu.RegWrite(Arm.UC_ARM_REG_SP, stack);
+        _cpu.RegWrite(Arm.UC_ARM_REG_LR, Return | 1);
+        try
+        {
+            _cpu.EmuStart(start | 1, stop, 0, maxInstructions);
+        }
+        catch (UnicornEngineException e)
+        {
+            _crash = $"The firmware crashed at {Register(Arm.UC_ARM_REG_PC):x8}: {e.Message}";
+        }
+
+        if (_failure is not null)
+        {
+            throw new InvalidOperationException("The emulator failed.", _failure);
+        }
+
+        if (_crash is null && Register(Arm.UC_ARM_REG_PC) != stop)
+        {
+            _crash = $"The firmware is stuck near {Register(Arm.UC_ARM_REG_PC):x8}.";
+        }
+
+        return _crash is null ? Register(Arm.UC_ARM_REG_R0) : throw new FirmwareCrashedException(_crash);
+    }
+
+    private uint Register(int register) => (uint)_cpu.RegRead(register);
+
+    private byte Byte(uint address) => Read(address, 1)[0];
+
+    private void Set(uint address, byte value) => _cpu.MemWrite(address, [value]);
+
+    /// <summary>Runs this instead of the firmware's functions. It gets their first three arguments and gives back their result.</summary>
+    private void Replace(Func<uint, uint, uint, uint> function, params uint[] addresses)
+    {
+        foreach (uint address in addresses)
+        {
+            Hook(address, () =>
+            {
+                uint result = function(Register(Arm.UC_ARM_REG_R0), Register(Arm.UC_ARM_REG_R1), Register(Arm.UC_ARM_REG_R2));
+                _cpu.RegWrite(Arm.UC_ARM_REG_R0, result);
+                _cpu.RegWrite(Arm.UC_ARM_REG_PC, Register(Arm.UC_ARM_REG_LR));
+            });
+        }
+    }
+
+    private void Hook(uint address, Action action) => _cpu.AddCodeHook(
+        (cpu, _, _, _) =>
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception e)
+            {
+                _failure = e; // an exception must not leave through the emulator's own code
+                cpu.EmuStop();
+            }
+        },
+        address,
+        address);
+
+    private uint Copy(uint to, uint from, uint length)
+    {
+        if (length > 0)
+        {
+            _cpu.MemWrite(to, Read(from, (int)length));
+        }
+
+        return to;
+    }
+
+    private uint Fill(uint address, uint length, byte value)
+    {
+        if (length > 0)
+        {
+            byte[] bytes = new byte[length];
+            Array.Fill(bytes, value);
+            _cpu.MemWrite(address, bytes);
+        }
+
+        return address;
+    }
+
+    private uint ReadStorage(uint from, uint to, uint length)
+    {
+        if (to is >= SharedBuffer and <= SharedBuffer + 1024 && to + length > SharedBuffer + 1024)
+        {
+            _warnings.Add($"{length} bytes were read into a buffer of 1024, over other settings.");
+        }
+
+        byte[] bytes = new byte[length];
+        Array.Fill(bytes, (byte)0xff);
+        if (from < _storage.Length) // the firmware also opens some numbers that are no files, with any address
+        {
+            _storage.AsSpan((int)from, (int)Math.Min(length, _storage.Length - from)).CopyTo(bytes);
+        }
+
+        _cpu.MemWrite(to, bytes);
+        return 0;
+    }
+
+    private uint WriteStorage(uint to, uint from, uint length)
+    {
+        if (to + length > _storage.Length)
+        {
+            _warnings.Add($"A write of {length} bytes at {to:x} is outside the storage.");
+            return 0;
+        }
+
+        byte[] bytes = Read(from, (int)length);
+        if (to / BlockSize != (to + length - 1) / BlockSize)
+        {
+            _warnings.Add($"A write of {length} bytes at {to:x} goes into the next file.");
+        }
+        else if (bytes.Where((value, i) => (_storage[to + i] & value) != value).Any())
+        {
+            _warnings.Add($"A write at {to:x} goes over used storage.");
+        }
+
+        for (int i = 0; i < bytes.Length; i++)
+        {
+            _storage[to + i] &= bytes[i]; // like flash memory, which can only clear bits
+        }
+
+        return 0;
+    }
+
+    private uint EraseStorage(uint address, uint second, uint third)
+    {
+        if (address >= _storage.Length)
+        {
+            _warnings.Add($"Erasing at {address:x} is outside the storage.");
+            return 0;
+        }
+
+        _storage.AsSpan((int)(address / BlockSize * BlockSize), BlockSize).Fill(0xff);
+        return 0;
+    }
+}

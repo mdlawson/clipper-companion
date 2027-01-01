@@ -154,8 +154,9 @@ still give the old value, and one 0.3 s later the new one (R).
 
 - **Backup** (`clipper-backup`), **profile** (`clipper-profile`), **keyboard settings** (`clipper-keyboard`) and **Game Mode**
   (`clipper-game-mode`): this project's own JSON formats, version 1. The app opens files of version 1 whoever made them.
+  They keep the names from before the app was called Tombo, so that older files still open. Never change one.
 - **Profile, version 2**: version 1 with up to three more sections, which are never stored on the keyboard: `note` (text), `sources` (web addresses) and `programs` (full paths of .exe
-  files on a drive). A file without them is still written as version 1, so that earlier versions of the app open it. `clipper-profile help format` describes every section.
+  files on a drive). A file without them is still written as version 1, so that earlier versions of the app open it. `tombo help format` describes every section.
 - **List of games** (`clipper-game-rules`, version 1): `games.json` in the app's own folder. `isOn`, and `games` with the full path of a `program` and the
   number of its `profile` file. Numbers in the folders of the path may differ, and an exact path goes first. Only this app reads it. A list that can't be read counts as empty.
 - **Corsair's .cprofile**: all W. A file that Web Hub made of a profile with two still colours and a few simple key actions opens in the app with every part as the

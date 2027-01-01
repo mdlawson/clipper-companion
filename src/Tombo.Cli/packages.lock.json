@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0": {
+      "tombo.core": {
+        "type": "Project",
+        "dependencies": {
+          "Tombo.Formats": "[1.0.0, )"
+        }
+      },
+      "tombo.formats": {
+        "type": "Project"
+      }
+    }
+  }
+}

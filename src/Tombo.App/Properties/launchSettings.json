@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "Tombo.App (Package)": {
+      "commandName": "MsixPackage",
+      "commandLineArgs": "--simulate"
+    }
+  }
+}

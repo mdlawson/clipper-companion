@@ -6,7 +6,7 @@ was read, it says "read". The emulator has no USB, no key scanning and no timing
 
 The firmware of the Vanguard Pro 96 has limits of its own: see [vanguard.md](vanguard.md).
 
-Corsair's firmware, parts of it and recorded answers from it are never committed. See [the tests](../tests/Clipper.Firmware.Tests/README.md).
+Corsair's firmware, parts of it and recorded answers from it are never committed. See [the tests](../tests/Tombo.Firmware.Tests/README.md).
 
 ## Lighting layers
 

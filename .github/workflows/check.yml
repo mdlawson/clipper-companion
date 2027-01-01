@@ -25,12 +25,12 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - run: dotnet test tests/Clipper.Formats.Tests
-      - run: dotnet test tests/Clipper.ViewModels.Tests
-      - run: dotnet test tests/Clipper.Core.Tests
-      - run: dotnet build src/Clipper.App
-      - run: dotnet build src/Clipper.App -c Release
-      - run: dotnet build tools/Clipper.GuidedTest
+      - run: dotnet test tests/Tombo.Formats.Tests
+      - run: dotnet test tests/Tombo.ViewModels.Tests
+      - run: dotnet test tests/Tombo.Core.Tests
+      - run: dotnet build src/Tombo.App
+      - run: dotnet build src/Tombo.App -c Release
+      - run: dotnet build tools/Tombo.GuidedTest
 
   # Downloads the keyboards' firmware from Corsair each time. Never cache or upload it: it isn't ours to hand out.
   firmware:
@@ -48,7 +48,7 @@ jobs:
       - name: Test against the firmware
         shell: bash
         run: |
-          dotnet test tests/Clipper.Firmware.Tests --logger "console;verbosity=normal" | tee "$RUNNER_TEMP/firmware-tests.txt"
+          dotnet test tests/Tombo.Firmware.Tests --logger "console;verbosity=normal" | tee "$RUNNER_TEMP/firmware-tests.txt"
           if ! grep -qE "^ +Passed: +[1-9]" "$RUNNER_TEMP/firmware-tests.txt" || grep -qE "^ +Skipped: +[1-9]" "$RUNNER_TEMP/firmware-tests.txt"; then
             # Skipped means not checked. On main that fails. In a pull request it only warns, because Corsair's server isn't the contributor's problem.
             reason=$(grep -m1 -o "NOT CHECKED against the firmware.*" "$RUNNER_TEMP/firmware-tests.txt" || true)

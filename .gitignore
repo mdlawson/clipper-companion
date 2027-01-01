@@ -39,6 +39,7 @@ Thumbs.db
 
 # Never commit anything read from a real keyboard
 clipper-backup-*
+tombo-*.json
 before-save-*
 *backup*.json
 *profile*.json
@@ -51,7 +52,7 @@ reports/
 tests/ui/artifacts/
 
 # Corsair's firmware. Never commit it.
-tests/Clipper.Firmware.Tests/.cache/
+tests/Tombo.Firmware.Tests/.cache/
 CLIPPERPROMINI60_*
 VANGUARDPRO96_*
 

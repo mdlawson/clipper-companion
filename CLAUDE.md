@@ -1,4 +1,4 @@
-# Clipper Companion
+# Tombo
 
 A Windows app for the Corsair Clipper Pro Mini 60 keyboard (USB 1b1c:2b31) that replaces Corsair's Web Hub. It also knows the Vanguard Pro 96 (1b1c:2b0e), which nobody has tried it on yet. It reads and edits profiles, saves them to
 the keyboard, and makes backups. These are the rules for changing it. They hold for people as well, and `CONTRIBUTING.md` says how to start.
@@ -15,10 +15,10 @@ Read what belongs to your change, and change it together with the code:
 
 ## Commands
 
-- Tests: `dotnet test` on `tests/Clipper.Formats.Tests`, `tests/Clipper.Core.Tests` and `tests/Clipper.ViewModels.Tests`
-- Build the app: `dotnet build src/Clipper.App`. Quit a running copy of it first, because it locks the build output.
-- Run it with a simulated keyboard: `winapp run src/Clipper.App --detach -- --simulate`. `README.md` has the other options.
-- Tests against the real firmware: `dotnet test tests/Clipper.Firmware.Tests`. Skipped means not checked: never count them as passed.
+- Tests: `dotnet test` on `tests/Tombo.Formats.Tests`, `tests/Tombo.Core.Tests` and `tests/Tombo.ViewModels.Tests`
+- Build the app: `dotnet build src/Tombo.App`. Quit a running copy of it first, because it locks the build output.
+- Run it with a simulated keyboard: `winapp run src/Tombo.App --detach -- --simulate`. `README.md` has the other options.
+- Tests against the real firmware: `dotnet test tests/Tombo.Firmware.Tests`. Skipped means not checked: never count them as passed.
 - UI tests: `tests/ui/ui-tests.ps1 -Sandbox`, or `-DesktopIsFree` on this desktop. Look at every screenshot. GitHub runs them after each push to `main`, in a workflow of their own.
 
 For Claude, a Stop hook runs the build and the first three kinds of tests. Run the firmware tests yourself.
@@ -28,9 +28,9 @@ For Claude, a Stop hook runs the build and the first three kinds of tests. Run t
 Some commands erase files or start the bootloader, which could make a keyboard useless.
 
 - Never send a command that is not in `SendPolicy`. Never widen `SendPolicy` without the maintainer's explicit decision.
-- Only `ProtocolChannel` writes to a transport. Only `Clipper.Hid` opens USB, and tests must never reference it.
+- Only `ProtocolChannel` writes to a transport. Only `Tombo.Hid` opens USB, and tests must never reference it.
 - Every save needs an approval: a person's yes to exactly one save of exactly that content. In the app only `MainPage` makes them, right after the person has
-  seen the changes and pressed the button. A suggested profile (`clipper-profile open`) goes the same way. Never save at a start, a refresh, a profile switch or by itself, and never add another place that approves (a
+  seen the changes and pressed the button. A suggested profile (`tombo open`) goes the same way. Never save at a start, a refresh, a profile switch or by itself, and never add another place that approves (a
   test checks this). There are two exceptions: the guided test, see below, and `AutoSwitcher`, which only chooses the profile in use, and only for programs
   on the person's own list. Never give it any other change.
 - Every write passes a guard (`SaveGuard`, `SettingsGuard`, `ListGuard`, `SwitchGuard`) that allows only what was planned. The simulated and the real
@@ -57,7 +57,7 @@ Never run the app without `--simulate`, or read a real keyboard, unless you were
 - Never commit backups, profiles, reports or logs from a real keyboard: they can hold macros and typed text. Tests use made-up data.
 - Never commit Corsair's firmware, parts of it, disassembly, or answers recorded from it. Write rules in your own words.
 - No Corsair logos or images. Keep "Not affiliated with Corsair".
-- Unicorn is under the GPL 2. Never reference it, or `Clipper.Firmware.Tests`, from anything else.
+- Unicorn is under the GPL 2. Never reference it, or `Tombo.Firmware.Tests`, from anything else.
 - A fresh checkout must build and pass its tests on another PC with only the steps in `README.md`: no paths of one PC, no personal data, and nothing that
   needs Web Hub or another program.
 
@@ -66,7 +66,7 @@ Never run the app without `--simulate`, or read a real keyboard, unless you were
 - Tests of what is written (`ActionBytesTests`, `CorsairProfileTests`, `SettingsTests`, `Firmware/Conversation`) have expected bytes written by hand from `docs/`,
   with made-up data. Never fill them in from what this app or the firmware gave. Reading back what the app wrote isn't enough for a new format.
 - Core tests fail every request of a save in every way. `SimulatedKeyboard.ReturnsWithMissingFiles` and `LoadsOfTooManyLayers` must stay 0.
-- `Clipper.ViewModels.Tests` uses the view models as the app does, with the simulated keyboard. `ASaveStaysFast` counts requests, so that saves don't get slower.
+- `Tombo.ViewModels.Tests` uses the view models as the app does, with the simulated keyboard. `ASaveStaysFast` counts requests, so that saves don't get slower.
 - UI tests use UI Automation (`invoke`, `set-value`). Only a test of typing or the mouse itself may use real input: mark it `-RealInput`, and let it leave
   everything as it was. Don't hide a failure with a retry.
 - UI tests open windows and take the focus. Say what will happen, and wait until whoever uses the PC is ready, before a run on a desktop. Tell them before a run in the sandbox too.
@@ -75,7 +75,7 @@ Never run the app without `--simulate`, or read a real keyboard, unless you were
 
 ## The guided test
 
-`tools/Clipper.GuidedTest` leads a person through trying kinds of change on a real keyboard: it saves a set of changes, says what to try, and puts back what was there.
+`tools/Tombo.GuidedTest` leads a person through trying kinds of change on a real keyboard: it saves a set of changes, says what to try, and puts back what was there.
 `Sessions` has what each start tries.
 
 - Only a person starts it with `--real-keyboard`. `--simulate` goes through the same questions without a keyboard.
@@ -89,21 +89,23 @@ Never run the app without `--simulate`, or read a real keyboard, unless you were
 ## Files and backups
 
 - The app's own file formats stay at version 1 and keep opening older files. A change needs a new version number.
+  Their names (`clipper-profile`, `clipper-backup` and so on) are from before the app was called Tombo. Never change them, or older files won't open.
 - Backups go to `LocalState\Backups` in the app's own folder (`BackupStore`), never to Documents unless the person picks it. The app itself only removes automatic
   ones: all but the newest 20, the oldest, and any that an unfinished save needs. Uninstalling the app deletes its folder.
-- A checkout registers as "Clipper Companion (dev)" with its own backups, so that trying it never replaces an installed copy. Keep it so. `tools/update-app.ps1` installs or
+- A checkout registers as "Tombo (dev)" with its own backups, so that trying it never replaces an installed copy. Keep it so. `tools/update-app.ps1` installs or
   updates the other one from the last commit. It never uninstalls, never uses `--clean`, and never ends the app by force, which could cut off a save.
+  It copies the data of Clipper Companion, the app's old name, when Tombo has none yet. The two must not run at the same time, so `OtherPrograms` reports the old one.
 
 ## Layout
 
-- `src/Clipper.Formats`: reads the keyboard's files into profiles, edits them, and has the words the app shows for them. No UI and no device access. Check each
+- `src/Tombo.Formats`: reads the keyboard's files into profiles, edits them, and has the words the app shows for them. No UI and no device access. Check each
   file's header, report only that part as unreadable, and show unknown codes as unknown: never guess.
-- `src/Clipper.Core`: protocol, sessions, backups, saving, the simulated keyboard. No UI and no USB.
-- `src/Clipper.Hid`: finds and opens the real keyboard.
-- `src/Clipper.Cli`: `clipper-profile`, the command line tool for profile files. It never references `Clipper.Hid` or the view models, and only hands the app a path. Its help is the only
+- `src/Tombo.Core`: protocol, sessions, backups, saving, the simulated keyboard. No UI and no USB.
+- `src/Tombo.Hid`: finds and opens the real keyboard.
+- `src/Tombo.Cli`: `tombo`, the command line tool for profile files. It never references `Tombo.Hid` or the view models, and only hands the app a path. Its help is the only
   guide that agents get: change it together with the format, and keep its examples working (tests check them).
-- `src/Clipper.ViewModels`: what the window shows and does, without WinUI. `MainViewModel` ties it together. Every change of a profile goes through `ProfileViewModel.Change`.
-- `src/Clipper.App`: the WinUI 3 app: windows, dialogs, the tray icon, and what needs Windows itself. For Claude: use Microsoft's `winui` plugin skills when changing it.
+- `src/Tombo.ViewModels`: what the window shows and does, without WinUI. `MainViewModel` ties it together. Every change of a profile goes through `ProfileViewModel.Change`.
+- `src/Tombo.App`: the WinUI 3 app: windows, dialogs, the tray icon, and what needs Windows itself. For Claude: use Microsoft's `winui` plugin skills when changing it.
 - `tools`: the guided test, the script that installs the app, and `make-icon.ps1`, which draws the icon in every size. Change the drawing there, never the images.
 
 ## Working here

@@ -20,7 +20,7 @@ public sealed record Backup(
     /// <summary>The firmware the keyboard had, if the backup says.</summary>
     public string? FirmwareVersion => KeyboardInfo.Firmware(Properties.GetValueOrDefault(KeyboardInfo.FirmwareProperty));
 
-    public const string FileFormat = "clipper-backup";
+    public const string FileFormat = FileFormats.Backup;
 
     public string ToJson()
     {
@@ -77,7 +77,7 @@ public sealed record Backup(
         {
             using JsonDocument document = JsonDocument.Parse(text);
             JsonElement root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("format", out JsonElement format) || !format.ValueEquals(FileFormat))
+            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("format", out JsonElement format) || FileFormats.Current(format.GetString()) != FileFormat)
             {
                 throw new InvalidDataException("This file is not a Tombo backup.");
             }

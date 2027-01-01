@@ -139,8 +139,8 @@ public sealed class SettingsTests : IDisposable
             Assert.Throws<InvalidDataException>(() => _edits.Change(change));
         }
 
-        foreach (string file in (string[])["{", "[]", "{}", """{"format":"clipper-profile","version":1}""", """{"format":"clipper-keyboard","version":2}""",
-            """{"format":"clipper-keyboard","version":1,"mode":2}""", """{"format":"clipper-keyboard","version":1,"brightness":"70"}""", """{"format":"clipper-game-mode","version":1,"light":{"on":true}}"""])
+        foreach (string file in (string[])["{", "[]", "{}", """{"format":"tombo-profile","version":1}""", """{"format":"tombo-keyboard","version":2}""",
+            """{"format":"tombo-keyboard","version":1,"mode":2}""", """{"format":"tombo-keyboard","version":1,"brightness":"70"}""", """{"format":"tombo-game-mode","version":1,"light":{"on":true}}"""])
         {
             Assert.Throws<InvalidDataException>(() => _edits.Open(file));
         }
@@ -151,7 +151,7 @@ public sealed class SettingsTests : IDisposable
     [Fact]
     public void AFileChangesOnlyWhatItSays()
     {
-        _edits.Open("""{"format":"clipper-keyboard","version":1,"lights":{"scrollLock":true}}""");
+        _edits.Open("""{"format":"tombo-keyboard","version":1,"lights":{"scrollLock":true}}""");
         Assert.Equal(["Scroll Lock light: on"], _edits.Changes().Select(change => $"{change.Name}: {change.Value}"));
         _edits.Discard();
         Assert.False(_edits.IsChanged);

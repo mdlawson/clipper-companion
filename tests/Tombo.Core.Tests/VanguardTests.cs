@@ -166,7 +166,7 @@ public sealed class VanguardTests : IDisposable
         Assert.Null(Model.Fn.BuiltIn(Num5));
     }
 
-    private static ProfileDocument Document(string change) => ProfileDocument.Parse($"{{\"format\":\"clipper-profile\",\"version\":1,{change}}}");
+    private static ProfileDocument Document(string change) => ProfileDocument.Parse($"{{\"format\":\"tombo-profile\",\"version\":1,{change}}}");
 
     private static Backup Read(SimulatedKeyboard keyboard)
     {

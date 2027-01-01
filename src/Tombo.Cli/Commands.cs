@@ -232,7 +232,7 @@ internal sealed class Commands(TextWriter output, TextWriter errors, Func<string
             return [new(document.Name ?? "Profile without a name", document, null, plain.Layout, IsPartial: true)];
         }
 
-        if (text.Contains($"\"{Backup.FileFormat}\"", StringComparison.Ordinal))
+        if (FileFormats.LooksLikeBackup(text))
         {
             Backup backup = Backup.Parse(text);
             KeyLayout layout = KeyboardSettings.Read(backup.Properties).LayoutOf(backup.Model);

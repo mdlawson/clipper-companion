@@ -33,7 +33,7 @@ public class KeyOrderTests
             edits.SetColour(KeyboardModel.Clipper.Layout(isIso).Keys, "#654321");
             edit(edits);
             StoredProfile built = edits.Build();
-            result.Append(edits.ToFile()).Append(Convert.ToHexString(built.Raw));
+            result.Append(edits.ToFile().Replace("\"tombo-profile\"", "\"clipper-profile\"")).Append(Convert.ToHexString(built.Raw)); // the name from when these were made
             foreach (StoredPart part in built.Parts)
             {
                 result.Append(part.At).Append(Convert.ToHexString(part.Bytes)).AppendJoin(' ', part.Files.Select(file => Convert.ToHexString(file.Bytes)));

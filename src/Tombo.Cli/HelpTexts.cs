@@ -7,7 +7,7 @@ internal static class HelpTexts
 {
     public const string Example = """
         {
-          "format": "clipper-profile",
+          "format": "tombo-profile",
           "version": 2,
           "name": "Shooter",
           "note": "Movement keys react early and reset quickly. Keys that are bad to press by accident need a deeper press.",
@@ -74,7 +74,7 @@ internal static class HelpTexts
             A section that is there replaces the whole section, so list every key that should have such a setting. Exceptions: "pressDistance" without "default", and
             "indicators", change only what they name. In a new profile, a missing section is plain: standard keys, 2.0 mm, no Rapid Trigger, a moving rainbow.
 
-            "format"          "clipper-profile"
+            "format"          "tombo-profile"
             "version"         2. Use 1 only without "note", "sources" and "programs".
             "name"            1 to {{model.MaxNameBytes}} letters. Accented letters and symbols count as two or more.
 

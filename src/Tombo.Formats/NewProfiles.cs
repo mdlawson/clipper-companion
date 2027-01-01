@@ -12,7 +12,7 @@ public static class NewProfiles
     {
         ProfileDocument document = ProfileDocument.Parse("""
             {
-              "format": "clipper-profile", "version": 1,
+              "format": "tombo-profile", "version": 1,
               "lighting": { "layers": [ { "effect": "rainbow wave", "flags": 0, "speed": 4, "direction": 4, "colours": [], "keys": "all" } ] },
               "pressDistance": { "default": 2, "keys": {} },
               "rapidTrigger": {}, "tapHold": {}, "remap": {}, "macros": {}, "tapLock": [], "multiAction": {}

@@ -87,7 +87,7 @@ public class SuggestionTests
     {
         string path = Path.Combine(app.Folder, "suggestion.json");
         File.WriteAllText(path, $$"""
-            { "format": "clipper-profile", "version": 2, "name": "{{name}}", "note": "Why", "sources": ["https://example.com/a"], "programs": ["{{AppUnderTest.Game.Replace(@"\", @"\\")}}"], {{Settings}} }
+            { "format": "tombo-profile", "version": 2, "name": "{{name}}", "note": "Why", "sources": ["https://example.com/a"], "programs": ["{{AppUnderTest.Game.Replace(@"\", @"\\")}}"], {{Settings}} }
             """);
         return path;
     }

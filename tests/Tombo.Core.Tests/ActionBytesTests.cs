@@ -104,7 +104,7 @@ public class ActionBytesTests
     }
 
     private static StoredProfile Apply(StoredProfile profile, string section) =>
-        ProfileEditor.Apply(profile, ProfileDocument.Parse($$"""{"format":"clipper-profile","version":1,{{section}}}"""));
+        ProfileEditor.Apply(profile, ProfileDocument.Parse($$"""{"format":"tombo-profile","version":1,{{section}}}"""));
 
     private static StoredPart Part(StoredProfile profile, int at) => profile.Parts.Single(part => part.At == at);
 

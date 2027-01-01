@@ -68,7 +68,7 @@ public class FnLayerTests
         Assert.False(_edits.IsChanged);
         foreach (string section in (string[])[$$$""" "remap":{"Fn+{{{Keys.Label(key)}}}":"B"} """, $$$""" "remap":{"fn + {{{Keys.Label(key)}}}":"Nothing"} """, $$$""" "macros":{"Fn+{{{Keys.Label(key)}}}":{"text":"B"}} """])
         {
-            ProfileDocument file = ProfileDocument.Parse($$"""{"format":"clipper-profile","version":1,{{section}}}""");
+            ProfileDocument file = ProfileDocument.Parse($$"""{"format":"tombo-profile","version":1,{{section}}}""");
             Assert.Throws<InvalidDataException>(() => ProfileEditor.Apply(_edits.Original, file));
             Assert.Throws<InvalidDataException>(() => _edits.Open(file));
         }

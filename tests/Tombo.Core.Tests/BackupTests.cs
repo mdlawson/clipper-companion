@@ -128,7 +128,7 @@ public class BackupTests
         JsonElement root = document.RootElement;
 
         Assert.Equal(["format", "version", "createdAt", "device", "problems", "properties", "files"], Names(root));
-        Assert.Equal("clipper-backup", root.GetProperty("format").GetString());
+        Assert.Equal("tombo-backup", root.GetProperty("format").GetString());
         Assert.Equal(1, root.GetProperty("version").GetInt32());
         Assert.Equal("2026-01-02T02:04:05.006Z", root.GetProperty("createdAt").GetString());
         Assert.Equal(["name", "usb"], Names(root.GetProperty("device")));

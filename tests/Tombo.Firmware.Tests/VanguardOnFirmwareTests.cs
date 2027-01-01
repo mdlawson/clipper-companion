@@ -342,7 +342,7 @@ public sealed class VanguardOnFirmwareTests(ITestOutputHelper output) : IDisposa
 
     private static string Json(byte key) => System.Text.Json.JsonSerializer.Serialize(Keys.Label(key));
 
-    private static ProfileDocument Document(string change) => ProfileDocument.Parse($"{{\"format\":\"clipper-profile\",\"version\":1,{change}}}");
+    private static ProfileDocument Document(string change) => ProfileDocument.Parse($"{{\"format\":\"tombo-profile\",\"version\":1,{change}}}");
 
     private (StoredProfile Old, StoredProfile Wanted) Save(VanguardKeyboard keyboard, string change)
     {

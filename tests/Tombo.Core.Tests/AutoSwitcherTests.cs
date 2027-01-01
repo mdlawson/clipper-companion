@@ -238,7 +238,7 @@ public sealed class AutoSwitcherTests : IDisposable
         // Written by hand from docs/formats.md.
         const string Expected = """
             {
-              "format": "clipper-game-rules",
+              "format": "tombo-game-rules",
               "version": 1,
               "isOn": false,
               "games": [
@@ -260,7 +260,7 @@ public sealed class AutoSwitcherTests : IDisposable
         Assert.Single(Directory.GetFiles(Path.Combine(_folder, "state")));
 
         foreach (string bad in (string[])["", "null", "[]", "{}", Expected.Replace("rules", "other"), Expected.Replace("\"version\": 1", "\"version\": 2"), Expected.Replace("28100", "-1"),
-            Expected.Replace("racer.exe", "racer.txt"), Expected.Replace("C:\\\\", ""), """{"format":"clipper-game-rules","version":1,"isOn":true,"games":[null]}"""])
+            Expected.Replace("racer.exe", "racer.txt"), Expected.Replace("C:\\\\", ""), """{"format":"tombo-game-rules","version":1,"isOn":true,"games":[null]}"""])
         {
             File.WriteAllText(Path.Combine(_folder, "state", "games.json"), bad);
             Assert.NotNull(store.Load().Problem);

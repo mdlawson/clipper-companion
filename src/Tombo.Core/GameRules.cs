@@ -18,7 +18,7 @@ public sealed record GameRule(string Program, ushort ProfileId)
 /// </summary>
 public sealed partial class GameRules
 {
-    public const string FileFormat = "clipper-game-rules";
+    public const string FileFormat = FileFormats.GameRules;
     private const int Version = 1;
 
     private static readonly JsonSerializerOptions Layout = new(JsonSerializerDefaults.Web) { WriteIndented = true };
@@ -58,7 +58,7 @@ public sealed partial class GameRules
         try
         {
             Stored? stored = JsonSerializer.Deserialize<Stored>(json, Layout);
-            if (stored is not { Format: FileFormat, Games: { } games })
+            if (stored is not { Games: { } games } || FileFormats.Current(stored.Format) != FileFormat)
             {
                 throw new InvalidDataException("The list of games can't be read.");
             }

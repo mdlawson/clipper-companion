@@ -59,7 +59,7 @@ public sealed partial class ProfileDocument
 {
     public const string Nothing = "Nothing";
     public const int MaxNoteLength = 2000, MaxSources = 20, MaxPrograms = 20;
-    private const string Format = "clipper-profile";
+    private const string Format = FileFormats.Profile;
 
     public string? Name { get; set; }
 
@@ -159,7 +159,7 @@ public sealed partial class ProfileDocument
             using JsonDocument json = JsonDocument.Parse(text);
             JsonElement root = json.RootElement;
             if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("format", out JsonElement format) || format.ValueKind != JsonValueKind.String
-                || format.GetString() != Format || !root.TryGetProperty("version", out JsonElement version) || version.ValueKind != JsonValueKind.Number || version.GetDouble() < 1)
+                || FileFormats.Current(format.GetString()) != Format || !root.TryGetProperty("version", out JsonElement version) || version.ValueKind != JsonValueKind.Number || version.GetDouble() < 1)
             {
                 throw new InvalidDataException("This is not a Tombo profile file.");
             }

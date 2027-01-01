@@ -13,7 +13,7 @@ namespace Tombo.Core.Tests;
 public class CorsairProfileTests
 {
     private const string Several = """
-        {"format":"clipper-profile","version":1,"name":"Büro","rapidTrigger":{"A":{"press":0.2,"release":0.3}},"tapHold":{"Caps":{"tap":"Esc","hold":"L Ctrl"}},"remap":{"2":"3","Fn+W":"Nothing"},
+        {"format":"tombo-profile","version":1,"name":"Büro","rapidTrigger":{"A":{"press":0.2,"release":0.3}},"tapHold":{"Caps":{"tap":"Esc","hold":"L Ctrl"}},"remap":{"2":"3","Fn+W":"Nothing"},
          "macros":{"Q":{"steps":["Q down","50 ms","Q up"]},"Z":{"text":"Hello"}},"tapLock":["R Shift"],
          "multiAction":{"W":{"deepAt":3.2,"actions":[{"key":"W","when":"press to release"}]}}}
         """;
@@ -63,13 +63,13 @@ public class CorsairProfileTests
     [Fact]
     public void AFileWithSimpleActionsHasNoEmptyList()
     {
-        StoredProfile profile = With("""{"format":"clipper-profile","version":1,"name":"Büro","remap":{"Q":"A","Fn+W":"Mute"}}""");
+        StoredProfile profile = With("""{"format":"tombo-profile","version":1,"name":"Büro","remap":{"Q":"A","Fn+W":"Mute"}}""");
         JsonObject contents = JsonNode.Parse(CorsairProfile.Write(profile, "2.0.70"))!["m8z1"]!.AsObject();
         Assert.Equal(["x7f2", "p3k9", "r8w4", "q5j1", "b2h6", "y9c3", "d4g8", "f1l7", "n6m2", "k3a9", "v8t5"], contents.Select(entry => entry.Key));
     }
 
     [Theory]
-    [InlineData("""{"format":"clipper-profile","version":1}""")]
+    [InlineData("""{"format":"tombo-profile","version":1}""")]
     [InlineData(Several)]
     public void AFileCanBeOpenedIntoAnyProfile(string document)
     {
@@ -77,7 +77,7 @@ public class CorsairProfileTests
         string made = Make(profile);
         Assert.True(CorsairProfile.IsCorsairFile(made));
         Assert.Equal(profile.Document.ToJson(), CorsairProfile.Read(made, ProfileEditsTests.Edits(28100).Original).ToJson());
-        Assert.Equal(profile.Document.ToJson(), CorsairProfile.Read(made, With("""{"format":"clipper-profile","version":1,"name":"Another","remap":{"Q":"A"}}""")).ToJson());
+        Assert.Equal(profile.Document.ToJson(), CorsairProfile.Read(made, With("""{"format":"tombo-profile","version":1,"name":"Another","remap":{"Q":"A"}}""")).ToJson());
         Assert.Equal(profile.Document.ToJson(), CorsairProfile.Read(CorsairProfile.Write(profile, "2.0.70"), ProfileEditsTests.Edits(28100).Original).ToJson());
     }
 

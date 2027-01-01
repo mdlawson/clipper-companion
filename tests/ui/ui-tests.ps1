@@ -958,7 +958,7 @@ try {
         Complete-FileDialog $script:profileFile 'Save' '1001'
         Invoke-Ui @('wait-for', 'Profile file saved', '-t', '5000')
         $saved = Read-There $script:profileFile | ConvertFrom-Json
-        if ($saved.format -ne 'clipper-profile' -or $saved.version -ne 1 -or $saved.name -ne 'Renamed') { throw 'Wrong contents.' }
+        if ($saved.format -ne 'tombo-profile' -or $saved.version -ne 1 -or $saved.name -ne 'Renamed') { throw 'Wrong contents.' }
         Invoke-MoreMenu 'DiscardButton'
         Wait-Value 'ProfileTitle' 'Café 日本'
         Invoke-MoreMenu 'OpenProfileButton'
@@ -1267,13 +1267,13 @@ try {
     }
     Test-UI 'The command line tool lists what is wrong with a file' {
         $file = Join-Path $ArtifactDirectory 'suggestion-with-mistakes.json'
-        '{ "format": "clipper-profile", "version": 2, "remap": { "Q": "Foo" }, "pressDistance": { "keys": { "W": 9 } } }' | Out-File $file -Encoding ascii
+        '{ "format": "tombo-profile", "version": 2, "remap": { "Q": "Foo" }, "pressDistance": { "keys": { "W": 9 } } }' | Out-File $file -Encoding ascii
         $said = Invoke-Tool @('open', (Copy-There $file), '--simulate')
         foreach ($part in 'remap: Q: ', 'pressDistance: W: ', 'Nothing was opened', 'exit code 1') { if ($said -notlike "*$part*") { throw "`"$part`" is missing: $said" } }
     }
     Test-UI 'A suggestion from the command line becomes a new profile after asking' {
         $file = Join-Path $ArtifactDirectory 'suggestion.json'
-        '{ "format": "clipper-profile", "version": 2, "name": "Shooter", "note": "Movement keys react early. Everything else needs a full press, so that nothing happens by accident.",
+        '{ "format": "tombo-profile", "version": 2, "name": "Shooter", "note": "Movement keys react early. Everything else needs a full press, so that nothing happens by accident.",
            "sources": ["https://example.com/keyboard-settings"], "programs": ["' + $game.Replace('\', '\\') + '"],
            "pressDistance": { "default": 2.4, "keys": { "W": 1.2, "A": 1.2, "S": 1.2, "D": 1.2 } }, "rapidTrigger": { "W": { "press": 0.3, "release": 0.3 } },
            "macros": { "G": { "text": "good game" } }, "lighting": { "keys": { "W": "#ff8000", "A": "#ff8000", "S": "#ff8000", "D": "#ff8000" } } }' | Out-File $file -Encoding ascii
@@ -1298,7 +1298,7 @@ try {
     Stop-App
     Test-UI 'A suggestion opens the app when it is closed, and goes into the editor of a profile that is there' {
         $file = Join-Path $ArtifactDirectory 'suggestion-for-editor.json'
-        '{ "format": "clipper-profile", "version": 2, "name": "Cafe", "note": "Only the press distance changes.", "pressDistance": { "keys": { "W": 1.1 } } }' | Out-File $file -Encoding ascii
+        '{ "format": "tombo-profile", "version": 2, "name": "Cafe", "note": "Only the press distance changes.", "pressDistance": { "keys": { "W": 1.1 } } }' | Out-File $file -Encoding ascii
         $said = Invoke-Tool @('open', (Copy-There $file), '--simulate')
         if ($said -notlike '*exit code 0*') { throw $said }
         $name = ([xml](Get-Content (Join-Path $project 'Package.appxmanifest') -Raw)).Package.Identity.Name

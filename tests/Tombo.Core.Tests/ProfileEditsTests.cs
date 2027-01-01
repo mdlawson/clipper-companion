@@ -203,7 +203,7 @@ public class ProfileEditsTests
     [Fact]
     public void WhereLayersOverlapTheFirstOneShows()
     {
-        const string File = """{"format":"clipper-profile","version":1,"lighting":{"layers":[{"effect":"static","flags":1,"speed":0,"direction":0,"colours":["#ff0000"],"keys":["Q","W"]},{"effect":"static","flags":1,"speed":0,"direction":0,"colours":["#0000ff"],"keys":["W","A"]}]}}""";
+        const string File = """{"format":"tombo-profile","version":1,"lighting":{"layers":[{"effect":"static","flags":1,"speed":0,"direction":0,"colours":["#ff0000"],"keys":["Q","W"]},{"effect":"static","flags":1,"speed":0,"direction":0,"colours":["#0000ff"],"keys":["W","A"]}]}}""";
         _edits.Open(ProfileDocument.Parse(File));
         Assert.Equal("#FF0000", ProfileDescriptions.Key(_edits.Preview, ProfileView.Lighting, W).Caption);
         _edits.SetColour([D], "#0000ff");
@@ -294,7 +294,7 @@ public class ProfileEditsTests
     [Fact]
     public void AMacroWithFnCanBeReplaced()
     {
-        _edits.Open(ProfileDocument.Parse("""{"format":"clipper-profile","version":1,"macros":{"Q":{"steps":["A down","5 ms","A up"]},"Fn+Q":{"text":"secret"}}}"""));
+        _edits.Open(ProfileDocument.Parse("""{"format":"tombo-profile","version":1,"macros":{"Q":{"steps":["A down","5 ms","A up"]},"Fn+Q":{"text":"secret"}}}"""));
         Assert.Equal(AssignmentKind.Macro, _edits.KindOf(Q));
         Assert.True(_edits.HasFnMacro(Q));
         Assert.Equal(["Q: macro", "Fn+Q: types text"], Changes(_edits));
@@ -351,7 +351,7 @@ public class ProfileEditsTests
     public void OpeningAFileReplacesOnlyWhatItHas()
     {
         _edits.SetName("Gone");
-        _edits.Open(ProfileDocument.Parse("""{"format":"clipper-profile","version":1,"lighting":{"keys":{"A":"#FF0000"}}}"""));
+        _edits.Open(ProfileDocument.Parse("""{"format":"tombo-profile","version":1,"lighting":{"keys":{"A":"#FF0000"}}}"""));
         Assert.Equal((_edits.Original.Name, 1), (_edits.Document.Name, _edits.ColourCount));
         Assert.Equal("#ff0000", _edits.Document.Lighting!.Keys!["A"]);
         Assert.True(_edits.IsUnsaved);
@@ -363,8 +363,8 @@ public class ProfileEditsTests
         ProfileEdits other = Edits(28100);
         other.Open(ProfileDocument.Parse(_edits.Document.ToJson()));
         Assert.Equal(_edits.Document.ToJson(), other.Document.ToJson());
-        Assert.Throws<InvalidDataException>(() => other.Open(ProfileDocument.Parse("""{"format":"clipper-profile","version":1,"lighting":{"keys":{"A":"red"}}}""")));
-        Assert.Throws<InvalidDataException>(() => other.Open(ProfileDocument.Parse("""{"format":"clipper-profile","version":1,"lighting":{"keys":{"Nope":"#ff0000"}}}""")));
+        Assert.Throws<InvalidDataException>(() => other.Open(ProfileDocument.Parse("""{"format":"tombo-profile","version":1,"lighting":{"keys":{"A":"red"}}}""")));
+        Assert.Throws<InvalidDataException>(() => other.Open(ProfileDocument.Parse("""{"format":"tombo-profile","version":1,"lighting":{"keys":{"Nope":"#ff0000"}}}""")));
     }
 
     [Fact]

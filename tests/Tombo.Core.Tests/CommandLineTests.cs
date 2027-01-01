@@ -73,15 +73,15 @@ public sealed partial class CommandLineTests : IDisposable
     }
 
     [Theory]
-    [InlineData("""{ "format": "clipper-profile", "version": 2, }""", "not valid JSON, near line 1")]
+    [InlineData("""{ "format": "tombo-profile", "version": 2, }""", "not valid JSON, near line 1")]
     [InlineData("[]", "not a Tombo profile file")]
-    [InlineData("""{ "format": "clipper-backup", "version": 1 }""", "not a Tombo profile file")]
-    [InlineData("""{ "format": "clipper-profile", "version": 3 }""", "newer version")]
-    [InlineData("""{ "format": "clipper-profile", "version": 1, "note": "Why" }""", "\"version\": 2")]
-    [InlineData("""{ "format": "clipper-profile", "version": 2, "remap": { "W": "A", "w": "B" } }""", "there twice")]
-    [InlineData("""{ "format": "clipper-profile", "version": 2, "remap": { "W": "A" }, "tapLock": ["W"] }""", "both remap and Tap Lock")]
-    [InlineData("""{ "format": "clipper-profile", "version": 2, "programs": ["\\\\server\\share\\game.exe"] }""", "on a drive of this PC")]
-    [InlineData("""{ "format": "clipper-profile", "version": 2, "sources": ["file:///C:/secret.txt"] }""", "web addresses")]
+    [InlineData("""{ "format": "tombo-backup", "version": 1 }""", "not a Tombo profile file")]
+    [InlineData("""{ "format": "tombo-profile", "version": 3 }""", "newer version")]
+    [InlineData("""{ "format": "tombo-profile", "version": 1, "note": "Why" }""", "\"version\": 2")]
+    [InlineData("""{ "format": "tombo-profile", "version": 2, "remap": { "W": "A", "w": "B" } }""", "there twice")]
+    [InlineData("""{ "format": "tombo-profile", "version": 2, "remap": { "W": "A" }, "tapLock": ["W"] }""", "both remap and Tap Lock")]
+    [InlineData("""{ "format": "tombo-profile", "version": 2, "programs": ["\\\\server\\share\\game.exe"] }""", "on a drive of this PC")]
+    [InlineData("""{ "format": "tombo-profile", "version": 2, "sources": ["file:///C:/secret.txt"] }""", "web addresses")]
     public void AFileThatCannotBeUsedIsExplained(string text, string problem)
     {
         (int code, _, string errors) = Run("check", Save(text));
@@ -197,7 +197,7 @@ public sealed partial class CommandLineTests : IDisposable
         Assert.DoesNotContain("no press distance", Run("help", "format").Output);
     }
 
-    private static string File(string sections) => $"{{ \"format\": \"clipper-profile\", \"version\": 2, {sections} }}";
+    private static string File(string sections) => $"{{ \"format\": \"tombo-profile\", \"version\": 2, {sections} }}";
 
     private string Save(string text)
     {

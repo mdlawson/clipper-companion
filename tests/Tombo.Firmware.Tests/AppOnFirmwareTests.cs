@@ -46,7 +46,7 @@ public sealed class AppOnFirmwareTests : IDisposable
         Backup before = Read(keyboard);
         ushort id = FileReferences.ProfileIds(before.Files[15])[0]; // the one in use
         StoredProfile old = Profile(before, id);
-        StoredProfile wanted = ProfileEditor.Apply(old, ProfileDocument.Parse($$"""{"format":"clipper-profile","version":1,{{change}}}"""));
+        StoredProfile wanted = ProfileEditor.Apply(old, ProfileDocument.Parse($$"""{"format":"tombo-profile","version":1,{{change}}}"""));
         Assert.NotEmpty(wanted.DifferencesFrom(old));
 
         SaveResult result = Saver(keyboard).Save(id, old, wanted);
@@ -185,7 +185,7 @@ public sealed class AppOnFirmwareTests : IDisposable
         byte[] list = before.Files[15];
         ushort third = FileReferences.ProfileIds(list)[2];
         StoredProfile old = Profile(before, third);
-        StoredProfile wanted = ProfileEditor.Apply(old, ProfileDocument.Parse("""{"format":"clipper-profile","version":1,"remap":{"Q":"Z"}}"""));
+        StoredProfile wanted = ProfileEditor.Apply(old, ProfileDocument.Parse("""{"format":"tombo-profile","version":1,"remap":{"Q":"Z"}}"""));
         Assert.Equal(SaveOutcome.Saved, Saver(keyboard).Save(third, old, wanted).Outcome);
         Assert.Equal([("down", Q)], keyboard.Emulator.Press(Q));
 

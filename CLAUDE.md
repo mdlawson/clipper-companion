@@ -89,7 +89,7 @@ Never run the app without `--simulate`, or read a real keyboard, unless you were
 ## Files and backups
 
 - The app's own file formats stay at version 1 and keep opening older files. A change needs a new version number.
-  Their names (`clipper-profile`, `clipper-backup` and so on) are from before the app was called Tombo. Never change them, or older files won't open.
+  Files from before the app was called Tombo say `clipper-` instead of `tombo-`. They must keep opening (`FileFormats`, `OldNamesTests`).
 - Backups go to `LocalState\Backups` in the app's own folder (`BackupStore`), never to Documents unless the person picks it. The app itself only removes automatic
   ones: all but the newest 20, the oldest, and any that an unfinished save needs. Uninstalling the app deletes its folder.
 - A checkout registers as "Tombo (dev)" with its own backups, so that trying it never replaces an installed copy. Keep it so. `tools/update-app.ps1` installs or

@@ -156,7 +156,7 @@ public class ProfileEditorTests
     public void SettingsTheKeyboardCantStoreAreRefused(string section, string value)
     {
         MakeActionsKnown();
-        ProfileDocument document = ProfileDocument.Parse($$"""{"format":"clipper-profile","version":1,"{{section}}":{{value}}}""");
+        ProfileDocument document = ProfileDocument.Parse($$"""{"format":"tombo-profile","version":1,"{{section}}":{{value}}}""");
         Assert.Throws<InvalidDataException>(() => ProfileEditor.Apply(Collect(Everyday), document));
     }
 
@@ -178,11 +178,11 @@ public class ProfileEditorTests
     [Theory]
     [InlineData("")]
     [InlineData("[]")]
-    [InlineData("{\"format\":\"clipper-backup\",\"version\":1}")]
-    [InlineData("{\"format\":\"clipper-profile\",\"version\":3}")]
-    [InlineData("{\"format\":\"clipper-profile\",\"version\":1,\"extra\":1}")]
-    [InlineData("{\"format\":\"clipper-profile\",\"version\":1,\"tapHold\":[]}")]
-    [InlineData("{\"format\":\"clipper-profile\",\"version\":1,\"pressDistance\":{\"default\":\"2\"}}")]
+    [InlineData("{\"format\":\"tombo-backup\",\"version\":1}")]
+    [InlineData("{\"format\":\"tombo-profile\",\"version\":3}")]
+    [InlineData("{\"format\":\"tombo-profile\",\"version\":1,\"extra\":1}")]
+    [InlineData("{\"format\":\"tombo-profile\",\"version\":1,\"tapHold\":[]}")]
+    [InlineData("{\"format\":\"tombo-profile\",\"version\":1,\"pressDistance\":{\"default\":\"2\"}}")]
     public void OtherFilesAreNotOpened(string text) => Assert.Throws<InvalidDataException>(() => ProfileDocument.Parse(text));
 
     private static ProfileDocument WithColours(int count)

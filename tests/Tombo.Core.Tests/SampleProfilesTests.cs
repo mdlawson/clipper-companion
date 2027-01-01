@@ -59,12 +59,12 @@ public class SampleProfilesTests
     [Theory]
     [InlineData("", "damaged")]
     [InlineData("[]", "not a Tombo backup")]
-    [InlineData("{\"format\":\"clipper-profile\",\"version\":1}", "not a Tombo backup")]
-    [InlineData("{\"format\":\"clipper-backup\",\"version\":2}", "newer version")]
-    [InlineData("{\"format\":\"clipper-backup\",\"version\":1}", "damaged")]
-    [InlineData("{\"format\":\"clipper-backup\",\"version\":1,\"createdAt\":\"2026-01-01T00:00:00Z\",\"device\":{\"name\":\"x\"},\"problems\":[],\"properties\":{},\"files\":{\"70000\":\"00\"}}", "damaged")]
-    [InlineData("{\"format\":\"clipper-backup\",\"version\":1,\"createdAt\":\"2026-01-01T00:00:00Z\",\"device\":{\"name\":\"x\"},\"problems\":[],\"properties\":{},\"files\":{\"15\":\"0g\"}}", "damaged")]
-    [InlineData("{\"format\":\"clipper-backup\",\"version\":1,\"createdAt\":\"2026-01-01T00:00:00Z\",\"device\":{\"name\":\"x\"},\"problems\":[],\"properties\":{\"19\":\"00\"},\"files\":{}}", "damaged")]
+    [InlineData("{\"format\":\"tombo-profile\",\"version\":1}", "not a Tombo backup")]
+    [InlineData("{\"format\":\"tombo-backup\",\"version\":2}", "newer version")]
+    [InlineData("{\"format\":\"tombo-backup\",\"version\":1}", "damaged")]
+    [InlineData("{\"format\":\"tombo-backup\",\"version\":1,\"createdAt\":\"2026-01-01T00:00:00Z\",\"device\":{\"name\":\"x\"},\"problems\":[],\"properties\":{},\"files\":{\"70000\":\"00\"}}", "damaged")]
+    [InlineData("{\"format\":\"tombo-backup\",\"version\":1,\"createdAt\":\"2026-01-01T00:00:00Z\",\"device\":{\"name\":\"x\"},\"problems\":[],\"properties\":{},\"files\":{\"15\":\"0g\"}}", "damaged")]
+    [InlineData("{\"format\":\"tombo-backup\",\"version\":1,\"createdAt\":\"2026-01-01T00:00:00Z\",\"device\":{\"name\":\"x\"},\"problems\":[],\"properties\":{\"19\":\"00\"},\"files\":{}}", "damaged")]
     public void OtherFilesAreRefused(string text, string message) =>
         Assert.Contains(message, Assert.Throws<InvalidDataException>(() => Backup.Parse(text)).Message);
 }

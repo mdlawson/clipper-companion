@@ -12,7 +12,7 @@ public sealed record IndicatorLights(
     [property: JsonPropertyName("scrollLock")] bool? ScrollLock = null,
     [property: JsonPropertyName("rapidTrigger")] bool? RapidTrigger = null);
 
-/// <summary>Settings of the whole keyboard, and the clipper-keyboard version 1 file format. Null means: leave it as it is.</summary>
+/// <summary>Settings of the whole keyboard, and the tombo-keyboard version 1 file format. Null means: leave it as it is.</summary>
 /// <param name="Brightness">In percent.</param>
 /// <param name="PollingRate">In Hz.</param>
 public sealed record BoardSettings(
@@ -21,7 +21,7 @@ public sealed record BoardSettings(
     [property: JsonPropertyName("winLock")] bool? WinLock = null,
     [property: JsonPropertyName("lights")] IndicatorLights? Lights = null)
 {
-    public const string FileFormat = "clipper-keyboard";
+    public const string FileFormat = FileFormats.Keyboard;
 
     public string ToJson() => SettingsJson.Write(this, FileFormat);
 }
@@ -54,7 +54,7 @@ public sealed record GameFlashTap(
     [property: JsonPropertyName("mode")] string Mode,
     [property: JsonPropertyName("colour")] string Colour);
 
-/// <summary>What changes while Game Mode is on, and the clipper-game-mode version 1 file format. Null means: leave it as it is.</summary>
+/// <summary>What changes while Game Mode is on, and the tombo-game-mode version 1 file format. Null means: leave it as it is.</summary>
 public sealed record GameMode(
     [property: JsonPropertyName("light")] GameLight? Light = null,
     [property: JsonPropertyName("winLock")] bool? WinLock = null,
@@ -63,7 +63,7 @@ public sealed record GameMode(
     [property: JsonPropertyName("pressDistance")] GamePress? PressDistance = null,
     [property: JsonPropertyName("flashTap")] GameFlashTap? FlashTap = null)
 {
-    public const string FileFormat = "clipper-game-mode";
+    public const string FileFormat = FileFormats.GameMode;
 
     public string ToJson() => SettingsJson.Write(this, FileFormat);
 }
@@ -94,12 +94,12 @@ internal static class SettingsJson
         return file.ToJsonString(Options);
     }
 
-    /// <summary>The value of "format", or null when there is none.</summary>
+    /// <summary>The value of "format" with today's name, or null when there is none.</summary>
     public static string? FormatOf(string text)
     {
         try
         {
-            return JsonNode.Parse(text) is JsonObject file && file["format"] is JsonValue format && format.TryGetValue(out string? name) ? name : null;
+            return JsonNode.Parse(text) is JsonObject file && file["format"] is JsonValue format && format.TryGetValue(out string? name) ? FileFormats.Current(name) : null;
         }
         catch (Exception e) when (e is JsonException or ArgumentException)
         {

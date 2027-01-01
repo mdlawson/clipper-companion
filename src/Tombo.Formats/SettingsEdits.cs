@@ -52,7 +52,7 @@ public sealed class SettingsEdits(StoredSettings original)
 
     public void Discard() => (Board, Game) = (Original.Board, Original.Game);
 
-    /// <summary>Which kind of Clipper file this is, or null.</summary>
+    /// <summary>Which kind of this app's files this is, or null.</summary>
     /// <exception cref="InvalidDataException">It is not JSON.</exception>
     public static string? FormatOf(string text) => SettingsJson.FormatOf(text);
 

@@ -38,6 +38,7 @@
 
   <Applications>
     <Application Id="App"
+      desktop4:SupportsMultipleInstances="true"
       Executable="$targetnametoken$.exe"
       EntryPoint="$targetentrypoint$">
       <uap:VisualElements

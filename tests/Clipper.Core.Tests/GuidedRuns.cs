@@ -9,7 +9,7 @@ internal static class GuidedRuns
     public static GuidedRun Make(int session, KeyboardConnector keyboard, string folder, Person person, Func<IReadOnlyList<string>>? others = null, bool isRehearsed = false)
     {
         string saves = Path.Combine(folder, "Saves");
-        var saver = new ProfileSaver(keyboard, saves, Path.Combine(folder, "Unfinished"), () => []) { Wait = _ => { }, SendTimeout = TimeSpan.FromMilliseconds(200) };
+        var saver = new ProfileSaver(keyboard, saves, Path.Combine(folder, "Unfinished"), () => []) { Wait = _ => { } };
         var settings = new SettingsSaver(keyboard, saves, () => []) { Wait = _ => { } };
         var list = new ProfileListSaver(keyboard, saves, saver.Unfinished, () => []) { Wait = _ => { } };
         var guide = new Guide(keyboard, folder, person, others ?? (() => []), (keyboard as SimulatedKeyboard ?? new SimulatedKeyboard()).SwitchProfile, person.Wait ?? (_ => { }));

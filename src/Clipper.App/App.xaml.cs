@@ -89,7 +89,7 @@ public partial class App : Application
         }
 
         await viewModel.RefreshCommand.ExecuteAsync(null);
-        if (SuggestedFile.Of(Environment.CommandLine) is { } suggested)
+        if (SuggestedFile.Of(Environment.GetCommandLineArgs()) is { } suggested)
         {
             _window.Suggest(suggested);
         }

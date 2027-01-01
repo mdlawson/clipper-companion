@@ -154,6 +154,14 @@ public sealed partial class CommandLineTests : IDisposable
     [InlineData(null, null)]
     public void TheAppFindsTheFileInItsCommandLine(string? commandLine, string? file) => Assert.Equal(file, SuggestedFile.Of(commandLine));
 
+    /// <summary>At a first start the app gets each argument by itself, without the quotes.</summary>
+    [Theory]
+    [InlineData(@"C:\a.json", "Clipper.App.exe", "--simulate", @"--suggest=C:\a.json")]
+    [InlineData(@"C:\My files\a b.json", "Clipper.App.exe", @"--suggest=C:\My files\a b.json")]
+    [InlineData(null, "Clipper.App.exe", "--suggest=a.json")]
+    [InlineData(null, "Clipper.App.exe", "--simulate")]
+    public void TheAppFindsTheFileAtAFirstStart(string? file, params string[] arguments) => Assert.Equal(file, SuggestedFile.Of(arguments));
+
     [Theory]
     [InlineData("save", "file.json")]
     [InlineData("check")]

@@ -6,7 +6,7 @@ It also knows the larger Vanguard Pro 96, but that is untested, see below.
 
 ![The app with a colour for each key](docs/images/lighting.png)
 
-Not affiliated with Corsair. Tombo is Japanese for dragonfly. Until January 2027 the app was called Clipper Companion.
+Not affiliated with Corsair. Tombo is Japanese for dragonfly.
 
 > **Use it at your own risk.** The app writes to the keyboard's memory, in a way that was worked out without Corsair's help. It was only tried on one keyboard, a Clipper with firmware 2.0.70,
 > and it saves to no other firmware of it. It shows what will change and asks before each save, and makes a backup first. Still, a save could go wrong, and there is [no warranty](LICENSE).
@@ -76,7 +76,7 @@ Check yourself whether your game allows what was suggested. Some forbid macros o
 
 ## Install or update
 
-`powershell -ExecutionPolicy Bypass -File tools/update-app.ps1` builds the last commit and installs it as Tombo, or updates it. The first time, it also copies the backups and the list of games of Clipper Companion, if that is installed. It asks a running
+`powershell -ExecutionPolicy Bypass -File tools/update-app.ps1` builds the last commit and installs it as Tombo, or updates it. It asks a running
 copy to quit first, which finishes a save and asks about unsaved changes. Backups stay. The app runs from `AppPackages/Tombo`, so keep that folder.
 
 ## Guided test on a real keyboard

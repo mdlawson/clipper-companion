@@ -31,7 +31,6 @@ public static class OtherPrograms
 
     internal static string? Describe(string process, string title) =>
         process.Contains("iCUE", StringComparison.OrdinalIgnoreCase) || process.StartsWith("Corsair", StringComparison.OrdinalIgnoreCase) ? process
-        : process.Equals("Clipper.App", StringComparison.OrdinalIgnoreCase) ? "Clipper Companion" // this app before it was called Tombo
         : title.Contains("Web Hub", StringComparison.OrdinalIgnoreCase) ? $"Web Hub in {process}"
         : null;
 }

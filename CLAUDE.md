@@ -94,7 +94,6 @@ Never run the app without `--simulate`, or read a real keyboard, unless you were
   ones: all but the newest 20, the oldest, and any that an unfinished save needs. Uninstalling the app deletes its folder.
 - A checkout registers as "Tombo (dev)" with its own backups, so that trying it never replaces an installed copy. Keep it so. `tools/update-app.ps1` installs or
   updates the other one from the last commit. It never uninstalls, never uses `--clean`, and never ends the app by force, which could cut off a save.
-  It copies the data of Clipper Companion, the app's old name, when Tombo has none yet. The two must not run at the same time, so `OtherPrograms` reports the old one.
 
 ## Layout
 

@@ -797,7 +797,6 @@ public sealed class ProfileSaverTests : IDisposable
     [InlineData("msedge", "CORSAIR Web Hub - Microsoft Edge", true)]
     [InlineData("msedge", "Weather", false)]
     [InlineData("Tombo.App", "Tombo", false)]
-    [InlineData("Clipper.App", "Clipper Companion", true)] // the app's old name
     public void ProgramsAreKnownByNameOrTitle(string process, string title, bool isFound) =>
         Assert.Equal(isFound, OtherPrograms.Describe(process, title) is not null);
 

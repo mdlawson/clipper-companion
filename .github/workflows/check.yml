@@ -12,7 +12,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# The tests against Corsair's firmware aren't here, because they download it. CONTRIBUTING.md says when to run them.
 jobs:
   check:
     runs-on: windows-latest
@@ -32,4 +31,31 @@ jobs:
       - run: dotnet build src/Clipper.App
       - run: dotnet build src/Clipper.App -c Release
       - run: dotnet build tools/Clipper.GuidedTest
-      - run: dotnet build tests/Clipper.Firmware.Tests
+
+  # Downloads the keyboard's firmware from Corsair each time. Never cache or upload it: it isn't ours to hand out.
+  firmware:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+      RestoreLockedMode: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Test against the firmware
+        shell: bash
+        run: |
+          dotnet test tests/Clipper.Firmware.Tests --logger "console;verbosity=normal" | tee "$RUNNER_TEMP/firmware-tests.txt"
+          if ! grep -qE "^ +Passed: +[1-9]" "$RUNNER_TEMP/firmware-tests.txt" || grep -qE "^ +Skipped: +[1-9]" "$RUNNER_TEMP/firmware-tests.txt"; then
+            # Skipped means not checked. On main that fails. In a pull request it only warns, because Corsair's server isn't the contributor's problem.
+            reason=$(grep -m1 -o "NOT CHECKED against the firmware.*" "$RUNNER_TEMP/firmware-tests.txt" || true)
+            if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+              echo "::warning::${reason:-The firmware tests were skipped.}"
+            else
+              echo "::error::${reason:-The firmware tests were skipped.}"
+              exit 1
+            fi
+          fi

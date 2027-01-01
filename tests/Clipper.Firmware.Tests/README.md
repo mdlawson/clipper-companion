@@ -11,7 +11,7 @@ dotnet test tests/Clipper.Firmware.Tests
 - `AppOnFirmwareTests` saves with the app's own code, then looks at what the firmware does with it, also after unplugging.
 
 The first run downloads the firmware from Corsair (90 KB) into `.cache` here, which git ignores, and checks its SHA-256. Without it, the tests are
-reported as **skipped**, with the reason. Skipped means not checked, never passed. If Corsair refuses the download, the reason says which address
+reported as **skipped**, with the reason. On GitHub that fails the check on `main` and gives a warning in a pull request. Skipped means not checked, never passed. If Corsair refuses the download, the reason says which address
 to open in a browser and where to save the file.
 
 The emulator has no USB, key scanning, real lights or timing, and doesn't show what assigned mouse and media keys send. It starts without the settings of Game Mode, and brightness always reads as 0. So a

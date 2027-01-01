@@ -1,0 +1,54 @@
+name: UI tests
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# These use the simulated keyboard only. They don't run for pull requests yet, until they have proved reliable here.
+jobs:
+  ui:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+      RestoreLockedMode: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: microsoft/setup-WinAppCli@v0.3.0
+        with:
+          version: v0.9.0
+      # Only on GitHub's machine, which is deleted afterwards: the app runs from its build folder, so Windows has to allow unsigned packages.
+      - name: Prepare Windows
+        shell: powershell
+        run: |
+          reg.exe add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock /v AllowDevelopmentWithoutDevLicense /t REG_DWORD /d 1 /f
+          Add-Type -AssemblyName System.Windows.Forms
+          "$((Get-CimInstance Win32_OperatingSystem).Caption), session $((Get-Process -Id $PID).SessionId), interactive: $([Environment]::UserInteractive)"
+          "Before: $([Windows.Forms.Screen]::PrimaryScreen.Bounds)"
+          if (Get-Command Set-DisplayResolution -ErrorAction SilentlyContinue) { Set-DisplayResolution -Width 1920 -Height 1080 -Force } else { 'Set-DisplayResolution is missing' }
+          Start-Sleep -Seconds 3
+          powershell.exe -NoProfile -Command "Add-Type -AssemblyName System.Windows.Forms; 'After: ' + [Windows.Forms.Screen]::PrimaryScreen.Bounds"
+      - name: Build the app
+        run: dotnet build src/Clipper.App
+      - name: Run the UI tests
+        shell: powershell
+        run: tests/ui/ui-tests.ps1 -DesktopIsFree -ArtifactDirectory "$env:RUNNER_TEMP\ui"
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/ui
+          retention-days: 7

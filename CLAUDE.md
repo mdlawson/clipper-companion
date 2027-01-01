@@ -18,7 +18,7 @@ Read what belongs to your change, and change it together with the code:
 - Build the app: `dotnet build src/Clipper.App`. Quit a running copy of it first, because it locks the build output.
 - Run it with a simulated keyboard: `winapp run src/Clipper.App --detach -- --simulate`. `README.md` has the other options.
 - Tests against the real firmware: `dotnet test tests/Clipper.Firmware.Tests`. Skipped means not checked: never count them as passed.
-- UI tests: `tests/ui/ui-tests.ps1 -Sandbox`, or `-DesktopIsFree` on this desktop. Look at every screenshot.
+- UI tests: `tests/ui/ui-tests.ps1 -Sandbox`, or `-DesktopIsFree` on this desktop. Look at every screenshot. GitHub runs them after each push to `main`, in a workflow of their own.
 
 For Claude, a Stop hook runs the build and the first three kinds of tests. Run the firmware tests yourself.
 

@@ -23,7 +23,7 @@ Say which version of Windows and which firmware you have, what you did, and what
    ```
 
 4. If you change how the app talks to the keyboard, also run `dotnet test tests/Clipper.Firmware.Tests`. It downloads the keyboard's firmware from Corsair.
-   GitHub runs it too, but in a pull request it only warns when Corsair refuses the download. Skipped means not checked. If you change the window, also run the [UI tests](README.md#run).
+   GitHub runs it too, but in a pull request it only warns when Corsair refuses the download. Skipped means not checked. If you change the window, also run the [UI tests](README.md#run). GitHub runs those only after a change is on `main`.
 5. Say in the pull request what you checked and what you didn't. If you tried it on a real keyboard, say exactly what.
 
 Never commit Corsair's firmware or parts of it, or anything read from a real keyboard.

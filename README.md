@@ -46,7 +46,7 @@ winapp run src/Clipper.App --detach -- --simulate
 switches the profile with the keys, or unplugs the keyboard and plugs it in again, 8 seconds after the start. `--theme=light` and `--theme=dark` choose the colours. The app is called "Clipper Companion (dev)" and has its own backups, so it never replaces an installed version. Without `--simulate` it reads the real keyboard. It only writes when you press a button and confirm, apart from switching profiles for the games on your own list.
 
 `tests/ui/ui-tests.ps1 -DesktopIsFree` tests the window with the simulated keyboard. It takes over the mouse and the keyboard for about 15 minutes.
-With `-Sandbox` instead, it runs in Windows Sandbox. That has to be turned on in Windows and opened once from the Start menu, and its window must not be minimised. The script moves that window off the screen, because otherwise some tests would move your own mouse pointer. The script turns off Smart App Control inside that sandbox only, because it would block the app.
+With `-Sandbox` instead, it runs in Windows Sandbox. That has to be turned on in Windows and opened once from the Start menu, and its window must not be minimised. The script moves that window off the screen, because otherwise some tests would move your own mouse pointer. The script turns off Smart App Control inside that sandbox only, because it would block the app. GitHub also runs these tests after each push to `main`, and keeps the screenshots for a week.
 
 ## Install or update
 

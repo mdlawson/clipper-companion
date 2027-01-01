@@ -263,13 +263,23 @@ function Select-Choice {
     throw $problem
 }
 
-# Presses the button of the dialog and waits until the save has started and ended. The message of the save before must not count.
+# All text of the message on the left, or nothing when there is none.
+function Get-Message {
+    try { $tree = (Invoke-Ui @('inspect', 'BackupResult', '--depth', '5', '--json')) -join "`n" } catch { return '' }
+    ([regex]::Matches($tree, '"name":\s*"((?:[^"\\]|\\.)*)"') | ForEach-Object { $_.Groups[1].Value }) -join ' | '
+}
+
+# Presses the button of the dialog and waits until the save has ended. The message of the save before must not count. Each names another backup or
+# profile, so the text tells them apart. A save can be over before anyone could see its progress.
 function Confirm-Save {
     param([string]$Message)
+    $before = Get-Message
     Invoke-Ui @('invoke', 'PrimaryButton')
-    # Choosing a profile can be done before anyone could see its progress. The tests then look at which one is active.
-    if ($Message -ne 'Profile switched') { Invoke-Ui @('wait-for', 'BackupProgress', '-t', '5000') }
-    Invoke-Ui @('wait-for', $Message, '-t', '60000')
+    $until = (Get-Date).AddSeconds(60)
+    while (($now = Get-Message) -eq $before -or $now -notlike "*$Message*") {
+        if ((Get-Date) -gt $until) { throw "No new message `"$Message`". It says: $now" }
+        Start-Sleep -Milliseconds 300
+    }
     Invoke-Ui @('wait-for', 'BackupProgress', '--gone', '-t', '10000')
     Wait-Enabled 'BackUpButton' $true
 }
@@ -1102,6 +1112,7 @@ try {
 
     Start-App '--simulate=freeze'
     Test-UI 'A keyboard that freezes during a save is explained' {
+        Wait-Value 'ProfileTitle' 'Everyday'
         Select-Profile 'Café 日本'
         Open-View 'AssignmentsView'
         Invoke-Ui @('invoke', 'Key26')

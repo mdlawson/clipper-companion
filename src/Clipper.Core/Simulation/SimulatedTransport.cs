@@ -254,7 +254,7 @@ internal sealed class SimulatedTransport(SimulatedKeyboard keyboard) : IHidTrans
                 keyboard.TwinsMade += keyboard.Files.ContainsKey(id) ? 1 : 0;
                 keyboard.Files[id] = [];
                 break;
-            case Command.Delete when id == Formats.FileReferences.ProfileListId:
+            case Command.Delete when id == Formats.FileReferences.ProfileListId || (Model != KeyboardModel.Clipper && !keyboard.Files.ContainsKey(id)):
                 reply[4] = StatusNoFile;
                 break;
             case Command.Delete:
@@ -310,9 +310,10 @@ internal sealed class SimulatedTransport(SimulatedKeyboard keyboard) : IHidTrans
             229 => (1, 7),
             _ => null,
         };
-        return id is (>= 17 and <= 20) or 61 or 62 or 64 or 65 || (range is null && !keyboard.Properties.ContainsKey(id)) ? StatusReadOnly
+        bool isOtherLight = StoredSettings.BoardProperties.Contains(id) && id is 155 or 156 or 278 && !Model.IndicatorSwitches.Contains(id);
+        return isOtherLight || id is (>= 17 and <= 20) or 61 or 62 or 64 or 65 || (range is null && !keyboard.Properties.ContainsKey(id)) ? Model == KeyboardModel.Clipper ? StatusReadOnly : StatusRefused
             : range is null || (value >= range.Value.Min && value <= range.Value.Max) ? null
-            : id is 2 or 234 ? StatusTooHigh
+            : id is 2 or 234 && Model == KeyboardModel.Clipper ? StatusTooHigh
             : StatusOutOfRange;
     }
 

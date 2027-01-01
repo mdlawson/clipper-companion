@@ -192,7 +192,7 @@ internal sealed class FirmwareEmulator : IDisposable
             cpu.MemMap(address, size, Common.UC_PROT_ALL);
         }
 
-        cpu.MemWrite(Program, FirmwareFile.Contents);
+        cpu.MemWrite(Program, FirmwareFile.Clipper.Contents);
         cpu.MemWrite(Return, [0xfe, 0xe7, 0xfe, 0xe7]); // an endless loop, where every call comes back to
         cpu.MemWrite(0xe000ed88, [0, 0, 0xf0, 0]); // turns on the floating point unit
         cpu.RegWrite(Arm.UC_ARM_REG_FPEXC, 0x40000000);

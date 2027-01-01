@@ -16,6 +16,11 @@ internal static class ClipperProMini60
         LastActionKey = 145,
         LastLitKey = 123,
         AllLights = [.. Enumerable.Range(4, 54).Select(i => (byte)i), 100, 101, 105, 106, 107, 108, 109, 110, 111, 115, 116, 117, 118, 119, 122],
+        IndicatorSwitches = [BoardProperty.WinLockLight, BoardProperty.CapsLockLight, BoardProperty.ScrollLockLight, BoardProperty.RapidTriggerLight],
+        KnownProperties =
+            [1, 2, 3, .. Ids(17, 20), 61, 62, 64, 65, 69, 74, 98, 99, 110, 120, .. Ids(126, 129), 150, 155, 156, 180, 214, 216, .. Ids(225, 229), 234, 235, 236, 238, 239, .. Ids(250, 261), 273, 278, .. Ids(282, 290)],
+        GameModeKeys = "Fn+G",
+        ProfileKeys = "QWERT",
         Fn = new FnTable(
             Functions(),
             isFixed: new HashSet<byte> { 10, 29, 107, 108, Keys.Fn }, // G, Z, left Alt, Win and Fn: Game Mode, recording a macro, calibration, and Win lock
@@ -37,6 +42,8 @@ internal static class ClipperProMini60
         ];
         return [top, upper, home, lower, bottom];
     }
+
+    private static IEnumerable<ushort> Ids(int first, int last) => Enumerable.Range(first, last - first + 1).Select(id => (ushort)id);
 
     private static BoardKey One(byte code) => new(code, 1);
 

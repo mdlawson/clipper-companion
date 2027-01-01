@@ -45,12 +45,12 @@ internal static class SavePrecautions
             throw new KeyboardException("The keyboard did not give a usable answer about its free space, so it is not known whether the profile fits.");
         }
 
-        if (newFileLengths.Sum(BlocksFor) * (long)BlockSize > free)
+        if (newFileLengths.Sum(length => BlocksFor(length, model)) * (long)BlockSize > free)
         {
             throw new KeyboardException("There is not enough free space on the keyboard for the new version of the profile.");
         }
     }
 
     /// <summary>Even an empty file is counted as one block.</summary>
-    public static int BlocksFor(int length) => Math.Max(1, (length + BlockSize - 1) / BlockSize);
+    public static int BlocksFor(int length, KeyboardModel model) => model.UsesBlockForEnd ? (length / BlockSize) + 1 : Math.Max(1, (length + BlockSize - 1) / BlockSize);
 }

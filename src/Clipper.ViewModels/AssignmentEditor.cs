@@ -50,7 +50,7 @@ public sealed partial class AssignmentEditor : EditorViewModel
     public ObservableCollection<ActionRow> Actions { get; } = [];
 
     /// <summary>What a key does on its own can be changed.</summary>
-    public bool CanEdit => !IsFnLayer && Edits?.Document.CanChangeActions == true && Selected is [not Keys.Fn];
+    public bool CanEdit => !IsFnLayer && Edits?.Document.CanChangeActions == true && Selected is [var key] && !Edits.Model.KeysWithoutActions.Contains(key);
 
     /// <summary>What a key does with Fn can be changed.</summary>
     public bool CanEditWithFn => IsFnLayer && Edits?.Document.CanChangeActions == true && Selected is [var key] && !Edits.Model.Fn.IsFixed(key);
@@ -75,7 +75,7 @@ public sealed partial class AssignmentEditor : EditorViewModel
         : !Edits.Document.CanChangeActions ? "This profile has key actions this app does not know. They are all kept as they are."
         : Selected.Count == 0 ? IsFnLayer ? "Select a key to change what it does with Fn held." : "Select a key to change what it does."
         : Selected.Count > 1 ? "Select a single key to change what it does."
-        : Key == Keys.Fn ? "The Fn key can't be changed."
+        : Edits.Model.KeysWithoutActions.Contains(Key) && !IsFnLayer || Key == Keys.Fn ? $"The {Keys.Label(Key)} key can't be changed."
         : IsFnLayer && Edits!.Model.Fn.IsFixed(Key) ? $"What {Keys.Label(Key)} does with Fn can't be changed. The keyboard uses it to {Edits!.Model.Fn.BuiltIn(Key)!.Action}."
         : "";
 

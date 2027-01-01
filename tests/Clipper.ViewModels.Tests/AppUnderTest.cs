@@ -1,5 +1,6 @@
 using Clipper.Core;
 using Clipper.Core.Simulation;
+using Clipper.Formats;
 using ClipperCompanion.ViewModels;
 
 namespace Clipper.ViewModels.Tests;
@@ -9,8 +10,9 @@ internal sealed class AppUnderTest : IDisposable
 {
     public const string Game = @"C:\Games\Example\game.exe";
 
-    public AppUnderTest()
+    public AppUnderTest(KeyboardModel? model = null)
     {
+        Keyboard = SimulatedKeyboard.WithSampleProfiles(model: model);
         SynchronizationContext window = SynchronizationContext.Current!;
         BackupFolder = Path.Combine(Folder, "Backups");
         var saver = new ProfileSaver(Keyboard, BackupFolder, Path.Combine(Folder, "State"), () => []);
@@ -31,16 +33,16 @@ internal sealed class AppUnderTest : IDisposable
 
     public string BackupFolder { get; }
 
-    public SimulatedKeyboard Keyboard { get; } = SimulatedKeyboard.WithSampleProfiles();
+    public SimulatedKeyboard Keyboard { get; }
 
     public MainViewModel View { get; }
 
     /// <summary>What the list of profiles shows.</summary>
     public string Shown => string.Join("|", View.Profiles.Select(profile => profile.SpokenName));
 
-    public static void Run(Func<AppUnderTest, Task> test, bool isConnected = true) => UiThread.Run(async () =>
+    public static void Run(Func<AppUnderTest, Task> test, bool isConnected = true, KeyboardModel? model = null) => UiThread.Run(async () =>
     {
-        using var app = new AppUnderTest();
+        using var app = new AppUnderTest(model);
         app.Keyboard.IsConnected = isConnected;
         await app.View.RefreshCommand.ExecuteAsync(null);
         await test(app);

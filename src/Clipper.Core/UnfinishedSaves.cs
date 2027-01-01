@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Clipper.Formats;
 
 namespace Clipper.Core;
 
@@ -12,11 +13,11 @@ public sealed record UnfinishedSave(ushort ProfileId, string BackupPath, DateTim
 /// </summary>
 public sealed class UnfinishedSaves(string folder)
 {
-    public UnfinishedSave? Find(ushort profileId)
+    public UnfinishedSave? Find(ushort profileId, KeyboardModel model)
     {
         try
         {
-            return JsonSerializer.Deserialize<UnfinishedSave>(File.ReadAllText(PathOf(profileId)));
+            return JsonSerializer.Deserialize<UnfinishedSave>(File.ReadAllText(PathOf(profileId, model)));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
         {
@@ -39,27 +40,29 @@ public sealed class UnfinishedSaves(string folder)
         }
     }
 
-    public void Clear(ushort profileId)
+    public void Clear(ushort profileId, KeyboardModel model)
     {
         if (Directory.Exists(folder))
         {
-            File.Delete(PathOf(profileId));
+            File.Delete(PathOf(profileId, model));
         }
     }
 
     /// <summary>Has to succeed before anything is written. An earlier mark stays, because its backup is the older original.</summary>
-    internal void Mark(UnfinishedSave save)
+    internal void Mark(UnfinishedSave save, KeyboardModel model)
     {
-        if (Find(save.ProfileId) is not null)
+        if (Find(save.ProfileId, model) is not null)
         {
             return;
         }
 
         Directory.CreateDirectory(folder);
-        using var file = new FileStream(PathOf(save.ProfileId), FileMode.Create, FileAccess.Write);
+        using var file = new FileStream(PathOf(save.ProfileId, model), FileMode.Create, FileAccess.Write);
         JsonSerializer.Serialize(file, save);
         file.Flush(flushToDisk: true);
     }
 
-    private string PathOf(ushort profileId) => Path.Combine(folder, $"unfinished-save-{profileId}.json");
+    // Every kind of keyboard numbers its profiles in the same way.
+    private string PathOf(ushort profileId, KeyboardModel model) =>
+        Path.Combine(folder, $"unfinished-save-{(model == KeyboardModel.Clipper ? "" : $"{model.ProductId:x4}-")}{profileId}.json");
 }

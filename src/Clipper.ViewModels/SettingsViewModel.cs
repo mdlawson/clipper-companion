@@ -63,6 +63,15 @@ public sealed partial class SettingsViewModel : ObservableObject
         set => ChangeFlag(value, WinLock, () => Change(board => board with { WinLock = value }));
     }
 
+    /// <summary>Some models can't switch these lights.</summary>
+    public bool HasCapsLockLight => Lights?.CapsLock is not null;
+
+    public bool HasScrollLockLight => Lights?.ScrollLock is not null;
+
+    public bool HasRapidTriggerLight => Lights?.RapidTrigger is not null;
+
+    public string GameModeHelp => $"Used while Game Mode is on ({Edits?.Original.Layout.Model.GameModeKeys ?? "Fn+G"}), whichever profile is active.";
+
     public bool WinLockLight
     {
         get => Lights?.WinLock == true;
@@ -230,7 +239,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         string[] rates = [.. StoredSettings.PollingRates.Select(Text)];
         PollingRate.Show(rates, Board?.PollingRate is { } rate ? Text(rate) : null);
         GamePollingRate.Show(rates, Game?.PollingRate is { } gameRate ? Text(gameRate.Hertz) : null);
-        string[] keys = Edits is null ? [] : [.. Edits.Original.Layout.Keys.Where(key => key != Keys.Fn).Order().Select(Keys.Label)];
+        string[] keys = Edits is null ? [] : [.. Edits.Original.Layout.Keys.Where(key => !Edits.Original.Layout.Model.KeysWithoutFlashTap.Contains(key)).Order().Select(Keys.Label)];
         FirstKey.Show(keys, Tap?.Keys[0]);
         SecondKey.Show(keys, Tap?.Keys[1]);
         Mode.Show([.. Modes.Select(mode => mode.Name)], Modes.FirstOrDefault(mode => mode.Code == Tap?.Mode).Name);

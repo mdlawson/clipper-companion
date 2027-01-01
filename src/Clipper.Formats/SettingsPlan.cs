@@ -55,7 +55,7 @@ public sealed record SettingsPlan(IReadOnlyList<PropertyChange> Properties, byte
         rate.RemoveAll(change => !IsNew(change));
         if (rate.Count > 0 && stored.IsGameModeOn)
         {
-            throw new InvalidDataException("Turn Game Mode off with Fn+G before changing its polling rate, then refresh.");
+            throw new InvalidDataException($"Turn Game Mode off with {stored.Layout.Model.GameModeKeys} before changing its polling rate, then refresh.");
         }
 
         return new SettingsPlan([.. sets.Where(IsNew)], file, rate, boardRate);
@@ -75,13 +75,16 @@ public sealed record SettingsPlan(IReadOnlyList<PropertyChange> Properties, byte
 
         AddFlag(sets, BoardProperty.WinLock, old.WinLock, wanted.WinLock);
         IndicatorLights was = old.Lights!, lights = wanted.Lights ?? was;
-        (bool? Old, bool? New)[] pairs =
-            [(was.WinLock, lights.WinLock), (was.CapsLock, lights.CapsLock), (was.ScrollLock, lights.ScrollLock), (was.RapidTrigger, lights.RapidTrigger)];
-        for (int i = 0; i < pairs.Length; i++)
+        (ushort Id, bool? Old, bool? New)[] switches =
+        [
+            (BoardProperty.WinLockLight, was.WinLock, lights.WinLock), (BoardProperty.CapsLockLight, was.CapsLock, lights.CapsLock),
+            (BoardProperty.ScrollLockLight, was.ScrollLock, lights.ScrollLock), (BoardProperty.RapidTriggerLight, was.RapidTrigger, lights.RapidTrigger),
+        ];
+        foreach ((ushort id, bool? before, bool? after) in switches)
         {
-            if (pairs[i].New is { } isOn && isOn != pairs[i].Old)
+            if (after is { } isOn && isOn != before)
             {
-                sets.Add(Small(BoardProperty.Lights[i], isOn ? 2 : 0));
+                sets.Add(before is null ? throw new InvalidDataException("This keyboard can't switch that indicator light on or off.") : Small(id, isOn ? 2 : 0));
             }
         }
 
@@ -154,9 +157,9 @@ public sealed record SettingsPlan(IReadOnlyList<PropertyChange> Properties, byte
         }
 
         byte[] keys = [.. wanted.Keys.Select(key => layout.CodeOf(key) ?? throw new InvalidDataException($"\"{key}\" is not a key on this keyboard."))];
-        if (keys[0] == keys[1] || keys.Contains(Keys.Fn))
+        if (keys[0] == keys[1] || keys.Any(layout.Model.KeysWithoutFlashTap.Contains))
         {
-            throw new InvalidDataException("FlashTap needs two different keys, not Fn.");
+            throw new InvalidDataException(FlashTapProblem(layout.Model));
         }
 
         AddFlag(sets, 256, old.IsOn, wanted.IsOn);
@@ -246,6 +249,8 @@ public sealed record SettingsPlan(IReadOnlyList<PropertyChange> Properties, byte
             sets.Add(Small(id, isOn ? 1 : 0));
         }
     }
+
+    internal static string FlashTapProblem(KeyboardModel model) => $"FlashTap needs two different keys, not {string.Join(" or ", model.KeysWithoutFlashTap.Order().Select(Keys.Label))}.";
 
     private static bool IsOtherColour(string wanted, string old) => !string.Equals(wanted, old, StringComparison.OrdinalIgnoreCase);
 

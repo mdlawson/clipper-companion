@@ -9,26 +9,26 @@ internal static class SampleProfiles
     private const byte A = 4, D = 7, E = 8, F = 9, G = 10, H = 11, J = 13, K = 14, S = 22, W = 26;
     private const byte Escape = 41, Backspace = 42, CapsLock = 57, LeftCtrl = 105, LeftShift = 106;
 
-    private static readonly byte[] AllKeys = [.. KeyboardModel.Clipper.Keys];
-
     public static void AddTo(SimulatedKeyboard keyboard)
     {
         Dictionary<ushort, byte[]> files = keyboard.Files;
+        KeyboardModel model = keyboard.Model;
+        byte[] allKeys = [.. model.Keys];
         files[15] = [0, 0, 3, 0, .. U16(28000), .. U16(28100), .. U16(28200)];
         files[72] = [0x63, 0, 1, 15, 1, 14, 0, 0, 0, 0, 1, 15, 3, 3];
-        AddSettings(keyboard.Properties);
+        AddSettings(keyboard);
         keyboard.Properties[0x0003] = [1, 0, 0, 0];
-        keyboard.Properties[0x0013] = [2, 0, 70, 0];
+        keyboard.Properties[0x0013] = [.. model.Firmware.Split('.').Select(byte.Parse), 0];
         keyboard.Properties[0x0041] = [2, 0, 0, 0];
         keyboard.Properties[0x006e] = [0, 0, 0, 0];
 
-        AddCommonParts(files, 28000, "Everyday", 1_790_000_000);
+        AddCommonParts(files, 28000, model, "Everyday", 1_790_000_000);
         AddLighting(
             files,
             28000,
             Effect(0x7e20, 0, 0, [(0xff, 0x80, 0x00)], [W, A, S, D]),
             Effect(0x7e20, 0, 0, [(0xf0, 0xf0, 0xf0)], [Escape, 40, 44]),
-            Effect(0x7e20, 0, 0, [(0x20, 0x60, 0xff)], AllKeys));
+            Effect(0x7e20, 0, 0, [(0x20, 0x60, 0xff)], allKeys));
         AddActions(
             files,
             28000,
@@ -42,25 +42,26 @@ internal static class SampleProfiles
             (J, 0x200, 0x40001, 0, Sends(J)),
             (J, 0x40, 0x500, 0, Sends(58)),
             (K, 0, 0x99, 0, Sends(K)));
-        files[28003][2 + LeftCtrl] = 0x22; // off by itself
+        files[28003][2 + LeftCtrl] &= 0xfe; // off by itself
 
-        AddCommonParts(files, 28100, "Café 日本", 1_795_000_000);
+        AddCommonParts(files, 28100, model, "Café 日本", 1_795_000_000);
         AddLighting(
             files,
             28100,
             Effect(0xff7b, 5, 5, [(0xff, 0x26, 0x00), (0x3c, 0x4b, 0xff)], [30, 31, 32, 33, 34, 35, 36, 37, 38, 39]),
             Effect(0x7e20, 0, 0, [(0x00, 0xc0, 0x40)], [Backspace]),
-            Effect(0x4cb9, 4, 4, [], AllKeys));
+            Effect(0x4cb9, 4, 4, [], allKeys));
 
         // Parts that can't be read: the press distances point at another kind of file, and one layer is unknown.
-        AddCommonParts(files, 28200, "Games", 0);
-        AddLighting(files, 28200, Effect(0x1234, 3, 9, [], [W, A, S, D]), Effect(0x7e20, 0, 0, [(0x80, 0x00, 0xff)], AllKeys));
+        AddCommonParts(files, 28200, model, "Games", 0);
+        AddLighting(files, 28200, Effect(0x1234, 3, 9, [], [W, A, S, D]), Effect(0x7e20, 0, 0, [(0x80, 0x00, 0xff)], allKeys));
         U16(28202).CopyTo(files[28200], 24);
         U16(28201).CopyTo(files[28200], 16);
     }
 
-    private static void AddSettings(Dictionary<ushort, byte[]> properties)
+    private static void AddSettings(SimulatedKeyboard keyboard)
     {
+        Dictionary<ushort, byte[]> properties = keyboard.Properties;
         foreach ((ushort id, ushort value) in (ReadOnlySpan<(ushort, ushort)>)
         [
             (1, 4), (2, 700), (69, 0), (99, 2), (155, 2), (156, 0), (278, 2), // the whole keyboard
@@ -70,14 +71,21 @@ internal static class SampleProfiles
             properties[id] = [.. U16(value), 0, 0];
         }
 
+        if (!keyboard.Model.IndicatorSwitches.Contains((ushort)278))
+        {
+            properties[155] = [0, 0, 0, 0];
+            properties.Remove(278);
+        }
+
         properties[228] = [0, 0, 0xff, 0];
         properties[258] = [0xff, 0xa0, 0, 0];
     }
 
-    private static void AddCommonParts(Dictionary<ushort, byte[]> files, ushort id, string name, uint changedAt)
+    private static void AddCommonParts(Dictionary<ushort, byte[]> files, ushort id, KeyboardModel model, string name, uint changedAt)
     {
+        byte[] allKeys = [.. model.Keys], measured = [.. allKeys.Where(key => !model.KeysWithoutDistance.Contains(key))];
         byte[] nameBytes = Encoding.UTF8.GetBytes(name);
-        byte[] profile = [0x1e, 0xf1, .. BitConverter.GetBytes(changedAt), .. new byte[24], (byte)nameBytes.Length, 0, .. nameBytes, 0, .. new byte[6]];
+        byte[] profile = [0x1e, 0xf1, .. BitConverter.GetBytes(changedAt), .. new byte[24], (byte)nameBytes.Length, 0, .. nameBytes, 0, .. new byte[model.HasDialAndScreen ? 8 : 6]];
         int end = 33 + nameBytes.Length;
         int[] pointers = [8, 14, 24, 26, end, end + 2, end + 4];
         for (int i = 0; i < pointers.Length; i++)
@@ -90,17 +98,29 @@ internal static class SampleProfiles
         files[(ushort)(id + 2)] = Properties(
             (0xfb, 1, 0, 0), (0xfc, 1, 0, 0), (0xfd, 0, 0xa0, 0xff), (0xfe, A, 0, 0), (0xff, D, 0, 0),
             (93, 0, 0, 0xff), (158, 0xff, 0xff, 0xff), (159, 0xff, 0x80, 0), (279, 0, 0xff, 0), (207, 0, 0xc0, 0xff));
-        files[(ushort)(id + 3)] = [0xaf, 0x0b, .. Enumerable.Range(0, 123).Select(key => AllKeys.Contains((byte)key) ? (byte)0x23 : (byte)0)];
-        files[(ushort)(id + 4)] = Distances(20, (W, 8), (A, 8), (S, 8), (D, 8), (Escape, 30));
-        files[(ushort)(id + 5)] = Distances(32);
-        files[(ushort)(id + 6)] = Distances(19, (W, 7), (A, 7), (S, 7), (D, 7), (Escape, 29));
-        files[(ushort)(id + 7)] = Distances(31);
+        files[(ushort)(id + 3)] = [0xaf, 0x0b, .. Enumerable.Range(0, allKeys.Max() + 1).Select(key => allKeys.Contains((byte)key) ? SwitchesOf(model, (byte)key) : (byte)0)];
+        files[(ushort)(id + 4)] = Distances(measured, 20, (W, 8), (A, 8), (S, 8), (D, 8), (Escape, 30));
+        files[(ushort)(id + 5)] = Distances(measured, 32);
+        files[(ushort)(id + 6)] = Distances(measured, 19, (W, 7), (A, 7), (S, 7), (D, 7), (Escape, 29));
+        files[(ushort)(id + 7)] = Distances(measured, 31);
         files[(ushort)(id + 8)] =
         [
-            0x36, 0, (byte)AllKeys.Length,
-            .. AllKeys.SelectMany(key => (byte[])[key, key is W or S ? (byte)1 : key is A or D ? (byte)3 : (byte)0, 8, 2, 3]),
+            0x36, 0, (byte)measured.Length,
+            .. measured.SelectMany(key => (byte[])[key, key is W or S ? (byte)1 : key is A or D ? (byte)3 : (byte)0, 8, 2, 3]),
         ];
+        if (model.HasDialAndScreen)
+        {
+            files[(ushort)(id + 30)] = [0x16, 0, 1, 0, 13, 0xff, 0xff, 0xff, 0xff];
+            files[(ushort)(id + 31)] = [0x37, 0, 1, 1, .. U16((ushort)(id + 32))];
+            files[(ushort)(id + 32)] = [0x38, 0, 0, 0];
+            U16((ushort)(id + 30)).CopyTo(profile, 18);
+            U16((ushort)(id + 31)).CopyTo(profile, end + 6);
+        }
     }
+
+    // The Vanguard comes with the Fn bit off for every key that does nothing with Fn.
+    private static byte SwitchesOf(KeyboardModel model, byte key) =>
+        model == KeyboardModel.Clipper ? (byte)0x23 : key == Keys.Fn || model.Fn.BuiltIn(key) is not null ? (byte)0x3b : (byte)0x39;
 
     private static void AddLighting(Dictionary<ushort, byte[]> files, ushort id, params byte[][] effects)
     {
@@ -137,10 +157,10 @@ internal static class SampleProfiles
     private static byte[] Effect(ushort type, byte speed, byte direction, (byte R, byte G, byte B)[] colours, byte[] keys) =>
         [(byte)(type >> 8), (byte)type, 1, speed, direction, 0, (byte)colours.Length, .. colours.SelectMany(c => (byte[])[255, c.B, c.G, c.R]), (byte)keys.Length, .. keys];
 
-    private static byte[] Distances(byte normal, params (byte Key, byte Tenths)[] others) =>
+    private static byte[] Distances(byte[] keys, byte normal, params (byte Key, byte Tenths)[] others) =>
     [
-        0x30, 0, (byte)AllKeys.Length,
-        .. AllKeys.SelectMany(key => (byte[])[key, 1, others.Where(o => o.Key == key).Select(o => o.Tenths).DefaultIfEmpty(normal).First()]),
+        0x30, 0, (byte)keys.Length,
+        .. keys.SelectMany(key => (byte[])[key, 1, others.Where(o => o.Key == key).Select(o => o.Tenths).DefaultIfEmpty(normal).First()]),
     ];
 
     private static byte[] Properties(params (ushort Id, byte V0, byte V1, byte V2)[] values) =>

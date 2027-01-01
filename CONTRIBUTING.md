@@ -30,5 +30,5 @@ Never commit Corsair's firmware or parts of it, or anything read from a real key
 
 ## Other keyboards
 
-The app only opens the Clipper Pro Mini 60 (USB 1b1c:2b31). Support for another model needs somebody who owns one and accepts the risk. [docs/ideas.md](docs/ideas.md) has
-what is known.
+The app opens the Clipper Pro Mini 60 (USB 1b1c:2b31) and the Vanguard Pro 96 (1b1c:2b0e). Nobody has tried it on a real Vanguard yet. If you have one and accept the
+risk, say what worked and what didn't, without attaching a backup. Another model first needs the checks in [CLAUDE.md](CLAUDE.md). [docs/ideas.md](docs/ideas.md) has what is known.

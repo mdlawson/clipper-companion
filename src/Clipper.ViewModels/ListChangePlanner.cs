@@ -109,6 +109,11 @@ internal static class ListChangePlanner
             return Refused("This profile can't be read, so nothing can be made from it. Choose another one.");
         }
 
+        if (edits.Original.Layout.Model != source.Model)
+        {
+            return Refused($"This backup is from a {edits.Original.Layout.Model.Name}, and the keyboard is a {source.Model.Name}. Save the profile to a file, and open that on a profile of the keyboard.");
+        }
+
         try
         {
             string[] names = [.. Enumerable.Range(0, source.Entries.Count).Select(i => NameOf(source.Entries, i))];
@@ -137,7 +142,7 @@ internal static class ListChangePlanner
 
         string Selected() => index < 0 || index >= entries.Count ? "" : NameOf(entries, index);
 
-        static string KeysFor(int place) => $"Fn+{"QWERT"[place]}";
+        string KeysFor(int place) => keyboard?.Model.ProfileKeys is { } letters ? $"Fn+{letters[place]}" : $"place {place + 1}";
 
         static string NameOf(IReadOnlyList<ProfileEntry> entries, int place) => entries[place].Profile?.Name ?? $"Profile {place + 1}";
     }

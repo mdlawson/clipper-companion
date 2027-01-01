@@ -1,11 +1,12 @@
 # Status
 
-The app does what Corsair's Web Hub does for this keyboard, apart from calibration and firmware updates. All kinds of changes that it makes were tried on one real keyboard.
+The app does what Corsair's Web Hub does for this keyboard, apart from calibration and firmware updates. All kinds of changes that it makes were tried on one real keyboard, a Clipper.
 [docs/formats.md](docs/formats.md#what-worked-on-the-real-keyboard) says exactly how much of each.
 
 ## Known limits
 
-- Only firmware 2.0.70 can be saved to, and only this one model is supported.
+- The Clipper can only be saved to with firmware 2.0.70, and the Vanguard Pro 96 only with 2.8.171. Other models aren't supported.
+- The Vanguard Pro 96 is untested. See [docs/vanguard.md](docs/vanguard.md) for what was checked with its firmware and what it can't do yet.
 - At most five colours and effects in a profile, because more can freeze the keyboard. See [docs/saving.md](docs/saving.md).
 - No calibration: no way to undo it is known. Web Hub is still needed for it, and for firmware updates.
 - Only one FlashTap pair can be edited, although the firmware has room for six.
@@ -18,6 +19,7 @@ The app does what Corsair's Web Hub does for this keyboard, apart from calibrati
 
 ## Never checked
 
+- Anything on a real Vanguard Pro 96.
 - On a real keyboard: unplugging during a save or a backup, a real clash with Web Hub, how Web Hub shows a profile that the app saved, and reading again by itself after the keyboard was plugged in. The last one works with the simulated keyboard.
 - Switching for games: games with anti-cheat, whose file Windows may not name, whether a key press is missed during a switch, and how long one takes.
 - Suggested profiles: no suggestion was saved to a real keyboard yet. It goes the same way as every other profile.
@@ -29,6 +31,6 @@ One UI test, "Ctrl+click adds a key", failed once in many runs: its first plain 
 
 ## Plans
 
-- Other keyboards of the same family: first only to look at, until someone who owns one has tested more. See [docs/ideas.md](docs/ideas.md).
+- Other keyboards of the same family: each goes through the same checks against its own firmware as the Vanguard Pro 96, and counts as untested until an owner has tried it. See [docs/ideas.md](docs/ideas.md).
 - On hold: more FlashTap pairs, a stronger Win lock, a Caps Lock layer.
 - Left out on purpose: own actions for keys while Ctrl, Alt or Shift is held, because the PC would still see those.

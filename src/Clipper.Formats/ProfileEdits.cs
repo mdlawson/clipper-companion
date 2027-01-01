@@ -162,7 +162,7 @@ public sealed class ProfileEdits
             return;
         }
 
-        foreach (string key in keys.Select(Keys.Label))
+        foreach (string key in WithDistance(keys).Select(Keys.Label))
         {
             if (distance == press.Default)
             {
@@ -218,7 +218,7 @@ public sealed class ProfileEdits
             return;
         }
 
-        string name = Keys.Label(key), self = Keys.OwnUsageName(key) ?? name;
+        string name = Keys.Label(key), self = Keys.OwnUsageName(key) ?? "A"; // the G keys send nothing that the app could name
         document.TapHold!.Remove(name);
         document.Remap!.Remove(name);
         document.Macros!.Remove(name);
@@ -281,7 +281,7 @@ public sealed class ProfileEdits
     public void AddAction(byte key)
     {
         CheckKind(key, AssignmentKind.MultiAction);
-        string self = Keys.OwnUsageName(key) ?? Keys.Label(key);
+        string self = Keys.OwnUsageName(key) ?? "A";
         MultiActionSettings now = Document.MultiAction![Keys.Label(key)];
         IEnumerable<string> used = now.Actions.Where(action => action.Key == self).Select(action => action.When.Split(" to ")[0]);
         string point = new[] { "deep press", "deep release", "release", "press" }.Except(used).FirstOrDefault()
@@ -352,6 +352,11 @@ public sealed class ProfileEdits
 
     private IReadOnlySet<byte> Board() => Original.Layout.Keys;
 
+    /// <summary>The keys among these that measure how far they are pressed.</summary>
+    private byte[] WithDistance(IEnumerable<byte> keys) => keys.Where(key => !Model.KeysWithoutDistance.Contains(key)).ToArray() is { Length: > 0 } found
+        ? found
+        : throw new InvalidDataException("This key only switches, so it has no press distance.");
+
     private void CheckKind(byte key, AssignmentKind kind)
     {
         CheckActions(key);
@@ -364,7 +369,7 @@ public sealed class ProfileEdits
     private void CheckActions(byte key)
     {
         string? problem = !Document.CanChangeActions ? "This profile has key actions this app does not know, so it can't change them."
-            : key == Keys.Fn ? "The Fn key can't be changed."
+            : Model.KeysWithoutActions.Contains(key) ? $"The {Keys.Label(key)} key can't be changed."
             : null;
         if (problem is not null)
         {
@@ -375,7 +380,7 @@ public sealed class ProfileEdits
     private void ChangeRapidTrigger(Action<KeyMap<RapidTriggerSettings>, string> change, IEnumerable<byte> keys) => Change(document =>
     {
         KeyMap<RapidTriggerSettings> settings = document.RapidTrigger ?? throw new InvalidDataException("This profile's Rapid Trigger settings can't be changed.");
-        foreach (byte key in keys)
+        foreach (byte key in WithDistance(keys))
         {
             change(settings, Keys.Label(key));
         }

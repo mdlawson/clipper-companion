@@ -35,6 +35,20 @@ public class KeysTests
         }
     }
 
+    [Theory]
+    [InlineData(true, 103)]
+    [InlineData(false, 102)]
+    public void TheKeysOfTheVanguardHaveNamesAndLights(bool isIso, int keys)
+    {
+        KeyLayout layout = KeyboardModel.VanguardPro96.Layout(isIso);
+        Assert.Equal(keys, layout.Keys.Count);
+        Assert.All(layout.Rows, row => Assert.InRange(row.Sum(key => key.Width), 15, 20.5));
+        string[] names = [.. layout.Keys.Select(Keys.SpokenName)];
+        Assert.DoesNotContain(names, name => name.StartsWith("Key ", StringComparison.Ordinal));
+        Assert.Equal(names.Length, names.Distinct().Count());
+        Assert.Empty(layout.Keys.Except(KeyboardModel.VanguardPro96.AllLights));
+    }
+
     [Fact]
     public void ModifiersSendTheirHidUsage()
     {

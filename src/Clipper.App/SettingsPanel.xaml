@@ -57,15 +57,18 @@
                 <ToggleSwitch
                     AutomationProperties.AutomationId="CapsLockLight"
                     Header="Caps Lock"
-                    IsOn="{x:Bind Editor.CapsLockLight, Mode=TwoWay}" />
+                    IsOn="{x:Bind Editor.CapsLockLight, Mode=TwoWay}"
+                    Visibility="{x:Bind Editor.HasCapsLockLight, Mode=OneWay}" />
                 <ToggleSwitch
                     AutomationProperties.AutomationId="ScrollLockLight"
                     Header="Scroll Lock"
-                    IsOn="{x:Bind Editor.ScrollLockLight, Mode=TwoWay}" />
+                    IsOn="{x:Bind Editor.ScrollLockLight, Mode=TwoWay}"
+                    Visibility="{x:Bind Editor.HasScrollLockLight, Mode=OneWay}" />
                 <ToggleSwitch
                     AutomationProperties.AutomationId="RapidTriggerLight"
                     Header="Rapid Trigger for all keys"
-                    IsOn="{x:Bind Editor.RapidTriggerLight, Mode=TwoWay}" />
+                    IsOn="{x:Bind Editor.RapidTriggerLight, Mode=TwoWay}"
+                    Visibility="{x:Bind Editor.HasRapidTriggerLight, Mode=OneWay}" />
                 <TextBlock
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Style="{StaticResource CaptionTextBlockStyle}"
@@ -103,7 +106,7 @@
                 <TextBlock
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Style="{StaticResource CaptionTextBlockStyle}"
-                    Text="Used while Game Mode is on (Fn+G), whichever profile is active."
+                    Text="{x:Bind Editor.GameModeHelp, Mode=OneWay}"
                     TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Spacing="12">

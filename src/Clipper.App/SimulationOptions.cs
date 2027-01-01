@@ -1,11 +1,12 @@
 using Clipper.Core;
 using Clipper.Core.Simulation;
+using Clipper.Formats;
 using Microsoft.UI.Xaml;
 using Windows.Storage;
 
 namespace ClipperCompanion;
 
-/// <summary>Launch options for UI tests: --simulate, --simulate=missing, --simulate=conflict, --simulate=freeze, --simulate=sixlayers, --simulate=switching or --simulate=replug, --theme=light or --theme=dark, and --tray to start as Windows would.</summary>
+/// <summary>Launch options for UI tests: --simulate, --simulate=missing, --simulate=conflict, --simulate=freeze, --simulate=sixlayers, --simulate=switching, --simulate=vanguard or --simulate=replug, --theme=light or --theme=dark, and --tray to start as Windows would.</summary>
 internal sealed record SimulationOptions(string Mode, ElementTheme Theme, bool IsInTray)
 {
     private const string Option = "--simulate";
@@ -28,7 +29,7 @@ internal sealed record SimulationOptions(string Mode, ElementTheme Theme, bool I
     public SimulatedKeyboard CreateKeyboard()
     {
         // Slow enough that a backup takes a few seconds and its progress is visible.
-        SimulatedKeyboard keyboard = SimulatedKeyboard.WithSampleProfiles(Mode == "conflict", TimeSpan.FromMilliseconds(15));
+        SimulatedKeyboard keyboard = SimulatedKeyboard.WithSampleProfiles(Mode == "conflict", TimeSpan.FromMilliseconds(15), Mode == "vanguard" ? KeyboardModel.VanguardPro96 : null);
         keyboard.IsConnected = Mode != "missing";
         if (Mode == "freeze")
         {

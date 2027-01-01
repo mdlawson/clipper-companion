@@ -17,6 +17,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <TextBlock Text="This will change:" />
         <ScrollViewer
@@ -53,5 +54,15 @@
             Severity="Warning"
             Title="The keyboard may freeze during this save"
             Visibility="{x:Bind MayFreeze, Mode=OneTime}" />
+        <InfoBar
+            Grid.Row="5"
+            MaxWidth="440"
+            AutomationProperties.AutomationId="UntriedModel"
+            IsClosable="False"
+            IsOpen="{x:Bind HasUntriedModel, Mode=OneTime}"
+            Message="{x:Bind UntriedModel, Mode=OneTime}"
+            Severity="Warning"
+            Title="Never tried on a real keyboard of this kind"
+            Visibility="{x:Bind HasUntriedModel, Mode=OneTime}" />
     </Grid>
 </ContentDialog>

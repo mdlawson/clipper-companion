@@ -1,6 +1,6 @@
 # Clipper Companion
 
-A Windows app for the Corsair Clipper Pro Mini 60 keyboard (USB 1b1c:2b31) that replaces Corsair's Web Hub. It reads and edits profiles, saves them to
+A Windows app for the Corsair Clipper Pro Mini 60 keyboard (USB 1b1c:2b31) that replaces Corsair's Web Hub. It also knows the Vanguard Pro 96 (1b1c:2b0e), which nobody has tried it on yet. It reads and edits profiles, saves them to
 the keyboard, and makes backups. These are the rules for changing it. They hold for people as well, and `CONTRIBUTING.md` says how to start.
 
 Read what belongs to your change, and change it together with the code:
@@ -8,6 +8,7 @@ Read what belongs to your change, and change it together with the code:
 - `STATUS.md`: known limits, and what was never checked
 - `docs/saving.md`: how and in which order the app writes, and why
 - `docs/formats.md`: what the keyboard stores. `docs/firmware.md`: its limits and answers. `docs/fn-layer.md`: the Fn layer. Say how each fact is known
+- `docs/vanguard.md`: what is different on the Vanguard Pro 96
 - `docs/ideas.md`: notes on later features and other keyboards
 
 `CLAUDE.local.md`, if there is one, has the notes about one PC. Git ignores it.
@@ -39,7 +40,11 @@ Some commands erase files or start the bootloader, which could make a keyboard u
   exactly that kind. What was never saved on one is listed in `UntriedChanges`, and the app says so before a save. Passing tests don't show that it is
   safe: the simulated keyboard only knows what was worked out or guessed.
 - `docs/formats.md` ("What worked on the real keyboard") says exactly what was tried. Never claim more.
-- Only USB 1b1c:2b31 with firmware 2.0.70 is supported. Other models need testing by someone who owns one.
+- A model is supported only with the exact firmware it was checked against: the Clipper (1b1c:2b31) with 2.0.70, which was tried on a real one, and the Vanguard Pro 96 (1b1c:2b0e) with 2.8.171,
+  which wasn't. Any other version can only be read and backed up.
+- A further model goes through the same checks first: its limits come from its own firmware, not from Web Hub, and the app's own saves run against it, with the power cut at every step
+  (`VanguardOnFirmwareTests`). It can't be saved to before they pass. Then it counts as untested (`IsTried = false`, and in `README.md`) until an owner confirms it.
+- An untested model gets its warning before every save, and a complete backup before the first one. The warning says that the checks can miss a freeze and that no recovery is promised. Keep both.
 - Calibration is left out on purpose: no way to undo it is known.
 - Never put a hook or anything else into another program: games with anti-cheat may take that badly.
 

@@ -71,7 +71,7 @@ public sealed class ProfilePart(Guide guide, ProfileSaver saver, IReadOnlyList<P
 
         Compare(kept, original, layout);
         ClearMark();
-        saver.Unfinished.Clear(kept.ProfileId); // it was just compared as a whole
+        saver.Unfinished.Clear(kept.ProfileId, KeyboardModel.Clipper); // it was just compared as a whole
         Screen.Say("Your profile is back, and everything matches the backup.");
         return true;
     }

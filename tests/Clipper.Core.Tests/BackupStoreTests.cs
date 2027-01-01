@@ -1,4 +1,5 @@
 using Clipper.Core.Simulation;
+using Clipper.Formats;
 
 namespace Clipper.Core.Tests;
 
@@ -47,7 +48,7 @@ public sealed class BackupStoreTests : IDisposable
         Directory.CreateDirectory(Documents);
         string outside = (_backup with { CreatedAt = Start.AddDays(-8) }).Save(Documents);
         _store.CopyIn([outside]);
-        _unfinished.Mark(new UnfinishedSave(28100, automatic[3], Start));
+        _unfinished.Mark(new UnfinishedSave(28100, automatic[3], Start), KeyboardModel.Clipper);
 
         _store.Prune();
 
@@ -58,7 +59,7 @@ public sealed class BackupStoreTests : IDisposable
         Assert.Equal(22 + 3, left.Length);
         Assert.True(File.Exists(outside));
 
-        _unfinished.Clear(28100);
+        _unfinished.Clear(28100, KeyboardModel.Clipper);
         _store.Prune();
         Assert.False(File.Exists(automatic[3]));
         _store.Prune();
@@ -84,7 +85,7 @@ public sealed class BackupStoreTests : IDisposable
     public void ABackupThatIsNeededOrElsewhereCantBeDeleted()
     {
         string needed = Add(1), other = Add(2);
-        _unfinished.Mark(new UnfinishedSave(28100, needed, Start));
+        _unfinished.Mark(new UnfinishedSave(28100, needed, Start), KeyboardModel.Clipper);
         Assert.Throws<InvalidOperationException>(() => _store.Delete(_store.List().Single(backup => backup.Path == needed)));
         _store.Delete(_store.List().Single(backup => backup.Path == other));
         Assert.Equal([needed], _store.List().Select(backup => backup.Path));

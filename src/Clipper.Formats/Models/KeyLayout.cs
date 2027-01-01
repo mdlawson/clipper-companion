@@ -2,7 +2,8 @@ namespace Clipper.Formats;
 
 /// <param name="Code">The keyboard's code for the key, or 0 for a gap.</param>
 /// <param name="Width">In units of one letter key.</param>
-public readonly record struct BoardKey(byte Code, double Width);
+/// <param name="Height">In rows. A tall key reaches into the row below.</param>
+public readonly record struct BoardKey(byte Code, double Width, double Height = 1);
 
 /// <summary>Which keys one layout of a model has, and where they are.</summary>
 public sealed class KeyLayout

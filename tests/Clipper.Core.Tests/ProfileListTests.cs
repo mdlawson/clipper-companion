@@ -56,9 +56,9 @@ public sealed class ProfileListTests : IDisposable
         Assert.Equal(SaveOutcome.Saved, saver.Save(new SaveApproval(New, copy.Raw, copy, changed)).Outcome);
         Assert.Equal("Changed", Read(_keyboard, New).Name);
 
-        saver.Unfinished.Mark(new UnfinishedSave(New, "backup", DateTimeOffset.UnixEpoch));
+        saver.Unfinished.Mark(new UnfinishedSave(New, "backup", DateTimeOffset.UnixEpoch), KeyboardModel.Clipper);
         Assert.Equal(ListOutcome.Done, Delete(_keyboard, New).Outcome);
-        Assert.Null(saver.Unfinished.Find(New));
+        Assert.Null(saver.Unfinished.Find(New, KeyboardModel.Clipper));
         Assert.Equal(before.OrderBy(file => file.Key), _keyboard.Files.OrderBy(file => file.Key));
         AssertHealthy(_keyboard);
     }

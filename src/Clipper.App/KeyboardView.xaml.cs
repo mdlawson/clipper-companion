@@ -91,7 +91,8 @@ public sealed partial class KeyboardView : UserControl
             }
 
             Board.Width = keys.Count == 0 ? 0 : (keys.Max(k => k.X + k.Width) * Unit) - Gap;
-            Board.Height = keys.Count == 0 ? 0 : ((keys.Max(k => k.Row) + 1) * Unit) - Gap;
+            Board.Height = keys.Count == 0 ? 0 : (keys.Max(k => k.Row + k.Height) * Unit) - Gap;
+            MaxWidth = Board.Width; // never larger than life
         }
 
         for (int i = 0; i < keys.Count; i++)
@@ -104,7 +105,7 @@ public sealed partial class KeyboardView : UserControl
 
         ShowSelection();
 
-        static (byte, double, int, double) Place(PlacedKey key) => (key.Code, key.X, key.Row, key.Width);
+        static (byte, double, int, double, double) Place(PlacedKey key) => (key.Code, key.X, key.Row, key.Width, key.Height);
     }
 
     private ToggleButton MakeButton(PlacedKey key)
@@ -112,7 +113,7 @@ public sealed partial class KeyboardView : UserControl
         var button = new ToggleButton
         {
             Width = (key.Width * Unit) - Gap,
-            Height = Unit - Gap,
+            Height = (key.Height * Unit) - Gap,
             Padding = new Thickness(0),
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Stretch,
@@ -237,6 +238,6 @@ public sealed partial class KeyboardView : UserControl
     }
 
     private byte? KeyAt(Point position) =>
-        (Keys ?? []).Where(key => position.X >= key.X * Unit && position.X < ((key.X + key.Width) * Unit) - Gap && position.Y >= key.Row * Unit && position.Y < ((key.Row + 1) * Unit) - Gap)
+        (Keys ?? []).Where(key => position.X >= key.X * Unit && position.X < ((key.X + key.Width) * Unit) - Gap && position.Y >= key.Row * Unit && position.Y < ((key.Row + key.Height) * Unit) - Gap)
             .Select(key => (byte?)key.Code).FirstOrDefault();
 }

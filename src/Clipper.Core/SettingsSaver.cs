@@ -94,7 +94,7 @@ public sealed class SettingsSaver(KeyboardConnector keyboard, string backupFolde
             SavePrecautions.RequireModel(session.Reader.Model, approval.Before.Layout.Model);
             backup = ReadyBackup ?? VerifiedBackup.Create(session.Reader, backupFolder, progress, read =>
                 StoredSettings.Read(read.Properties, read.Files, read.Model).HasSameContents(approval.Before) ? null : "The settings were changed by something else. Refresh, then try again.",
-                isFull: known is null || !BackupStore.HasFull(backupFolder), known);
+                isFull: known is null || !BackupStore.HasFull(backupFolder, session.Reader.Model), known);
             SavePrecautions.RequireKnownState(backup.Contents.Properties, backup.Contents.Model);
             new ProfileFiles(session.Reader.ReadFile).RequireFewLayers(backup.Contents.Files.GetValueOrDefault(FileReferences.ProfileListId)
                 ?? throw new KeyboardException("The list of profiles could not be read."));

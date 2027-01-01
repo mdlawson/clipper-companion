@@ -11,6 +11,9 @@ public static class FileReferences
     private const int NameOffset = 32;
     private const int ActionLength = 10;
 
+    /// <summary>What storage holds that was erased and not written, such as after a save that was cut off. No file has this number.</summary>
+    private const ushort Erased = 0xffff;
+
     public static IReadOnlyList<ushort> ProfileIds(byte[] profileList)
     {
         var ids = new List<ushort>();
@@ -124,11 +127,11 @@ public static class FileReferences
     private static ushort? U16(byte[] data, int offset) =>
         offset + 2 <= data.Length ? BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(offset)) : null;
 
-    private static ushort? NonZero(ushort? id) => id is 0 ? null : id;
+    private static ushort? NonZero(ushort? id) => id is 0 or Erased ? null : id;
 
     private static void AddId(List<ushort> ids, ushort? id)
     {
-        if (id is { } value and not 0 && !ids.Contains(value))
+        if (id is { } value and not (0 or Erased) && !ids.Contains(value))
         {
             ids.Add(value);
         }

@@ -178,6 +178,25 @@ public sealed partial class CommandLineTests : IDisposable
     [Fact]
     public void TheToolHasNoUsb() => Assert.DoesNotContain(typeof(Commands).Assembly.GetReferencedAssemblies(), assembly => assembly.Name is "Clipper.Hid" or "Clipper.ViewModels" or "Clipper.App");
 
+    [Fact]
+    public void AProfileForTheVanguardNeedsItsName()
+    {
+        string file = Save(File("\"remap\": { \"Num 5\": \"A\" }"));
+        (int code, _, string errors) = Run("check", file);
+        Assert.Equal(1, code);
+        Assert.Contains("--keyboard=vanguard-pro-96", errors);
+        (code, string output, _) = Run("check", file, "--keyboard=vanguard-pro-96");
+        Assert.Equal(0, code);
+        Assert.Contains("nobody has tried", output);
+        Assert.Contains("Num 5: sends A", Run("show", file).Output);
+        Assert.Equal(0, Run("open", file, "--keyboard=vanguard-pro-96").Code);
+        Assert.Equal(2, Run("check", file, "--keyboard=other").Code);
+        string help = Run("help", "format", "--keyboard=vanguard-pro-96").Output;
+        Assert.Contains("1 to 33 letters", help);
+        Assert.Contains("no press distance", help);
+        Assert.DoesNotContain("no press distance", Run("help", "format").Output);
+    }
+
     private static string File(string sections) => $"{{ \"format\": \"clipper-profile\", \"version\": 2, {sections} }}";
 
     private string Save(string text)

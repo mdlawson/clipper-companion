@@ -143,7 +143,7 @@ public sealed partial class MainPage : Page
         bool isDamaged = plan.Before is null; // then it isn't known how many lighting layers it has
         bool mayFreeze = ViewModel.MayFreeze || isDamaged;
         IReadOnlyList<string> untried = plan.Before is { } before ? UntriedChanges.Of(before.Document, plan.Wanted.Document) : [];
-        if (await ShowAsync(new ChangesDialog($"Save “{plan.Wanted.Name}” to the keyboard?", changes, untried, mayFreeze, isDamaged)) == ContentDialogResult.Primary)
+        if (await ShowAsync(new ChangesDialog($"Save “{plan.Wanted.Name}” to the keyboard?", changes, untried, ViewModel.UntriedModel, mayFreeze, isDamaged)) == ContentDialogResult.Primary)
         {
             await ViewModel.SaveToKeyboardAsync(new SaveApproval(plan.ProfileId, plan.Stored, plan.Before, plan.Wanted, mayFreeze));
         }
@@ -204,7 +204,7 @@ public sealed partial class MainPage : Page
             return null;
         }
 
-        if (await ShowAsync(new ChangesDialog(plan.Title, plan.Details, UntriedChanges.ForList(plan.Change.Kinds), mayFreeze: false, isDamaged: false, button, hasBackup: plan.Change.UsedId is null)) == ContentDialogResult.Primary)
+        if (await ShowAsync(new ChangesDialog(plan.Title, plan.Details, UntriedChanges.ForList(plan.Change.Kinds), ViewModel.UntriedModel, mayFreeze: false, isDamaged: false, button, hasBackup: plan.Change.UsedId is null)) == ContentDialogResult.Primary)
         {
             return await ViewModel.SaveListAsync(new ListApproval(plan.Change), plan.Name);
         }
@@ -243,7 +243,7 @@ public sealed partial class MainPage : Page
     private async Task AskAndSaveSettingsAsync(SettingsEdits edits)
     {
         (BoardSettings? board, GameMode? game) = (edits.Board, edits.Game);
-        if (await ShowAsync(new ChangesDialog("Save the settings to the keyboard?", edits.Changes(), untried: [], mayFreeze: false, isDamaged: false)) == ContentDialogResult.Primary)
+        if (await ShowAsync(new ChangesDialog("Save the settings to the keyboard?", edits.Changes(), untried: [], ViewModel.UntriedModel, mayFreeze: false, isDamaged: false)) == ContentDialogResult.Primary)
         {
             await ViewModel.SaveSettingsAsync(new SettingsApproval(edits.Original, board, game));
         }

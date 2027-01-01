@@ -7,5 +7,5 @@ namespace Clipper.Core;
 public static class PlainProfile
 {
     public static StoredProfile For(KeyLayout layout) =>
-        NewProfiles.Plain(StoredProfile.ReadAll(SimulatedKeyboard.WithSampleProfiles().Files, layout).Select(entry => entry.Profile).OfType<StoredProfile>().First(profile => profile.Document.CanChangeActions), "Profile");
+        NewProfiles.Plain(StoredProfile.ReadAll(SimulatedKeyboard.WithSampleProfiles(model: layout.Model).Files, layout).Select(entry => entry.Profile).OfType<StoredProfile>().First(profile => profile.Document.CanChangeActions), "Profile");
 }

@@ -20,11 +20,12 @@ public sealed class PressEditor : EditorViewModel
 
     public Choice Mode { get; }
 
-    public bool CanSetDistance => Selected.Count > 0 && Edits?.Document.Press is not null;
+    public bool CanSetDistance => Measured.Length > 0 && Edits?.Document.Press is not null;
 
     public string Help => Edits is null ? "This profile can only be looked at." : Selected.Count switch
     {
         0 => "Select keys to change them. Ctrl+A selects all.",
+        > 0 when Measured.Length == 0 => "This key only switches, so it has no press distance.",
         1 => "Changes apply to the selected key.",
         _ => $"Changes apply to the {Selected.Count} selected keys.",
     };
@@ -38,10 +39,10 @@ public sealed class PressEditor : EditorViewModel
 
     public string DistanceHint => CanSetDistance && double.IsNaN(Distance) ? "Mixed" : "";
 
-    public bool CanSetRapidTrigger => Selected.Count > 0 && Edits?.Document.RapidTrigger is not null;
+    public bool CanSetRapidTrigger => Measured.Length > 0 && Edits?.Document.RapidTrigger is not null;
 
     /// <summary>Null when only some of the selected keys have it.</summary>
-    public bool? HasRapidTrigger => Rapid.Length == 0 ? false : Rapid.Length == Selected.Count ? true : null;
+    public bool? HasRapidTrigger => Rapid.Length == 0 ? false : Rapid.Length == Measured.Length ? true : null;
 
     public bool CanTuneRapidTrigger => Rapid.Length > 0;
 
@@ -77,7 +78,10 @@ public sealed class PressEditor : EditorViewModel
 
     private FlashTapSettings? FlashTap => Edits?.Document.FlashTap;
 
-    private IEnumerable<string> Names => Selected.Select(Keys.Label);
+    /// <summary>The selected keys that measure how far they are pressed. Some only switch.</summary>
+    private byte[] Measured => Edits is null ? [] : [.. Selected.Where(key => !Edits.Model.KeysWithoutDistance.Contains(key))];
+
+    private IEnumerable<string> Names => Measured.Select(Keys.Label);
 
     private RapidTriggerSettings[] Rapid => Edits?.Document.RapidTrigger is { } all
         ? [.. Names.Select(key => all.TryGet(key, out RapidTriggerSettings? rapid) ? rapid : null).OfType<RapidTriggerSettings>()]
@@ -100,7 +104,7 @@ public sealed class PressEditor : EditorViewModel
 
     protected override void OnRefresh()
     {
-        string[] keys = Edits is null ? [] : [.. Edits.Original.Layout.Keys.Where(key => key != Keys.Fn).Order().Select(Keys.Label)];
+        string[] keys = Edits is null ? [] : [.. Edits.Original.Layout.Keys.Where(key => !Edits.Model.KeysWithoutFlashTap.Contains(key)).Order().Select(Keys.Label)];
         FirstKey.Show(keys, FlashTap?.FirstKey);
         SecondKey.Show(keys, FlashTap?.SecondKey);
         Mode.Show([.. Modes.Select(mode => mode.Name)], Modes.FirstOrDefault(mode => mode.Code == FlashTap?.Mode).Name);

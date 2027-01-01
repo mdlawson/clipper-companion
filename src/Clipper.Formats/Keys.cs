@@ -6,6 +6,8 @@ public static class Keys
     public const byte Fn = 122;
     private const byte IsoKey = 100;
 
+    private static readonly string[] NumberPad = ["Lock", "Divide", "Multiply", "Minus", "Plus", "Enter", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "Point"];
+
     private static readonly Dictionary<int, string> Labels = BuildLabels();
     private static readonly Dictionary<int, string> Usages = BuildUsages();
 
@@ -69,8 +71,24 @@ public static class Keys
             [40] = "Enter", [41] = "Esc", [42] = "Bksp", [43] = "Tab", [44] = "Space", [45] = "-", [46] = "=", [47] = "[", [48] = "]",
             [49] = "\\", [50] = "#", [51] = ";", [52] = "'", [53] = "`", [54] = ",", [55] = ".", [56] = "/", [57] = "Caps",
             [IsoKey] = "\\", [101] = "Menu", [105] = "L Ctrl", [106] = "L Shift", [107] = "L Alt", [108] = "Win", [109] = "R Ctrl",
-            [110] = "R Shift", [111] = "R Alt", [Fn] = "Fn",
+            [110] = "R Shift", [111] = "R Alt", [Fn] = "Fn", [70] = "Print Screen", [76] = "Delete", [79] = "Right", [80] = "Left", [81] = "Down", [82] = "Up",
+            [130] = "Game Mode", [136] = "Stream Deck",
         };
+        for (int i = 0; i < 12; i++)
+        {
+            labels[58 + i] = $"F{i + 1}";
+        }
+
+        for (int i = 0; i < NumberPad.Length; i++)
+        {
+            labels[83 + i] = "Num " + NumberPad[i];
+        }
+
+        for (int i = 1; i <= 5; i++)
+        {
+            labels[130 + i] = $"G{i}";
+        }
+
         for (int i = 0; i < 26; i++)
         {
             labels[4 + i] = ((char)('A' + i)).ToString();
@@ -92,20 +110,9 @@ public static class Keys
             [76] = "Delete", [77] = "End", [78] = "Page Down", [79] = "Right", [80] = "Left", [81] = "Down", [82] = "Up",
             [224] = "L Ctrl", [225] = "L Shift", [226] = "L Alt", [227] = "Win", [228] = "R Ctrl", [229] = "R Shift", [230] = "R Alt",
         };
-        for (int code = 105; code <= 111; code++)
+        foreach (int code in (int[])[105, 106, 107, 108, 109, 110, 111, 130, 131, 132, 133, 134, 135, 136])
         {
-            usages.Remove(code); // the board's own codes for modifiers, not HID usages
-        }
-
-        for (int i = 0; i < 12; i++)
-        {
-            usages[58 + i] = $"F{i + 1}";
-        }
-
-        string[] numberPad = ["Lock", "Divide", "Multiply", "Minus", "Plus", "Enter", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "Point"];
-        for (int i = 0; i < numberPad.Length; i++)
-        {
-            usages[83 + i] = "Num " + numberPad[i];
+            usages.Remove(code); // the board's own codes, not HID usages
         }
 
         return usages;

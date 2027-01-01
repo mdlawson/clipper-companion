@@ -597,7 +597,6 @@
 
             <local:KeyboardView
                 Grid.Row="3"
-                MaxWidth="956"
                 HorizontalAlignment="Left"
                 Keys="{x:Bind Viewer.PlacedKeys, Mode=OneWay}"
                 SelectAllRequested="{x:Bind Viewer.SelectAll}"

@@ -1,6 +1,6 @@
-# Tests against the keyboard's own firmware
+# Tests against the keyboards' own firmware
 
-These run the real firmware 2.0.70 in an emulator (Unicorn, through its .NET package) on this PC. No keyboard is needed or used.
+These run the real firmware of the Clipper (2.0.70) and the Vanguard Pro 96 (2.8.171) in an emulator (Unicorn, through its .NET package) on this PC. No keyboard is needed or used.
 
 ```powershell
 dotnet test tests/Clipper.Firmware.Tests
@@ -9,8 +9,9 @@ dotnet test tests/Clipper.Firmware.Tests
 - `FirmwareRulesTests` checks the rules in [docs/firmware.md](../../docs/firmware.md) without any of the app's code.
 - `ConversationTests` checks that the app's simulated keyboard answers like the firmware, byte for byte.
 - `AppOnFirmwareTests` saves with the app's own code, then looks at what the firmware does with it, also after unplugging.
+- `VanguardOnFirmwareTests` and `VanguardConversationTests` do the same for the Vanguard. They also cut the power at every step of a save. They are the only reason why the app may save to one.
 
-The first run downloads the firmware from Corsair (90 KB) into `.cache` here, which git ignores, and checks its SHA-256. Without it, the tests are
+The first run downloads the firmware from Corsair (90 KB and 1.5 MB) into `.cache` here, which git ignores, and checks the SHA-256 of both. Without them, the tests are
 reported as **skipped**, with the reason. On GitHub that fails the check on `main` and gives a warning in a pull request. Skipped means not checked, never passed. If Corsair refuses the download, the reason says which address
 to open in a browser and where to save the file.
 

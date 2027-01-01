@@ -15,7 +15,7 @@ public sealed record StoredPart(int At, string What, byte[] Bytes, IReadOnlyList
 /// </summary>
 public sealed class StoredProfile
 {
-    internal const int Actions = 6, Properties = 8, LightingList = 12, Switches = 14, Press = 24, SecondPress = 26;
+    internal const int Actions = 6, Properties = 8, LightingList = 12, Switches = 14, Dial = 18, Press = 24, SecondPress = 26;
     private const int NameLengthAt = 30, NameAt = 32;
 
     private static readonly (int At, byte First, byte? Second, string What)[] FixedParts =
@@ -55,6 +55,10 @@ public sealed class StoredProfile
     /// <summary>Where the references after the name start.</summary>
     internal int End => EndOf(Raw);
 
+    /// <summary>Where the profile refers to files that the app knows but never changes: for a dial and for a screen.</summary>
+    internal static IReadOnlyList<(int At, byte First, string What)> KeptFiles(byte[] raw, KeyboardModel model) =>
+        model.HasDialAndScreen ? [(Dial, 0x16, "dial"), (EndOf(raw) + 6, 0x37, "screen")] : [];
+
     internal static int EndOf(byte[] raw) => NameAt + U16(raw, NameLengthAt) + 1;
 
     /// <summary>Reads the profiles the keyboard lists, in its order.</summary>
@@ -84,6 +88,7 @@ public sealed class StoredProfile
         return
         [
             .. Name == other.Name ? (string[])[] : ["name"],
+            .. KeptNumbers().SequenceEqual(other.KeptNumbers()) ? (string[])[] : ["dial or screen"],
             .. mine.Keys.Union(theirs.Keys).Where(what => mine.GetValueOrDefault(what) != theirs.GetValueOrDefault(what)),
         ];
     }
@@ -148,7 +153,13 @@ public sealed class StoredProfile
             throw new InvalidDataException("The profile file is too short.");
         }
 
-        if (((int[])[10, 16, 18, 20, 22, 28, end + 6]).Any(at => at + 2 <= raw.Length && U16(raw, at) != 0))
+        (int At, byte First, string What)[] kept = [.. KeptFiles(raw, layout.Model).Where(k => k.At + 2 <= raw.Length && U16(raw, k.At) != 0)];
+        if (kept.FirstOrDefault(k => read(U16(raw, k.At)) is not { Length: > 1 } file || file[0] != k.First || file[1] != 0) is { What: { } strange })
+        {
+            throw new InvalidDataException($"The file with the profile's settings for the {strange} is missing, or of a kind that this app does not know.");
+        }
+
+        if (((int[])[10, 16, Dial, 20, 22, 28, end + 6]).Except(kept.Select(k => k.At)).Any(at => at + 2 <= raw.Length && U16(raw, at) != 0))
         {
             throw new InvalidDataException("The profile uses a kind of file this app does not know.");
         }
@@ -248,6 +259,8 @@ public sealed class StoredProfile
         byte[] bytes = read(U16(map, at)) ?? throw new InvalidDataException("A key action file of the profile is missing.");
         return bytes is [0x6e, 0x07, ..] or [0xac, 0x30, ..] or [0xac, 0x03, ..] ? new SubFile(at, bytes) : throw new InvalidDataException("The profile has a key action of an unknown kind.");
     }
+
+    private IEnumerable<ushort> KeptNumbers() => KeptFiles(Raw, Layout.Model).Select(kept => kept.At + 2 <= Raw.Length ? U16(Raw, kept.At) : (ushort)0);
 
     private Dictionary<string, string> Essence() => Parts.ToDictionary(
         part => part.What,

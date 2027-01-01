@@ -295,7 +295,7 @@ public sealed class ProfileSaverTests : IDisposable
         SimulatedKeyboard keyboard = SimulatedKeyboard.WithSampleProfiles();
         Save(keyboard, Café, out _);
         Assert.True(keyboard.Requests.Count > 2000); // the first one looks at every file there may be
-        Assert.True(BackupStore.HasFull(_folder));
+        Assert.True(BackupStore.HasFull(_folder, KeyboardModel.Clipper));
 
         keyboard.Requests.Clear();
         var edits = new ProfileEdits(Read(keyboard, Café));
@@ -391,8 +391,8 @@ public sealed class ProfileSaverTests : IDisposable
             }
 
             Assert.False(result.IsContentWrong);
-            Assert.Equal(result.Outcome == SaveOutcome.OldOrNewProfile, saver.Unfinished.Find(Café) is not null);
-            saver.Unfinished.Clear(Café);
+            Assert.Equal(result.Outcome == SaveOutcome.OldOrNewProfile, saver.Unfinished.Find(Café, KeyboardModel.Clipper) is not null);
+            saver.Unfinished.Clear(Café, KeyboardModel.Clipper);
             if (!hasFailed)
             {
                 Assert.Equal(SaveOutcome.Saved, result.Outcome);
@@ -644,7 +644,7 @@ public sealed class ProfileSaverTests : IDisposable
         keyboard.IsConnected = true;
 
         // Another start of the app finds it, and the backup has the profile from before.
-        UnfinishedSave unfinished = new UnfinishedSaves(StateFolder).Find(Café)!;
+        UnfinishedSave unfinished = new UnfinishedSaves(StateFolder).Find(Café, KeyboardModel.Clipper)!;
         Assert.Equal(result.BackupPath, unfinished.BackupPath);
         Backup backup = Backup.Parse(File.ReadAllText(unfinished.BackupPath));
         StoredProfile original = StoredProfile.ReadAll(backup.Files, KeyboardModel.Clipper.Iso).Single(p => p.Id == Café).Profile!;
@@ -654,12 +654,12 @@ public sealed class ProfileSaverTests : IDisposable
         isStopped = false;
         keyboard.Fault = (_, request) => (isStopped |= request[3] == Command.BeginWrite && request[9] == 0x1e) ? SimulatedFault.UnpluggedAfter : SimulatedFault.None;
         Save(keyboard, Café, out _, name: "Again");
-        Assert.Equal(unfinished, new UnfinishedSaves(StateFolder).Find(Café));
+        Assert.Equal(unfinished, new UnfinishedSaves(StateFolder).Find(Café, KeyboardModel.Clipper));
         keyboard.Fault = null;
         keyboard.IsConnected = true;
         StoredProfile now = Read(keyboard, Café);
         Assert.True(Saver(keyboard).Save(Café, now, ProfileEditor.Apply(now, original.Document)).IsSaved);
-        Assert.Null(new UnfinishedSaves(StateFolder).Find(Café));
+        Assert.Null(new UnfinishedSaves(StateFolder).Find(Café, KeyboardModel.Clipper));
         Assert.Equal(old.Document.ToJson(), Read(keyboard, Café).Document.ToJson());
     }
 
@@ -676,12 +676,12 @@ public sealed class ProfileSaverTests : IDisposable
 
         // The next connection stands for plugging it in again, which the app's simulated freeze needs too.
         Assert.Empty(Read(keyboard, Café).DifferencesFrom(before));
-        Assert.Equal(result.BackupPath, Saver(keyboard).Unfinished.Find(Café)?.BackupPath);
+        Assert.Equal(result.BackupPath, Saver(keyboard).Unfinished.Find(Café, KeyboardModel.Clipper)?.BackupPath);
 
         SaveResult again = Save(keyboard, Café, out StoredProfile wanted);
         Assert.Equal((SaveOutcome.Saved, false), (again.Outcome, again.IsFrozen));
         Assert.Empty(Read(keyboard, Café).DifferencesFrom(wanted));
-        Assert.Null(Saver(keyboard).Unfinished.Find(Café));
+        Assert.Null(Saver(keyboard).Unfinished.Find(Café, KeyboardModel.Clipper));
     }
 
     [Fact]
@@ -748,14 +748,14 @@ public sealed class ProfileSaverTests : IDisposable
 
         Assert.Equal((SaveOutcome.OldOrNewProfile, true, 1), (result.Outcome, result.IsContentWrong, profileWrites));
         Assert.Equal(1, keyboard.Properties[3][0]);
-        Backup backup = Backup.Parse(File.ReadAllText(Saver(keyboard).Unfinished.Find(Café)!.BackupPath));
+        Backup backup = Backup.Parse(File.ReadAllText(Saver(keyboard).Unfinished.Find(Café, KeyboardModel.Clipper)!.BackupPath));
         StoredProfile original = StoredProfile.ReadAll(backup.Files, KeyboardModel.Clipper.Iso).Single(p => p.Id == Café).Profile!;
 
         SaveResult back = Saver(keyboard).Save(new SaveApproval(Café, [.. keyboard.Files[Café]], null, original));
 
         Assert.Equal((SaveOutcome.Saved, null), (back.Outcome, back.Problem));
         Assert.Empty(Read(keyboard, Café).DifferencesFrom(old));
-        Assert.Null(Saver(keyboard).Unfinished.Find(Café));
+        Assert.Null(Saver(keyboard).Unfinished.Find(Café, KeyboardModel.Clipper));
         Assert.Equal((0, 0), (keyboard.ReturnsWithMissingFiles, keyboard.LoadsOfTooManyLayers));
     }
 
@@ -765,13 +765,13 @@ public sealed class ProfileSaverTests : IDisposable
         SimulatedKeyboard keyboard = SimulatedKeyboard.WithSampleProfiles();
         ProfileSaver saver = Saver(keyboard);
         var earlier = new UnfinishedSave(Café, "earlier.json", DateTimeOffset.UnixEpoch);
-        saver.Unfinished.Mark(earlier);
+        saver.Unfinished.Mark(earlier, KeyboardModel.Clipper);
         keyboard.Fault = (_, request) => request[3] == Command.Create ? SimulatedFault.Refused : SimulatedFault.None;
         Assert.Equal(SaveOutcome.OldProfileKept, Save(keyboard, Café, out _).Outcome);
-        Assert.Equal(earlier, saver.Unfinished.Find(Café));
+        Assert.Equal(earlier, saver.Unfinished.Find(Café, KeyboardModel.Clipper));
         keyboard.Properties[3] = [2, 0, 0, 0];
         Assert.Equal(SaveOutcome.NothingWritten, Save(keyboard, Café, out _).Outcome);
-        Assert.Equal(earlier, saver.Unfinished.Find(Café));
+        Assert.Equal(earlier, saver.Unfinished.Find(Café, KeyboardModel.Clipper));
     }
 
     [Fact]

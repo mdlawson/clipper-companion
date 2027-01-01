@@ -73,7 +73,7 @@ internal sealed class SaveRun(WriteSession session, VerifiedBackup backup, Unfin
 
         SavePrecautions.RequireSpace(session.Reader.GetProperty(SavePrecautions.FreeSpaceProperty), [.. files.Select(file => file.Bytes.Length), profile.Length], session.Reader.Model);
         var guard = new SaveGuard(backup, bank, _profileId, inUse, forbidden, kept);
-        unfinished.Mark(new UnfinishedSave(_profileId, backup.Path, now));
+        unfinished.Mark(new UnfinishedSave(_profileId, backup.Path, now), session.Reader.Model);
         _isLooking = false;
         session.Guard = guard;
         try

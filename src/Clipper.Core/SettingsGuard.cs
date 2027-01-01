@@ -71,10 +71,10 @@ internal sealed class SettingsGuard : IWriteGuard
             1 or 229 => isSmall && value is >= 1 and <= 7,
             2 or 234 => isSmall && value <= 1000,
             69 or 227 or 235 or 236 or 238 or 239 or 250 or 256 => isSmall && value <= 1,
-            99 or 155 or 156 or 278 => isSmall && value is 0 or 2,
+            99 or 155 or 156 or 278 => isSmall && value is 0 or 2 && _model.IndicatorSwitches.Contains(change.Id),
             257 => isSmall && value <= 2,
             228 or 258 => change.Value[3] == 0,
-            259 or 260 => isSmall && value <= 255 && value != Keys.Fn && _model.Keys.Contains((byte)value),
+            259 or 260 => isSmall && value <= 255 && !_model.KeysWithoutFlashTap.Contains((byte)value) && _model.Keys.Contains((byte)value),
             _ => false,
         };
     }

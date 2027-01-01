@@ -182,6 +182,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>True when any save may freeze the keyboard. A profile that isn't in use now may have been before.</summary>
     public bool MayFreeze => _unplug.MayHaveLeftover || _onKeyboard?.Entries.Any(entry => LightingLimits.HasTooManyLayers(entry.Profile)) == true;
 
+    /// <summary>What to know before saving to a kind of keyboard that nobody tried this app on, or an empty text.</summary>
+    public string UntriedModel => _onKeyboard is { Model: { } model } ? UntriedChanges.OfModel(model) : "";
+
     private ProfileSource? Current => _opened ?? _onKeyboard;
 
     private ushort? SelectedId => SelectedIndex >= 0 && SelectedIndex < _entries.Count ? _entries[SelectedIndex].FileId : null;
@@ -273,9 +276,9 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void KeepCurrent()
     {
-        if (!IsSaving && SelectedId is { } id)
+        if (!IsSaving && SelectedId is { } id && _onKeyboard is { } source)
         {
-            _saver.Unfinished.Clear(id);
+            _saver.Unfinished.Clear(id, source.Model);
             ShowEdits();
         }
     }
@@ -312,7 +315,7 @@ public sealed partial class MainViewModel : ObservableObject
             Profiles[i].Name = edits?.Preview.Name ?? _entries[i].Profile?.Name ?? $"Profile {i + 1}";
             Profiles[i].Note = _entries[i].Profile is null ? "Can't be read"
                 : string.Join(", ", (string[])[.. i == active ? ["Active"] : (string[])[], .. edits?.IsChanged == true ? ["Edited"] : (string[])[],
-                    .. _opened is null && _saver.Unfinished.Find(_entries[i].FileId) is not null ? ["Save cut off"] : (string[])[]]);
+                    .. _opened is null && _onKeyboard is { } source && _saver.Unfinished.Find(_entries[i].FileId, source.Model) is not null ? ["Save cut off"] : (string[])[]]);
         }
 
         bool isOnKeyboard = _opened is null && SelectedId is not null && State == ConnectionState.Connected && !IsSaving;
@@ -327,7 +330,7 @@ public sealed partial class MainViewModel : ObservableObject
                 ?? (shown is null ? null : _saver.ProblemOf(shown.Original.Document, shown.Document));
         CanSaveToKeyboard = hasSomethingToSave && blocked is null && State == ConnectionState.Connected && !IsSaving;
         SaveNote = shown is null ? "" : SaveNotes.Unsaved(shown.IsChanged ? Viewer.Changes.Count : null, blocked, isBackup: _opened is not null);
-        UnfinishedText = _opened is null && SelectedId is { } id && _saver.Unfinished.Find(id) is { } unfinished
+        UnfinishedText = _opened is null && SelectedId is { } id && _onKeyboard is { } keyboard && _saver.Unfinished.Find(id, keyboard.Model) is { } unfinished
             ? SaveNotes.CutOff(unfinished.StartedAt) : "";
         (LayerNoteTitle, LayerNote) = _opened is null ? SaveNotes.Layers(SelectedId is null ? null : _entries[SelectedIndex].Profile, _unplug.MayHaveLeftover) : ("", "");
     }
@@ -425,7 +428,7 @@ public sealed partial class MainViewModel : ObservableObject
             FirmwareVersion = info.FirmwareVersion ?? "Unknown";
             HasConflict = info.IgnoredReplies > 0;
             StatusTitle = "Connected";
-            StatusDetail = info.DeviceName;
+            StatusDetail = info.Model.IsTried ? info.DeviceName : $"{info.DeviceName}\nThis app was never tried on a real {info.Model.Name}.";
             State = ConnectionState.Connected;
             _canFollow = true;
             _unplug.KeyboardAnswered(Result);
@@ -448,7 +451,7 @@ public sealed partial class MainViewModel : ObservableObject
             }
 
             StatusTitle = isMissing ? "Not connected" : "Couldn't read the keyboard";
-            StatusDetail = isMissing ? "Plug in a Clipper Pro Mini 60 with its USB cable."
+            StatusDetail = isMissing ? $"Plug in a {string.Join(" or ", KeyboardModel.All.Select(model => model.Name))} with its USB cable."
                 : e is KeyboardTimeoutException ? "It did not answer. Refresh, or unplug it and plug it in again." : e.Message;
             State = isMissing ? ConnectionState.NotConnected : ConnectionState.Failed;
             ShowKeyboardProfiles(null);
@@ -538,7 +541,7 @@ public sealed partial class MainViewModel : ObservableObject
     private void ShowKeyboardProfiles(ProfileSource? source)
     {
         bool isFirst = _onKeyboard is null;
-        if (source is not null && (_onKeyboard ?? _lastOnKeyboard) is { } earlier)
+        if (source is not null && (_onKeyboard ?? _lastOnKeyboard) is { } earlier && earlier.Model == source.Model)
         {
             source.TakeChangesFrom(earlier);
         }

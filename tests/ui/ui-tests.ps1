@@ -1146,6 +1146,28 @@ try {
     }
     Stop-App
 
+    Start-App '--simulate=vanguard'
+    Test-UI 'A Vanguard is shown with its own keys' {
+        Wait-Value 'StatusTitle' 'Connected'
+        Wait-Value 'StatusDetail' 'never tried on a real Vanguard Pro 96' -Contains
+        Wait-Value 'ProfileTitle' 'Everyday'
+        Invoke-Ui @('invoke', 'Key88') # Num Enter, two rows high
+        Save-Screenshot '40-vanguard'
+        Open-View 'PressView'
+        Save-Screenshot '41-vanguard-press'
+        Open-View 'LightingView'
+    }
+    Test-UI 'Saving to a Vanguard warns first' {
+        Select-Profile 'Café 日本'
+        Invoke-Ui @('invoke', 'Key20')
+        Invoke-Ui @('invoke', 'PaletteGreen')
+        Invoke-Ui @('invoke', 'SaveButton')
+        Invoke-Ui @('wait-for', 'Never tried on a real keyboard of this kind', '-t', '3000')
+        Save-Screenshot '42-vanguard-warning'
+        Confirm-Save 'Profile saved'
+    }
+    Stop-App
+
     Start-App '--simulate=replug'
     Test-UI 'A keyboard that is plugged in again is read without a refresh' {
         Wait-Value 'StatusTitle' 'Connected'

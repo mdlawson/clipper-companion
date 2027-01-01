@@ -4,6 +4,8 @@ Firmware 2.0.70 of the Clipper Pro Mini 60, found by reading it and by running i
 was read, it says "read". The emulator has no USB, no key scanning and no timing, so nothing here says how the keyboard feels.
 "Real" means that the real keyboard has shown it too.
 
+The firmware of the Vanguard Pro 96 has limits of its own: see [vanguard.md](vanguard.md).
+
 Corsair's firmware, parts of it and recorded answers from it are never committed. See [the tests](../tests/Clipper.Firmware.Tests/README.md).
 
 ## Lighting layers

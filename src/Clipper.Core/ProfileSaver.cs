@@ -86,7 +86,7 @@ public sealed class ProfileSaver(
 
     private SaveResult Save(SaveApproval approval, IProgress<BackupProgress>? progress, IReadOnlyDictionary<ushort, byte[]>? known, TextWriter? log)
     {
-        bool wasUnfinished = Unfinished.Find(approval.ProfileId) is not null;
+        bool wasUnfinished = Unfinished.Find(approval.ProfileId, approval.Wanted.Layout.Model) is not null;
         VerifiedBackup? backup = ReadyBackup;
         SaveRun? run = null;
         WriteSession? open = null;
@@ -94,7 +94,7 @@ public sealed class ProfileSaver(
         try
         {
             using WriteSession session = open = WriteSession.Start(log is null ? keyboard : new LoggingConnector(keyboard, log), approval, Wait, SendTimeout);
-            backup ??= VerifiedBackup.Create(session.Reader, backupFolder, approval.ProfileId, approval.Stored, progress, isFull: wasUnfinished || !BackupStore.HasFull(backupFolder), known);
+            backup ??= VerifiedBackup.Create(session.Reader, backupFolder, approval.ProfileId, approval.Stored, progress, isFull: wasUnfinished || !BackupStore.HasFull(backupFolder, session.Reader.Model), known);
             run = new SaveRun(session, backup, Unfinished, approval, _time.GetUtcNow());
             try
             {
@@ -122,7 +122,7 @@ public sealed class ProfileSaver(
             // a save that worked settles an earlier one that was cut off.
             if (outcome is SaveOutcome.Saved or SaveOutcome.SavedWithLeftovers || (outcome != SaveOutcome.OldOrNewProfile && !wasUnfinished))
             {
-                TryClearMark(approval.ProfileId);
+                TryClearMark(approval.ProfileId, approval.Wanted.Layout.Model);
             }
 
             var result = new SaveResult(outcome, problem, backup?.Path, run?.IsModeUncertain ?? false, open?.IsFrozen ?? false) { IsContentWrong = run?.IsContentWrong ?? false };
@@ -167,11 +167,11 @@ public sealed class ProfileSaver(
         }
     }
 
-    private void TryClearMark(ushort profileId)
+    private void TryClearMark(ushort profileId, KeyboardModel model)
     {
         try
         {
-            Unfinished.Clear(profileId);
+            Unfinished.Clear(profileId, model);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

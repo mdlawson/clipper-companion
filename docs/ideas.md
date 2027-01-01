@@ -38,7 +38,7 @@ sets it with the lighting. It is not one of the five layers.
 
 ## Other keyboards
 
-From the table in Corsair's Web Hub (V 1.2.42). None was tried, and the app must not write to one until an owner has tested it. All have the USB
+From the table in Corsair's Web Hub (V 1.2.42). None was tried on a real one. The app knows the Vanguard Pro 96, see [vanguard.md](vanguard.md), and must not write to another one until it went through the same checks. All have the USB
 vendor number 1b1c and use the same kind of files and commands. Limits can differ, so nothing in `firmware.md` counts for them.
 
 | Model | USB | Press distance | Key action format | Also |
@@ -51,5 +51,8 @@ vendor number 1b1c and use the same kind of files and commands. Limits can diffe
 | Vanguard 96, 96 Wireless, Air 99 Wireless | 2b0d, 2b0f, 2b21 | none | 2 | screen, two are wireless |
 | Galleon 100 SD | 2b0c | none | 2 | Web Hub allows ten layers |
 | Skiff 100, Skiff 100 Plus | 2b3d, 2b3e | none | not listed | no profiles, lighting in file 28000 |
+
+What the next model needs: its firmware, its own addresses in an emulator like `VanguardEmulator`, a file like `VanguardPro96.cs` with its limits, and the tests in `VanguardOnFirmwareTests`. Ask the
+maintainer before downloading another firmware. The GUMA edition has another USB number, so the app doesn't open it. Its firmware wasn't looked at.
 
 The three Vanguard Pro models are the closest. They also have several actions on one key, Tap Lock and tap and hold.

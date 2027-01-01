@@ -5,7 +5,8 @@ using CommunityToolkit.Mvvm.Input;
 namespace ClipperCompanion.ViewModels;
 
 /// <param name="X">Position in units of one letter key.</param>
-public sealed record PlacedKey(byte Code, double X, int Row, double Width, KeyPicture Picture);
+/// <param name="Height">In rows.</param>
+public sealed record PlacedKey(byte Code, double X, int Row, double Width, double Height, KeyPicture Picture);
 
 /// <summary>The profile on show: which view, which layout, which keys, and the changes made to it.</summary>
 public sealed partial class ProfileViewModel : ObservableObject
@@ -239,7 +240,7 @@ public sealed partial class ProfileViewModel : ObservableObject
             {
                 if (key.Code != 0)
                 {
-                    yield return new PlacedKey(key.Code, x, row, key.Width, ProfileDescriptions.Key(profile, Shown, key.Code));
+                    yield return new PlacedKey(key.Code, x, row, key.Width, key.Height, ProfileDescriptions.Key(profile, Shown, key.Code));
                 }
 
                 x += key.Width;

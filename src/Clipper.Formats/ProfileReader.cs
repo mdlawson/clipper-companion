@@ -11,7 +11,6 @@ public sealed class ProfileReader
     private static readonly int[] UnknownOffsets = [10, 16, 18, 20, 22, 28];
 
     private readonly IReadOnlyDictionary<ushort, byte[]> _files;
-
     private readonly KeyboardModel _model;
 
     private ProfileReader(IReadOnlyDictionary<ushort, byte[]> files, KeyboardModel model) => (_files, _model) = (files, model);
@@ -68,7 +67,7 @@ public sealed class ProfileReader
             ReadPart(U16(raw, end + 2), 0x30, 0x00, PartReader.Distances),
             ReadPart(U16(raw, end + 4), 0x36, 0x00, PartReader.RapidTriggers),
             ReadPart(U16(raw, 8), 0x3d, 0xd4, PartReader.Properties),
-            [.. UnknownOffsets.Append(end + 6).Where(offset => offset + 2 <= raw.Length && U16(raw, offset) != 0).Select(offset => DescribeUnknown(offset, U16(raw, offset)))]);
+            [.. UnknownOffsets.Append(end + 6).Except(StoredProfile.KeptFiles(raw, _model).Select(kept => kept.At)).Where(offset => offset + 2 <= raw.Length && U16(raw, offset) != 0).Select(offset => DescribeUnknown(offset, U16(raw, offset)))]);
         return new ProfileEntry(id, profile, null);
     }
 

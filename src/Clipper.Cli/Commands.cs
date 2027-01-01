@@ -7,6 +7,8 @@ namespace Clipper.Cli;
 /// <param name="openApp">Gives the app a command line. Returns why that failed, or null.</param>
 internal sealed class Commands(TextWriter output, TextWriter errors, Func<string, string?> openApp)
 {
+    private const string Keyboard = "--keyboard";
+
     public const int Fine = 0, HasProblems = 1, WrongUse = 2;
 
     public int Run(string[] arguments)
@@ -17,15 +19,15 @@ internal sealed class Commands(TextWriter output, TextWriter errors, Func<string
             HashSet<string> options = [.. arguments.Except(words)];
             if (words.Length == 0 || words[0] == "help" || options.Overlaps(["--help", "-h"]))
             {
-                output.Write(words.Contains("format") ? HelpTexts.Format() : HelpTexts.Overview);
+                output.Write(words.Contains("format") ? HelpTexts.Format(ModelOf(Only([.. options.Except(["--help", "-h"])], Keyboard))) : HelpTexts.Overview);
                 return Fine;
             }
 
             return words switch
             {
                 ["show", var file] => Show(file, Only(options, "--json", "--macros", "--profile")),
-                ["check", var file] when Only(options).Count == 0 => Check(file),
-                ["open", var file] => Open(file, Only(options, "--simulate")),
+                ["check", var file] => Check(file, ModelOf(Only(options, Keyboard))),
+                ["open", var file] => Open(file, Only(options, "--simulate", Keyboard)),
                 ["show" or "check" or "open", ..] => throw new ArgumentException($"{words[0]} needs one file. Put quotes around a path with spaces."),
                 _ => throw new ArgumentException($"There is no command \"{words[0]}\"."),
             };
@@ -45,12 +47,29 @@ internal sealed class Commands(TextWriter output, TextWriter errors, Func<string
     private static HashSet<string> Only(HashSet<string> options, params string[] known) =>
         options.FirstOrDefault(option => !known.Contains(option.Split('=')[0])) is { } other ? throw new ArgumentException($"{other} is not an option of this command.") : options;
 
-    private int Check(string file)
+    /// <summary>The keyboard that a file is for. Profile files don't say it.</summary>
+    private static KeyboardModel ModelOf(HashSet<string> options)
+    {
+        if (options.FirstOrDefault(option => option.StartsWith(Keyboard, StringComparison.Ordinal)) is not { } chosen)
+        {
+            return KeyboardModel.Clipper;
+        }
+
+        return KeyboardModel.All.FirstOrDefault(model => chosen == $"{Keyboard}={model.ShortName}")
+            ?? throw new ArgumentException($"Choose a keyboard like {string.Join(" or ", KeyboardModel.All.Select(model => $"{Keyboard}={model.ShortName}"))}.");
+    }
+
+    private int Check(string file, KeyboardModel model)
     {
         string text = File.ReadAllText(file);
-        if (!Passes(text, out bool isIso, out bool isAnsi))
+        if (!Passes(text, model, out bool isIso, out bool isAnsi))
         {
             return HasProblems;
+        }
+
+        if (!model.IsTried)
+        {
+            output.WriteLine($"Note: nobody has tried the app on a real {model.Name} yet. Tell the person.");
         }
 
         output.WriteLine(isIso && isAnsi ? "OK. The app can open this file." : $"OK for keyboards with the {(isIso ? "ISO" : "ANSI")} layout only. The problems above are about the other one.");
@@ -69,9 +88,9 @@ internal sealed class Commands(TextWriter output, TextWriter errors, Func<string
     }
 
     /// <summary>Prints what is wrong. True when the file is good for at least one layout.</summary>
-    private bool Passes(string text, out bool isIso, out bool isAnsi)
+    private bool Passes(string text, KeyboardModel model, out bool isIso, out bool isAnsi)
     {
-        IReadOnlyList<string> iso = ProfileChecker.Problems(text, PlainProfile.For(KeyboardModel.Clipper.Iso)), ansi = ProfileChecker.Problems(text, PlainProfile.For(KeyboardModel.Clipper.Ansi));
+        IReadOnlyList<string> iso = ProfileChecker.Problems(text, PlainProfile.For(model.Iso)), ansi = ProfileChecker.Problems(text, PlainProfile.For(model.Ansi));
         (isIso, isAnsi) = (iso.Count == 0, ansi.Count == 0);
         foreach (string problem in iso.Union(ansi))
         {
@@ -81,16 +100,25 @@ internal sealed class Commands(TextWriter output, TextWriter errors, Func<string
 
         if (!isIso && !isAnsi)
         {
+            foreach (KeyboardModel other in KeyboardModel.All.Where(other => other != model && Fitting(text, other) is not null))
+            {
+                errors.WriteLine($"It would be right for a {other.Name}. If the person has one, add {Keyboard}={other.ShortName}.");
+            }
+
             errors.WriteLine("\"clipper-profile help format\" has every name and limit.");
         }
 
         return isIso || isAnsi;
     }
 
+    /// <summary>The first layout of this keyboard that the profile file is right for, or null.</summary>
+    private static KeyLayout? Fitting(string text, KeyboardModel model) =>
+        ((KeyLayout[])[model.Iso, model.Ansi]).FirstOrDefault(layout => ProfileChecker.Problems(text, PlainProfile.For(layout)).Count == 0);
+
     private int Open(string file, HashSet<string> options)
     {
         string path = Path.GetFullPath(file);
-        if (!Passes(File.ReadAllText(path), out _, out _))
+        if (!Passes(File.ReadAllText(path), ModelOf(options), out _, out _))
         {
             errors.WriteLine("Nothing was opened.");
             return HasProblems;
@@ -212,9 +240,8 @@ internal sealed class Commands(TextWriter output, TextWriter errors, Func<string
         }
 
         ProfileDocument own = ProfileDocument.Parse(text);
-        bool fitsIso = ProfileChecker.Problems(text, PlainProfile.For(KeyboardModel.Clipper.Iso)).Count == 0;
-        return fitsIso || ProfileChecker.Problems(text, PlainProfile.For(KeyboardModel.Clipper.Ansi)).Count == 0
-            ? [new(own.Name ?? "Profile without a name", own, null, fitsIso ? KeyboardModel.Clipper.Iso : KeyboardModel.Clipper.Ansi, IsPartial: true)]
+        return KeyboardModel.All.Select(model => Fitting(text, model)).FirstOrDefault(layout => layout is not null) is { } fitting
+            ? [new(own.Name ?? "Profile without a name", own, null, fitting, IsPartial: true)]
             : throw new InvalidDataException("This file has mistakes. \"clipper-profile check\" lists them.");
     }
 

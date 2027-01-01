@@ -32,7 +32,7 @@ jobs:
       - run: dotnet build src/Clipper.App -c Release
       - run: dotnet build tools/Clipper.GuidedTest
 
-  # Downloads the keyboard's firmware from Corsair each time. Never cache or upload it: it isn't ours to hand out.
+  # Downloads the keyboards' firmware from Corsair each time. Never cache or upload it: it isn't ours to hand out.
   firmware:
     runs-on: windows-latest
     timeout-minutes: 20

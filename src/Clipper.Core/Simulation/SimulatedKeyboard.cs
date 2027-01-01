@@ -120,9 +120,9 @@ public sealed class SimulatedKeyboard : KeyboardConnector
     }
 
     /// <summary>Complete made-up profiles, for showing in the app.</summary>
-    public static SimulatedKeyboard WithSampleProfiles(bool hasOtherProgram = false, TimeSpan replyDelay = default)
+    public static SimulatedKeyboard WithSampleProfiles(bool hasOtherProgram = false, TimeSpan replyDelay = default, KeyboardModel? model = null)
     {
-        var keyboard = new SimulatedKeyboard { HasOtherProgram = hasOtherProgram, ReplyDelay = replyDelay };
+        var keyboard = new SimulatedKeyboard { Model = model ?? KeyboardModel.Clipper, HasOtherProgram = hasOtherProgram, ReplyDelay = replyDelay };
         SampleProfiles.AddTo(keyboard);
         return keyboard;
     }
@@ -289,7 +289,7 @@ public sealed class SimulatedKeyboard : KeyboardConnector
 
     /// <summary>What property 62 says: about 4 KB for every file, and 1 MiB in all.</summary>
     internal byte[] FreeSpace() =>
-        BitConverter.GetBytes(Model.StorageSize - (Files.Values.Sum(file => SavePrecautions.BlocksFor(file.Length)) * SavePrecautions.BlockSize));
+        BitConverter.GetBytes(Model.StorageSize - (Files.Values.Sum(file => SavePrecautions.BlocksFor(file.Length, Model)) * SavePrecautions.BlockSize));
 
     private HashSet<ushort> UsedFiles()
     {

@@ -26,7 +26,8 @@ internal static class HelpTexts
         """;
 
     public static string Overview { get; } = $"""
-        clipper-profile: makes it easy to write profiles for the Corsair Clipper Pro Mini 60, a small keyboard with Hall effect keys.
+        clipper-profile: makes it easy to write profiles for the Corsair Clipper Pro Mini 60, a small keyboard with Hall effect keys,
+        and for the larger Vanguard Pro 96. Nobody has tried the app on a real Vanguard yet: say so to somebody who has one.
         It is for people and for AI agents. It only works with files, and never with the keyboard. Only a person can save a profile, in the app Clipper Companion.
 
         Commands
@@ -37,6 +38,8 @@ internal static class HelpTexts
               --macros                        Includes what macros and typed text say. It can be private, so ask the person first.
           clipper-profile check <file>        Lists every mistake in a profile file.
           clipper-profile open <file>         Checks it, then shows it in the app as a suggestion. The person decides there.
+              --keyboard=<name>               For check, open and "help format": which keyboard the profile is for. {string.Join(" or ", KeyboardModel.All.Select(model => model.ShortName))}.
+                                              Without it, the first one.
 
         Exit codes: 0 fine, 1 a problem with the file or the app, 2 wrong use. Problems are printed to standard error.
 
@@ -59,10 +62,12 @@ internal static class HelpTexts
 
         """;
 
-    public static string Format()
+    public static string Format(KeyboardModel model)
     {
-        string[] iso = [.. KeyboardModel.Clipper.Iso.Keys.Order().Select(Keys.Label)], ansi = [.. KeyboardModel.Clipper.Ansi.Keys.Order().Select(Keys.Label)];
+        string[] iso = [.. model.Iso.Keys.Order().Select(Keys.Label)], ansi = [.. model.Ansi.Keys.Order().Select(Keys.Label)];
         return $$"""
+            For the {{model.Name}}. "--keyboard" shows this for another keyboard.
+
             The profile file: JSON in UTF-8. Names are written exactly as here. Colours are like "#ff8000".
 
             Every section is optional, apart from "format" and "version". In a profile the person already has, a missing section stays as it is on the keyboard.
@@ -71,7 +76,7 @@ internal static class HelpTexts
 
             "format"          "clipper-profile"
             "version"         2. Use 1 only without "note", "sources" and "programs".
-            "name"            1 to 14 letters. Accented letters and symbols count as two or more.
+            "name"            1 to {{model.MaxNameBytes}} letters. Accented letters and symbols count as two or more.
 
             About the suggestion. The person sees it, and it is never stored on the keyboard.
             "note"            Why the profile is like this. Up to {{ProfileDocument.MaxNoteLength}} characters.
@@ -117,13 +122,15 @@ internal static class HelpTexts
             Keys of the keyboard, ISO layout (UK and most of Europe)
               {{List(iso)}}
             ANSI layout (US): the same, but without {{List(iso.Except(ansi))}}. "\" is above Enter there, and left of Z on ISO.
-            These keys have a fixed function with Fn: {{List(KeyboardModel.Clipper.Iso.Keys.Where(KeyboardModel.Clipper.Fn.IsFixed).Order().Select(Keys.Label))}}.
-
+            These keys have a fixed function with Fn: {{List(model.Iso.Keys.Where(model.Fn.IsFixed).Order().Select(Keys.Label))}}.{{WithoutDistance(model)}}
             What a key can send
               {{Wrap(Keys.SendNames)}}
 
             """.ReplaceLineEndings("\n");
     }
+
+    private static string WithoutDistance(KeyboardModel model) => model.KeysWithoutDistance.Count == 0 ? ""
+        : $"\nThese keys have no press distance, Rapid Trigger or FlashTap: {List(model.KeysWithoutDistance.Order().Select(Keys.Label))}.";
 
     private static string EffectLine(AnimatedEffect effect)
     {

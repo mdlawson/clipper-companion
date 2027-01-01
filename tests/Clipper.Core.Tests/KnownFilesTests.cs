@@ -79,7 +79,7 @@ public sealed class KnownFilesTests : IDisposable
     {
         Directory.Delete(Backups, recursive: true);
         Assert.Null(Change("settings").Problem);
-        Assert.True(BackupStore.HasFull(Backups));
+        Assert.True(BackupStore.HasFull(Backups, KeyboardModel.Clipper));
     }
 
     [Fact]

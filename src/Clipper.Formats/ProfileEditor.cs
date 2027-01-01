@@ -193,7 +193,7 @@ public sealed partial class ProfileEditor
         var wanted = new Dictionary<byte, int>();
         if (press.Default is { } usual)
         {
-            foreach (byte key in _board)
+            foreach (byte key in _board.Where(key => !Model.KeysWithoutDistance.Contains(key)))
             {
                 wanted[key] = Tenths(usual);
             }
@@ -265,9 +265,9 @@ public sealed partial class ProfileEditor
         }
 
         byte first = Code(settings.FirstKey), second = Code(settings.SecondKey);
-        if (first == second || first == Keys.Fn || second == Keys.Fn)
+        if (first == second || Model.KeysWithoutFlashTap.Contains(first) || Model.KeysWithoutFlashTap.Contains(second))
         {
-            throw new InvalidDataException("FlashTap needs two different keys, not Fn.");
+            throw new InvalidDataException(SettingsPlan.FlashTapProblem(Model));
         }
 
         byte[][] values = [[settings.IsOn ? (byte)1 : (byte)0, 0, 0], [(byte)mode, 0, 0], BlueGreenRed(settings.Colour), [first, 0, 0], [second, 0, 0]];
@@ -320,7 +320,7 @@ public sealed partial class ProfileEditor
         ];
         foreach ((string key, string what) in all.Where(entry => !FnPattern().IsMatch(entry.Key)))
         {
-            byte code = CodeExceptFn(key);
+            byte code = CodeToChange(key);
             if (!taken.TryAdd(code, what))
             {
                 throw new InvalidDataException($"{Keys.Label(code)} is in both {taken[code]} and {what}.");
@@ -536,11 +536,11 @@ public sealed partial class ProfileEditor
     private (byte Key, ushort Flags) Spot(string name)
     {
         bool isWithFn = FnPattern().IsMatch(name);
-        return (CodeExceptFn(FnPattern().Replace(name, "")), isWithFn ? AssignmentReader.FnFlags : AssignmentReader.OwnFlags);
+        return (CodeToChange(FnPattern().Replace(name, "")), isWithFn ? AssignmentReader.FnFlags : AssignmentReader.OwnFlags);
     }
 
-    private byte CodeExceptFn(string key) =>
-        Code(key) is var code && code != Keys.Fn ? code : throw new InvalidDataException("The Fn key can't be changed.");
+    private byte CodeToChange(string key) =>
+        Code(key) is var code && !Model.KeysWithoutActions.Contains(code) ? code : throw new InvalidDataException($"The {Keys.Label(code)} key can't be changed.");
 
     private static int DeepPress(string key, double distance, byte press)
     {

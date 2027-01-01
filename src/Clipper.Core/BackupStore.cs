@@ -1,3 +1,5 @@
+using Clipper.Formats;
+
 namespace Clipper.Core;
 
 public enum BackupReason
@@ -28,7 +30,11 @@ public sealed class BackupStore(string folder, UnfinishedSaves unfinished)
     /// <summary>
     /// Whether a backup before a save already has every file on the keyboard. The others only have what the profiles and settings use.
     /// </summary>
-    internal static bool HasFull(string folder) => Directory.Exists(folder) && Directory.EnumerateFiles(folder, FullPrefix + "*.json").Any();
+    internal static bool HasFull(string folder, KeyboardModel model) =>
+        Directory.Exists(folder) && Directory.EnumerateFiles(folder, FullPrefixOf(model) + "2*.json").Any(); // the year follows
+
+    /// <summary>A backup of one kind of keyboard says nothing about another.</summary>
+    internal static string FullPrefixOf(KeyboardModel model) => model == KeyboardModel.Clipper ? FullPrefix : $"{FullPrefix}{model.ShortName}-";
 
     /// <summary>Keeps a backup that the person asked for.</summary>
     public string AddByHand(Backup backup) => backup.Save(Folder);

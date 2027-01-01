@@ -22,10 +22,6 @@ public sealed class BackupReader
     private static readonly ushort[] ScannedIds =
         [.. Range(28000, 28399), .. Range(29000, 30499), .. Range(30990, 31129)];
 
-    /// <summary>The numbers that firmware 2.0.70 has. Another version is never saved to.</summary>
-    private static readonly ushort[] KnownProperties =
-        [1, 2, 3, .. Range(17, 20), 61, 62, 64, 65, 69, 74, 98, 99, 110, 120, .. Range(126, 129), 150, 155, 156, 180, 214, 216, .. Range(225, 229), 234, 235, 236, 238, 239, .. Range(250, 261), 273, 278, .. Range(282, 290)];
-
     private readonly KeyboardSession _session;
     private readonly IProgress<BackupProgress>? _progress;
     private readonly CancellationToken _cancellation;
@@ -52,7 +48,7 @@ public sealed class BackupReader
         DateTimeOffset createdAt = DateTimeOffset.Now;
         var reader = new BackupReader(session, progress, default);
         reader.ReadReferencedFiles();
-        reader.ReadProperties(KnownProperties);
+        reader.ReadProperties([.. session.Model.KnownProperties]);
         reader.CheckReferencedFiles();
         return new Backup(createdAt, session.DeviceName, reader._problems, reader._properties, reader._files) { Model = session.Model };
     }
@@ -86,7 +82,7 @@ public sealed class BackupReader
             reader.ReadFilesOf(changing);
         }
 
-        reader.ReadProperties(KnownProperties);
+        reader.ReadProperties([.. session.Model.KnownProperties]);
         foreach ((ushort id, byte[] contents) in known)
         {
             reader._files.TryAdd(id, contents);

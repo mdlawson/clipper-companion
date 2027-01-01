@@ -36,7 +36,7 @@ internal sealed class VerifiedBackup
             throw new KeyboardException(problem);
         }
 
-        string path = backup.Save(folder, isFull ? BackupStore.FullPrefix : BackupStore.AutomaticPrefix);
+        string path = backup.Save(folder, isFull ? BackupStore.FullPrefixOf(session.Model) : BackupStore.AutomaticPrefix);
         try
         {
             if (Backup.Parse(File.ReadAllText(path)).ToJson() != backup.ToJson())

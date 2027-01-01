@@ -64,7 +64,7 @@ public sealed partial class MainViewModel
     /// </summary>
     public async Task<PlannedSave?> PlanOldVersionAsync()
     {
-        if (_opened is not null || IsSaving || SelectedId is not { } id || _saver.Unfinished.Find(id) is not { } unfinished)
+        if (_opened is not null || IsSaving || SelectedId is not { } id || _onKeyboard is not { } connected || _saver.Unfinished.Find(id, connected.Model) is not { } unfinished)
         {
             return null;
         }
@@ -78,7 +78,7 @@ public sealed partial class MainViewModel
                     ?? throw new InvalidDataException("The backup does not have this profile in a form that can be edited.");
             });
             Files.Error = "";
-            if (SelectedId != id || IsSaving || State != ConnectionState.Connected || _onKeyboard is not { } source)
+            if (SelectedId != id || IsSaving || State != ConnectionState.Connected || _onKeyboard is not { } source || source.Model != connected.Model)
             {
                 return null; // something else happened meanwhile
             }

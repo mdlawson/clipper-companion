@@ -2,6 +2,7 @@
 
 Why it does so in this way, and what must stay as it is. What is stored is in [formats.md](formats.md), and what the firmware does in [firmware.md](firmware.md).
 "The trials" were made on one real keyboard in December 2026. [formats.md](formats.md#what-worked-on-the-real-keyboard) says exactly what was tried.
+This is about the Clipper. The Vanguard Pro 96 is saved to in the same way and order, with the limits in [vanguard.md](vanguard.md). Backups and marks of unfinished saves are kept apart for each model.
 
 ## Saving a profile
 

@@ -141,9 +141,14 @@ public sealed class ProfileListSaver(KeyboardConnector keyboard, string backupFo
         try
         {
             using WriteSession session = open = WriteSession.StartForList(keyboard, approval, Wait);
+            if (approval.Change.IsAutomatic && !session.Reader.Model.IsTried && !keyboard.IsSimulated)
+            {
+                throw new KeyboardException($"Switching for programs isn't possible on a {session.Reader.Model.Name} yet, because nobody has tried this app on one.");
+            }
+
             if (approval.Change.UsedId is null) // choosing the profile in use changes nothing that is stored
             {
-                backup ??= MakeBackup(session, isFull: known is null || !BackupStore.HasFull(backupFolder));
+                backup ??= MakeBackup(session, isFull: known is null || !BackupStore.HasFull(backupFolder, session.Reader.Model));
             }
 
             run = new ListRun(session, backup, approval.Change, (time ?? TimeProvider.System).GetUtcNow());
@@ -175,7 +180,7 @@ public sealed class ProfileListSaver(KeyboardConnector keyboard, string backupFo
             var result = new ListResult(outcome, problem, backup?.Path, run?.IsModeUncertain ?? false, open?.IsFrozen ?? false);
             if (result.IsDone && (approval.Change.DeletedId ?? run?.NewId) is { } id)
             {
-                TryForget(id);
+                TryForget(id, open!.Reader.Model);
             }
 
             return result;
@@ -183,11 +188,11 @@ public sealed class ProfileListSaver(KeyboardConnector keyboard, string backupFo
     }
 
     // Its number can be given to a new profile later.
-    private void TryForget(ushort id)
+    private void TryForget(ushort id, KeyboardModel model)
     {
         try
         {
-            unfinished.Clear(id);
+            unfinished.Clear(id, model);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

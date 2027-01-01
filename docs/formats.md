@@ -1,7 +1,7 @@
 # What the keyboard stores
 
 This file, the code and its tests are the only source for how this app reads and writes. It covers the Corsair Clipper Pro Mini 60
-(USB 1b1c:2b31) with firmware 2.0.70. Change it together with the code.
+(USB 1b1c:2b31) with firmware 2.0.70. [vanguard.md](vanguard.md) has what is different on the Vanguard Pro 96. Change it together with the code.
 
 Each fact has a letter that says how it is known:
 

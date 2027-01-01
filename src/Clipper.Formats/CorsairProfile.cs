@@ -151,7 +151,10 @@ public static class CorsairProfile
         ("d4g8", StoredProfile.Press), ("f1l7", StoredProfile.SecondPress), ("n6m2", profile.End), ("k3a9", profile.End + 2), ("v8t5", profile.End + 4),
     ];
 
-    private static string ProductIdOf(StoredProfile profile) => $"{profile.Layout.Model.ProductId:x4}";
+    /// <exception cref="InvalidDataException">The rules of the files are only known for the Clipper.</exception>
+    private static string ProductIdOf(StoredProfile profile) => profile.Layout.Model == KeyboardModel.Clipper
+        ? $"{profile.Layout.Model.ProductId:x4}"
+        : throw new InvalidDataException($"Corsair's own profile files can't be used with a {profile.Layout.Model.Name} yet. This app's own files can.");
 
     private static string? FilesName(int at) => at switch
     {

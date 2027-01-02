@@ -24,6 +24,7 @@ public sealed class ProfileEdits
     private const double StandardRapidTrigger = 0.3;
     private const double StandardDeepPress = 3.2;
     private const double DeepestPress = 3.6;
+    public const double ShortestPress = 0.2;
     private readonly List<ProfileDocument> _undo = [];
     private readonly List<ProfileDocument> _redo = [];
     private string? _savedToFile;
@@ -152,7 +153,31 @@ public sealed class ProfileEdits
 
     public void SetIndicator(string name, string colour) => Change(document => document.Indicators![name] = colour.ToLowerInvariant());
 
-    public void SetPress(IReadOnlyCollection<byte> keys, double millimetres) => Change(document =>
+    public void SetPress(IReadOnlyCollection<byte> keys, double millimetres) => Change(document => SetPress(document, keys, millimetres));
+
+    /// <summary>Changes all that decides when these keys are pressed, as one change.</summary>
+    /// <param name="rapid">Null for none.</param>
+    /// <param name="flashTap">Null to leave it as it is.</param>
+    public void SetKeyPress(IReadOnlyCollection<byte> keys, double millimetres, RapidTriggerSettings? rapid, FlashTapSettings? flashTap = null) => Change(document =>
+    {
+        SetPress(document, keys, millimetres);
+        KeyMap<RapidTriggerSettings> settings = document.RapidTrigger ?? throw new InvalidDataException("This profile's Rapid Trigger settings can't be changed.");
+        foreach (string key in WithDistance(keys).Select(Keys.Label))
+        {
+            if (rapid is null)
+            {
+                settings.Remove(key);
+            }
+            else
+            {
+                settings[key] = new RapidTriggerSettings(Rounded(rapid.Press), Rounded(rapid.Release), rapid.IsContinuous);
+            }
+        }
+
+        document.FlashTap = flashTap ?? document.FlashTap;
+    });
+
+    private void SetPress(ProfileDocument document, IReadOnlyCollection<byte> keys, double millimetres)
     {
         double distance = Rounded(millimetres);
         PressSettings press = document.Press ?? throw new InvalidDataException("This profile's press distances can't be changed.");
@@ -173,7 +198,7 @@ public sealed class ProfileEdits
                 press.Keys[key] = distance;
             }
         }
-    });
+    }
 
     public void SetRapidTrigger(IEnumerable<byte> keys, bool isOn) => ChangeRapidTrigger((settings, key) =>
     {
@@ -195,6 +220,66 @@ public sealed class ProfileEdits
             settings[key] = new RapidTriggerSettings(Rounded(press ?? now!.Press), Rounded(release ?? now!.Release), isContinuous ?? now!.IsContinuous);
         }
     }, keys);
+
+    /// <summary>Changes the controller's settings. A profile without any starts from what the keyboard does then.</summary>
+    public void SetController(Func<ControllerSettings, ControllerSettings> change) => Change(document =>
+    {
+        ControllerSettings now = document.Controller ?? ControllerSettings.Standard, changed = change(now);
+        document.Controller = changed == now ? document.Controller : changed;
+    });
+
+    /// <summary>Makes each key this part of a controller, or what it usually is again.</summary>
+    public void SetControllerKeys(IReadOnlyCollection<byte> keys, string? target) => Change(document =>
+    {
+        if (target is not null && !ControllerTargets.IsTarget(target))
+        {
+            throw new InvalidDataException($"\"{target}\" is not a part of a controller.");
+        }
+
+        foreach (byte key in keys)
+        {
+            SetControllerKey(document, key, target);
+        }
+    });
+
+    /// <summary>
+    /// Makes these keys send how far they are pressed: each gets a part of the controller of its own, the shortest press distance and no Rapid Trigger.
+    /// The keyboard only sends the depth of a key that is down, counted from its press distance.
+    /// </summary>
+    public void Watch(IReadOnlyList<byte> keys) => Change(document =>
+    {
+        byte[] watched = WithDistance(keys);
+        if (watched.Length > ControllerTargets.Independent.Count)
+        {
+            throw new InvalidDataException($"At most {ControllerTargets.Independent.Count} keys can be watched at a time.");
+        }
+
+        if (document.Press is null || document.RapidTrigger is null)
+        {
+            throw new InvalidDataException("This profile's press distances can't be changed.");
+        }
+
+        foreach ((string other, string sends) in document.Remap is { } remap ? remap.ToArray() : [])
+        {
+            if (ControllerTargets.Independent.Contains(sends))
+            {
+                document.Remap!.Remove(other);
+            }
+        }
+
+        foreach ((int i, byte key) in watched.Index())
+        {
+            SetControllerKey(document, key, ControllerTargets.Independent[i]);
+            document.Press.Keys[Keys.Label(key)] = ShortestPress;
+            document.RapidTrigger.Remove(Keys.Label(key));
+        }
+
+        document.FlashTap = document.FlashTap is { IsOn: true } tap ? tap with { IsOn = false } : document.FlashTap;
+
+        // In a circle, one direction of a stick would change the other.
+        StickSettings square = StickSettings.Standard with { IsSquare = true };
+        document.Controller = ControllerSettings.Standard with { LeftStick = square, RightStick = square };
+    });
 
     public void SetFlashTap(FlashTapSettings settings) => Change(document => document.FlashTap = settings);
 
@@ -346,6 +431,25 @@ public sealed class ProfileEdits
         ProfileDocument copy = from.Copy();
         (to.Name, to.Lighting, to.Press, to.RapidTrigger, to.FlashTap, to.Indicators) = (copy.Name, copy.Lighting, copy.Press, copy.RapidTrigger, copy.FlashTap, copy.Indicators);
         (to.TapHold, to.Remap, to.Macros, to.TapLock, to.MultiAction) = (copy.TapHold, copy.Remap, copy.Macros, copy.TapLock, copy.MultiAction);
+        to.Controller = copy.Controller;
+    }
+
+    private void SetControllerKey(ProfileDocument document, byte key, string? target)
+    {
+        CheckActions(key);
+        string name = Keys.Label(key);
+        document.TapHold!.Remove(name);
+        document.Macros!.Remove(name);
+        document.MultiAction!.Remove(name);
+        document.TapLock = [.. document.TapLock!.Where(other => other != name)];
+        if (target is null)
+        {
+            document.Remap!.Remove(name);
+        }
+        else
+        {
+            document.Remap![name] = target;
+        }
     }
 
     private FnTable Fn => Model.Fn;
@@ -435,6 +539,8 @@ public sealed class ProfileEdits
         document.MultiAction = IsBack("multiAction") ? original.MultiAction : document.MultiAction;
         document.TapLock = document.TapLock is not null && original.TapLock is not null && document.TapLock.Order().SequenceEqual(original.TapLock.Order())
             ? original.TapLock : document.TapLock;
+
+        document.Controller = original.Controller is null && document.Controller == ControllerSettings.Standard ? null : document.Controller;
 
         // Comparing as JSON ignores the order of an object's properties.
         bool IsBack(string section) => document.SectionText(section) is { } now && original.SectionText(section) is { } then

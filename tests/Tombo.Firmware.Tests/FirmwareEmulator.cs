@@ -11,13 +11,15 @@ public sealed class FirmwareCrashedException(string message) : Exception(message
 /// The keyboard's own firmware 2.0.70 in an emulator. Real: everything it does with a command, its files on 1 MiB of storage, loading
 /// profiles, key actions and lighting, and drawing. Not there: USB, key scanning and timing. Waits for hardware are skipped, and its
 /// clocks only move when a method here moves them. The addresses are only right for this version.
+/// How far a key is pressed is set here as well, in place of its sensor.
 /// </summary>
 internal sealed class FirmwareEmulator : IDisposable
 {
     private const uint Program = 0x08006000, Return = 0x08100000, StackTop = 0x20018c00;
     private const uint Request = 0x2001fe00, Answer = 0x20011710, State = 0x2000b604, ProfileSetting = 0x2000b843;
     private const uint LayerSlots = 0x2001193c, Lights = 0x20011954, FrameClock = 0x2000d298, SharedBuffer = 0x200111c8, FileTable = 0x200107b0, KeyStates = 0x2000e068;
-    private const int StorageSize = 0x100000, BlockSize = 0x1000, KeyStateSize = 48;
+    private const int StorageSize = 0x100000, BlockSize = 0x1000, KeyStateSize = 48, KeyCount = 78;
+    private const ushort AtRest = 1000, Span = 5000;
 
     /// <summary>For one call, because the firmware can loop forever. A limit in time would make every call 15 ms slower.</summary>
     private const long MaxInstructions = 60_000_000, MaxFrameInstructions = 3_000_000;
@@ -34,7 +36,7 @@ internal sealed class FirmwareEmulator : IDisposable
     private Unicorn _cpu;
     private Exception? _failure;
     private string? _crash;
-    private bool _isTyping;
+    private bool _isTyping, _isMeasuring, _isScanHooked;
 
     /// <summary>A keyboard with factory settings.</summary>
     public FirmwareEmulator()
@@ -143,12 +145,106 @@ internal sealed class FirmwareEmulator : IDisposable
         return (state[26], state[31]);
     }
 
+    /// <summary>Gives every key a calibration, as if it had been pressed down once. The keyboard must load its profile after this.</summary>
+    public void Calibrate()
+    {
+        foreach (byte key in Tombo.Formats.KeyboardModel.Clipper.Iso.Keys)
+        {
+            uint state = StateOf(key);
+            Set(state, 1);
+            SetWord(state + 2, AtRest);
+            SetWord(state + 4, AtRest + Span);
+            Set(state + 8, Span / 100);
+            Set(state + 9, (byte)KindOf(key));
+        }
+    }
+
+    /// <summary>There are three tables of distances, and the firmware knows which one fits the switch of each key.</summary>
+    public int KindOf(int key) => (int)(Call(0x08029f3c, (StateOf(key) - KeyStates) / KeyStateSize) & 0xff);
+
+    /// <summary>Sets what a key's sensor says, from 0 at rest to 1 at the bottom.</summary>
+    public void SetDepth(int key, double signal) => SetWord(StateOf(key) + 10, (ushort)(AtRest + Math.Round(signal * Span)));
+
+    /// <summary>The signal at this many tenths of a millimetre, as the press distance of a key there has it.</summary>
+    public double SignalAt(int key, byte tenths)
+    {
+        uint state = StateOf(key);
+        byte[] before = Read(state, KeyStateSize);
+        Call(0x0800c7a0, (state - KeyStates) / KeyStateSize, tenths);
+        double signal = (Word(state + 18) - AtRest) / (double)Span;
+        _cpu.MemWrite(state, before);
+        return signal;
+    }
+
+    /// <summary>Turns Rapid Trigger on for a key until the next profile is loaded. Distances in tenths of a millimetre.</summary>
+    public void SetRapidTrigger(int key, bool isContinuous, int start, int press, int release)
+    {
+        uint state = StateOf(key);
+        byte[] values = [isContinuous ? (byte)3 : (byte)1, (byte)start, (byte)press, (byte)release, 0, 0];
+        _cpu.MemWrite(state + 30, values);
+        Set(state, 1);
+    }
+
+    /// <summary>Lets the firmware decide whether a key at its depth counts as pressed. Nothing is sent.</summary>
+    public bool Scan(int key)
+    {
+        if (!_isScanHooked)
+        {
+            _isScanHooked = true;
+            foreach (uint address in (uint[])[0x080174a0, 0x08018984])
+            {
+                Hook(address, () =>
+                {
+                    if (_isMeasuring)
+                    {
+                        _cpu.RegWrite(Arm.UC_ARM_REG_PC, Register(Arm.UC_ARM_REG_LR));
+                    }
+                });
+            }
+        }
+
+        uint state = StateOf(key);
+        byte position = (byte)((state - KeyStates) / KeyStateSize);
+        SetWord(0x20012e43, (ushort)(position | (position << 8)));
+        Set(0x200137c8, 1);
+        Set(0x200137c9, 0);
+        _isMeasuring = true;
+        Call(0x0801fb50);
+        _isMeasuring = false;
+        return Byte(state) != 1;
+    }
+
+    /// <summary>What it would send as a controller: buttons, the two triggers, and the left and right stick with right and up as positive.</summary>
+    public (ushort Buttons, byte LeftTrigger, byte RightTrigger, short LeftX, short LeftY, short RightX, short RightY) Controller()
+    {
+        const uint Report = 0x2000f159;
+        Call(0x0801674c);
+        return (Word(Report + 2), Byte(Report + 4), Byte(Report + 5), (short)Word(Report + 6), (short)Word(Report + 8), (short)Word(Report + 10), (short)Word(Report + 12));
+    }
+
+    /// <summary>The kinds of USB interface it would offer after a restart.</summary>
+    public IReadOnlyList<(byte Class, byte Subclass, byte Protocol)> UsbInterfaces()
+    {
+        Call(0x08026a30);
+        byte[] text = Read(0x200000b4, 512);
+        var found = new List<(byte, byte, byte)>();
+        for (int at = 0; at < BitConverter.ToUInt16(text, 2) && text[at] > 0; at += text[at])
+        {
+            if (text[at + 1] == 4)
+            {
+                found.Add((text[at + 5], text[at + 6], text[at + 7]));
+            }
+        }
+
+        return found;
+    }
+
     /// <summary>Cuts the power and starts it again with the same storage.</summary>
     public void Replug()
     {
         byte profile = _crash is null ? Byte(ProfileSetting) : (byte)1;
         _cpu.Close();
-        (_crash, _isTyping) = (null, false);
+        (_crash, _isTyping, _isScanHooked) = (null, false, false);
         _cpu = Start(profile == 0 ? (byte)1 : profile);
     }
 
@@ -243,7 +339,7 @@ internal sealed class FirmwareEmulator : IDisposable
                 Hook(address, () => _typed.Add((what, (ushort)Register(Arm.UC_ARM_REG_R0))));
             }
 
-            for (uint i = 0; i < 90; i++)
+            for (uint i = 0; i < KeyCount; i++)
             {
                 Set(KeyStates + (KeyStateSize * i), 1);
             }
@@ -303,6 +399,10 @@ internal sealed class FirmwareEmulator : IDisposable
     }
 
     private uint Register(int register) => (uint)_cpu.RegRead(register);
+
+    private uint StateOf(int key) => KeyStates + (KeyStateSize * (Call(0x08011cd8, (uint)key) & 0xff));
+
+    private void SetWord(uint address, ushort value) => _cpu.MemWrite(address, BitConverter.GetBytes(value));
 
     private byte Byte(uint address) => Read(address, 1)[0];
 

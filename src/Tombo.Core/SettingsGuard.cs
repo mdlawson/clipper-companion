@@ -23,10 +23,10 @@ internal sealed class SettingsGuard : IWriteGuard
     {
         ArgumentNullException.ThrowIfNull(backup);
         _model = backup.Contents.Model;
-        PropertyChange[] all = [.. plan.Properties, .. plan.GameRate, .. plan.BoardRate is { } rate ? [rate] : (PropertyChange[])[]];
+        PropertyChange[] all = [.. plan.Properties, .. plan.GameRate, .. plan.BoardRate is { } rate ? [rate] : (PropertyChange[])[], .. plan.Controller is { } controller ? [controller] : (PropertyChange[])[]];
         bool isFileKnown = plan.GameFile is null || (plan.GameFile is [0x63, 0, ..] && plan.GameFile.Length <= SaveGuard.MaxFileLength
             && backup.Contents.Files.GetValueOrDefault(StoredSettings.GameFileId)?.Length == plan.GameFile.Length);
-        if (!isFileKnown || !all.All(IsPossible) || all.DistinctBy(change => change.Id).Count() != all.Length)
+        if (!isFileKnown || (plan.BoardRate is not null && plan.Controller is not null) || !all.All(IsPossible) || all.DistinctBy(change => change.Id).Count() != all.Length)
         {
             throw new ArgumentException("These settings can't be written safely.");
         }
@@ -75,6 +75,7 @@ internal sealed class SettingsGuard : IWriteGuard
             257 => isSmall && value <= 2,
             228 or 258 => change.Value[3] == 0,
             259 or 260 => isSmall && value <= 255 && !_model.KeysWithoutFlashTap.Contains((byte)value) && _model.Keys.Contains((byte)value),
+            282 => isSmall && value <= 15 && (value & 3) != 3 && _model.HasController,
             _ => false,
         };
     }

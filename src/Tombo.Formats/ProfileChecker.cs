@@ -13,14 +13,15 @@ public static class ProfileChecker
     {
         ["rapidTrigger"] = ["press", "release", "continuous"], ["tapHold"] = ["tap", "hold", "holdMs", "holdOnOtherKey"],
         ["macros"] = ["steps", "text", "whileHeld"], ["multiAction"] = ["deepAt", "actions"],
+        ["controller"] = ["curve", "points", "square", "deeperWins", "diagonal"],
     };
 
     private static readonly Dictionary<string, string[]> SectionNames = new()
     {
-        ["lighting"] = ["keys", "layers"], ["pressDistance"] = ["default", "keys"], ["flashTap"] = ["on", "keys", "mode", "colour"],
+        ["lighting"] = ["keys", "layers"], ["pressDistance"] = ["default", "keys"], ["flashTap"] = ["on", "keys", "mode", "colour"], ["controller"] = ["leftStick", "rightStick", "leftTrigger", "rightTrigger"],
     };
 
-    private static readonly string[] ByKey = ["rapidTrigger", "indicators", "tapHold", "remap", "macros", "multiAction"];
+    private static readonly string[] ByKey = ["rapidTrigger", "indicators", "tapHold", "remap", "macros", "multiAction", "controller"];
     private static readonly string[] LayerNames = ["effect", "flags", "speed", "direction", "colours", "keys"];
 
     /// <summary>What is wrong, with the place in front. Empty when the app can open the file for <paramref name="basis"/>.</summary>
@@ -124,6 +125,11 @@ public static class ProfileChecker
         if (SectionNames.TryGetValue(name, out string[]? known))
         {
             problems = [.. problems, .. Unknown(name, value, known)];
+            if (name == "controller")
+            {
+                return [.. problems, .. value.EnumerateObject().SelectMany(entry => Unknown($"{name}: {entry.Name}", entry.Value, entry.Name.EndsWith("Trigger", StringComparison.Ordinal) ? EntryNames[name][..2] : EntryNames[name]))];
+            }
+
             if (name != "flashTap" && value.TryGetProperty("keys", out JsonElement keys) && keys.ValueKind == JsonValueKind.Object)
             {
                 problems = [.. problems, .. Twice($"{name}: ", keys.EnumerateObject())];

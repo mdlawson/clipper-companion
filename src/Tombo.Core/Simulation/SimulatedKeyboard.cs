@@ -199,7 +199,7 @@ public sealed class SimulatedKeyboard : KeyboardConnector
     public void SwitchProfile(int position) => Properties[KeyboardSettings.ActiveProfileProperty] = [(byte)position, 0, 0, 0];
 
     /// <summary>A real keyboard may restart when it gets a new polling rate.</summary>
-    internal bool RestartsForPollingRate { get; set; }
+    internal bool RestartsForUsb { get; set; }
 
     /// <summary>Lets time pass. After 120 ticks without a command it ends the session and goes back to normal mode.</summary>
     internal void Wait(int ticks)

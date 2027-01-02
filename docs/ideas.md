@@ -26,6 +26,14 @@ Left out on purpose: the PC would still see Ctrl, Alt or Shift.
 
 Property 74 says what is blocked while property 69 is on. Add up: 1 Win keys, 2 Alt+Tab, 4 Alt+F4, 8 Shift+Tab. (emulated, except 4)
 
+## The controller on a real keyboard
+
+Built, and refused there by `NewKinds`. What it needs first:
+
+1. A way back when USB no longer works with the controller on: does a factory reset with the keyboard's own keys clear property 282, and does it work without a PC?
+2. The maintainer's yes to trying exactly that, and a full backup.
+3. Then, in steps: turn it on with no keys on it and see whether the keyboard still types and Windows shows a controller, turn it off, and only then try keys and the live view.
+
 ## Changing the profile from the PC
 
 Property 110 is the position of the profile in use, from 0. Writing it only stores the number: the keyboard loads that profile when it goes from

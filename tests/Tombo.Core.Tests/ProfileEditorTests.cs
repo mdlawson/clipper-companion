@@ -179,7 +179,7 @@ public class ProfileEditorTests
     [InlineData("")]
     [InlineData("[]")]
     [InlineData("{\"format\":\"tombo-backup\",\"version\":1}")]
-    [InlineData("{\"format\":\"tombo-profile\",\"version\":3}")]
+    [InlineData("{\"format\":\"tombo-profile\",\"version\":4}")]
     [InlineData("{\"format\":\"tombo-profile\",\"version\":1,\"extra\":1}")]
     [InlineData("{\"format\":\"tombo-profile\",\"version\":1,\"tapHold\":[]}")]
     [InlineData("{\"format\":\"tombo-profile\",\"version\":1,\"pressDistance\":{\"default\":\"2\"}}")]

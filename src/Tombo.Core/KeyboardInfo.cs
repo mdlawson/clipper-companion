@@ -27,7 +27,7 @@ public sealed record KeyboardInfo(
         string? firmware = Firmware(session.GetProperty(FirmwareProperty));
 
         var properties = new Dictionary<ushort, byte[]>();
-        foreach (ushort id in (ushort[])[KeyboardSettings.LayoutProperty, KeyboardSettings.ActiveProfileProperty, .. StoredSettings.BoardProperties, .. StoredSettings.GameProperties])
+        foreach (ushort id in (ushort[])[KeyboardSettings.LayoutProperty, KeyboardSettings.ActiveProfileProperty, .. StoredSettings.PropertiesOf(session.Model)])
         {
             if (session.GetProperty(id) is { } setting)
             {

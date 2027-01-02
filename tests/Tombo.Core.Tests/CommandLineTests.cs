@@ -35,6 +35,9 @@ public sealed partial class CommandLineTests : IDisposable
             Assert.Equal((section, 0, ""), (section, code, errors));
         }
 
+        string controller = Assert.Single(examples, match => match.Groups[1].Value == "controller").Groups[2].Value;
+        Assert.Equal(0, Run("check", Save(File($"\"controller\": {controller}, \"remap\": {{ \"W\": \"Left stick up\" }}", version: 3))).Code);
+
         string layer = LayerPattern().Match(help).Value;
         Assert.Equal(0, Run("check", Save(File($"\"lighting\": {{ \"layers\": [{layer}] }}"))).Code);
     }
@@ -46,7 +49,9 @@ public sealed partial class CommandLineTests : IDisposable
         Assert.All(Keys.SendNames, name => Assert.Contains(name, help));
         Assert.All(KeyboardModel.Clipper.Iso.Keys.Select(Keys.Label), name => Assert.Contains(name, help));
         Assert.All(AnimatedEffect.All, effect => Assert.Contains($"\"{effect.Name}\"", help));
-        Assert.All((string[])["name", "note", "sources", "programs"], section => Assert.Contains($"\n\"{section}\" ", help));
+        Assert.All(ControllerTargets.Names, name => Assert.Contains(name, help));
+        Assert.DoesNotContain("controller", Run("help", "format", "--keyboard=vanguard-pro-96").Output, StringComparison.OrdinalIgnoreCase);
+        Assert.All((string[])["name", "note", "sources", "programs", "controller"], section => Assert.Contains($"\n\"{section}\" ", help));
     }
 
     [Fact]
@@ -76,7 +81,7 @@ public sealed partial class CommandLineTests : IDisposable
     [InlineData("""{ "format": "tombo-profile", "version": 2, }""", "not valid JSON, near line 1")]
     [InlineData("[]", "not a Tombo profile file")]
     [InlineData("""{ "format": "tombo-backup", "version": 1 }""", "not a Tombo profile file")]
-    [InlineData("""{ "format": "tombo-profile", "version": 3 }""", "newer version")]
+    [InlineData("""{ "format": "tombo-profile", "version": 4 }""", "newer version")]
     [InlineData("""{ "format": "tombo-profile", "version": 1, "note": "Why" }""", "\"version\": 2")]
     [InlineData("""{ "format": "tombo-profile", "version": 2, "remap": { "W": "A", "w": "B" } }""", "there twice")]
     [InlineData("""{ "format": "tombo-profile", "version": 2, "remap": { "W": "A" }, "tapLock": ["W"] }""", "both remap and Tap Lock")]
@@ -197,7 +202,7 @@ public sealed partial class CommandLineTests : IDisposable
         Assert.DoesNotContain("no press distance", Run("help", "format").Output);
     }
 
-    private static string File(string sections) => $"{{ \"format\": \"tombo-profile\", \"version\": 2, {sections} }}";
+    private static string File(string sections, int version = 2) => $"{{ \"format\": \"tombo-profile\", \"version\": {version}, {sections} }}";
 
     private string Save(string text)
     {

@@ -62,6 +62,42 @@ public sealed class AppOnFirmwareTests : IDisposable
         AssertHealthy(keyboard, layers: 1);
     }
 
+    /// <summary>Everything that a profile can say about a controller, with a key for each of its 25 parts.</summary>
+    [FirmwareFact]
+    public void ASavedControllerRuns()
+    {
+        using var keyboard = new FirmwareKeyboard();
+        Backup before = Read(keyboard);
+        ushort id = FileReferences.ProfileIds(before.Files[15])[0];
+        StoredProfile old = Profile(before, id);
+        var edits = new ProfileEdits(old);
+        foreach ((int i, string target) in ControllerTargets.Names.Index())
+        {
+            edits.SetControllerKeys([(byte)(4 + i)], target);
+        }
+
+        (int, int)[] points = [.. Enumerable.Range(0, 15).Select(i => (i, i * 2)), (100, 100)]; // the most that fit
+        var custom = new ControllerCurve("custom", points);
+        edits.SetController(_ => new ControllerSettings(new StickSettings(custom, true, true, 30), new StickSettings(custom), custom, custom));
+        StoredProfile wanted = edits.Build();
+        SaveResult result = Saver(keyboard).Save(id, old, wanted);
+        Assert.Equal((SaveOutcome.Saved, null, false), (result.Outcome, result.Problem, result.IsModeUncertain));
+        StoredProfile stored = Profile(Read(keyboard), id);
+        Assert.Empty(stored.DifferencesFrom(wanted));
+        Assert.Equal(edits.Document.ToJson(), stored.Document.ToJson());
+        AssertHealthy(keyboard, layers: 1);
+
+        FirmwareEmulator emulator = keyboard.Emulator;
+        Assert.Equal([("down", 4)], emulator.Press(4).Distinct()); // the controller is off, so its keys type. It says so twice, which changes nothing
+        Assert.True(emulator.IsDown(4));
+        emulator.Release(4);
+        Assert.False(emulator.IsDown(4));
+        result = Saver(keyboard).Save(id, stored, ProfileEditor.Apply(stored, new ProfileDocument { Remap = [], Controller = ControllerSettings.Standard }));
+        Assert.Equal((SaveOutcome.Saved, null), (result.Outcome, result.Problem));
+        AssertHealthy(keyboard, layers: 1);
+        Assert.Equal(ControllerSettings.Standard, Profile(Read(keyboard), id).Document.Controller);
+    }
+
     /// <summary>The second one repeats in 16 blocks, the most that work. J is 13, 3 is 32, 4 is 33 and 5 is 34.</summary>
     [FirmwareTheory]
     [InlineData(1, false)]

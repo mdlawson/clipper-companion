@@ -128,6 +128,8 @@ public static class SettingsChanges
         Add("Scroll Lock light", was.ScrollLock, lights.ScrollLock, OnOff);
         Add("Rapid Trigger light", was.RapidTrigger, lights.RapidTrigger, OnOff);
         Add("Polling rate", oldBoard.PollingRate, newBoard.PollingRate, value => $"{value} Hz");
+        Add("Controller", oldBoard.Controller, newBoard.Controller, mode => !mode!.IsOn ? "off"
+            : $"{(mode.Type == ControllerMode.Xbox ? "as an Xbox controller" : "as a standard gamepad")}. Its keys {(mode.KeysAlsoType ? "also type" : "don't type")}, and the other keys {(mode.OthersType ? "still type" : "do nothing")}");
         Add("Game Mode light", oldGame.Light?.IsOn, newGame.Light?.IsOn, OnOff);
         if (newGame.Light is { } light && oldGame.Light?.Colour != light.Colour)
         {

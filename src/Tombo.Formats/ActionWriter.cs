@@ -46,7 +46,11 @@ internal static partial class ActionWriter
         ];
     }
 
-    public static KeyAction Remap(ushort flags, string to) => new(flags, AssignmentReader.SendOptions, 0, Sends(to));
+    public static KeyAction Remap(ushort flags, string to) => ControllerTargets.NumberOf(to) is not { } target
+        ? new(flags, AssignmentReader.SendOptions, 0, Sends(to))
+        : flags == AssignmentReader.OwnFlags
+            ? new(flags, AssignmentReader.SendOptions, 0, [0x6e, 7, 5, 0, 0, 0, 0, 0, (byte)target, 0])
+            : throw new InvalidDataException($"\"{to}\" can't be used with Fn.");
 
     public static KeyAction TapLock(byte key) => new(
         AssignmentReader.OwnFlags, AssignmentReader.TapLockOptions, AssignmentReader.TapLockDelay,

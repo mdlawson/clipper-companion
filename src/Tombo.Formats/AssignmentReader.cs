@@ -134,6 +134,12 @@ internal static class AssignmentReader
                 return new RemapBinding(action.Sends);
             }
 
+            // Only what a key does on its own. With Fn, or as one of several actions, nobody has checked it.
+            if (action is { Flags: OwnFlags, Options: SendOptions, ControllerTarget: not null })
+            {
+                return new RemapBinding(action.ControllerTarget);
+            }
+
             // One that stops when the key is let go, but does not repeat, plays once like any other. Earlier versions of this app stored those.
             // One that repeats and does not stop then is not something this app knows.
             bool isWhileHeld = (action.Options & WhileHeldOption) != 0;
@@ -214,6 +220,8 @@ internal static class AssignmentReader
     {
         public string? Sends { get; private init; }
 
+        public string? ControllerTarget { get; private init; }
+
         public IReadOnlyList<string>? MacroSteps { get; private init; }
 
         /// <summary>The macro starts again at its end.</summary>
@@ -238,6 +246,7 @@ internal static class AssignmentReader
             return new RawAction(U16(data, 0), BinaryPrimitives.ReadUInt32LittleEndian(data[4..]), U16(data, 8), kind)
             {
                 Sends = file is [0x6e, 0x07, ..] ? ReadRemap(file) : null,
+                ControllerTarget = file is [0x6e, 0x07, 5, _, _, _, _, _, var low, 0] && low < ControllerTargets.Names.Count ? ControllerTargets.Names[low] : null,
                 MacroSteps = file is [0xac, 0x30, ..] ? ReadMacro(file, out isRepeated) : null,
                 IsRepeated = isRepeated,
                 Text = file is [0xac, 0x03, ..] ? ReadText(file) : null,

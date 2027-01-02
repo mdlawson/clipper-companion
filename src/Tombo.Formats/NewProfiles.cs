@@ -20,6 +20,7 @@ public static class NewProfiles
             """);
         document.Name = name;
         document.FlashTap = basis.Document.FlashTap is { } flashTap ? flashTap with { IsOn = false } : null;
+        document.Controller = basis.Document.Controller is null ? null : ControllerSettings.Standard;
         return ProfileEditor.Apply(basis, document);
     }
 

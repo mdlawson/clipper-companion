@@ -16,13 +16,15 @@ public static class NewKinds
     public const string Profiles = "creating and deleting profiles";
     public const string Order = "the order of the profiles";
     public const string ActiveProfile = "the profile in use";
+    public const string Controller = "controller keys and settings";
+    public const string ControllerSwitch = "whether the keyboard is a controller";
     public const string AutomaticSwitching = "switching to the profile of a game";
 
     /// <summary>
     /// What a real keyboard refuses. Each line stands alone: remove one only after such a yes to exactly that kind, together with its
     /// line in NewKindsTests. The savers and the connection both follow this list, and then the guided test offers the kind.
     /// </summary>
-    public static IReadOnlyList<string> Refused { get; } = [];
+    public static IReadOnlyList<string> Refused { get; } = [Controller, ControllerSwitch];
 
     /// <summary>Why no profile can be created or deleted on a real keyboard yet, or null.</summary>
     public static string? ListProblem => Refused.Contains(Profiles) ? "Profiles can't be created or deleted on a real keyboard yet." : null;
@@ -40,13 +42,17 @@ public static class NewKinds
         .. before.HasSame("lighting", after) || !HasKeyEffects(after) ? (string[])[] : [KeyEffects],
         .. before.HasSame("macros", after) ? (string[])[] : [Macros],
         .. before.HasSame("multiAction", after) ? (string[])[] : [SeveralActions],
+        .. before.HasSame("controller", after) && ControllerKeys(before).SequenceEqual(ControllerKeys(after)) ? (string[])[] : [Controller],
     ];
 
     /// <summary>Why this profile can't be created on a real keyboard yet, or null.</summary>
-    public static string? ProblemOf(StoredProfile created) => ListProblem ?? ProblemOf(new ProfileDocument(), created.Document);
+    public static string? ProblemOf(StoredProfile created) => ListProblem ?? ProblemOf(new ProfileDocument { Controller = created.Document.Controller == ControllerSettings.Standard ? ControllerSettings.Standard : null }, created.Document);
 
     /// <inheritdoc cref="ProblemOf(ProfileDocument, ProfileDocument)"/>
     public static string? ProblemOf(SettingsPlan plan) => Problem(plan.Kinds);
+
+    private static IEnumerable<(string, string)> ControllerKeys(ProfileDocument document) =>
+        (document.Remap ?? []).Where(entry => ControllerTargets.IsTarget(entry.Value)).Select(entry => (entry.Key, entry.Value)).Order();
 
     // One effect on all keys was seen working on a real keyboard.
     private static bool HasKeyEffects(ProfileDocument document) =>

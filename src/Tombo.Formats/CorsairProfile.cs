@@ -29,6 +29,11 @@ public static class CorsairProfile
     /// <param name="firmware">The keyboard's firmware version, like "2.0.70".</param>
     public static string Write(StoredProfile profile, string firmware)
     {
+        if (profile.Document.UsesController)
+        {
+            throw new InvalidDataException("Corsair's own profile files have no place for a controller. This app's own files do.");
+        }
+
         string text = ToText(null);
         using JsonDocument json = JsonDocument.Parse(text);
         return ToText(ChecksumOf(json.RootElement));

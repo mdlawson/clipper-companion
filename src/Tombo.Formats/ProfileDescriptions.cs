@@ -6,6 +6,10 @@ public enum ProfileView
     Assignments,
     Press,
 
+    /// <summary>The press distances, to try others.</summary>
+    Live,
+    Controller,
+
     /// <summary>The key assignments with Fn held.</summary>
     FnLayer,
 }
@@ -43,7 +47,7 @@ public static class ProfileDescriptions
                 .. (profile.Lighting.Value?.Layers ?? []).SelectMany((layer, i) => ProblemOf($"lighting layer {i + 1}", layer)),
                 .. ProblemOf("indicator lights", profile.Properties),
             ],
-            ProfileView.Assignments or ProfileView.FnLayer => [.. ProblemOf("key assignments", profile.Assignments), .. ProblemOf("list of keys that are off", profile.KeySwitches)],
+            ProfileView.Assignments or ProfileView.FnLayer or ProfileView.Controller => [.. ProblemOf("key assignments", profile.Assignments), .. ProblemOf("list of keys that are off", profile.KeySwitches)],
             _ =>
             [
                 .. ProblemOf("press distances", profile.Press), .. ProblemOf("release distances", profile.Release),
@@ -65,6 +69,7 @@ public static class ProfileDescriptions
         {
             ProfileView.Lighting => LightingCaption(profile, key),
             ProfileView.Assignments => (AssignmentCaption(profile, key), null),
+            ProfileView.Controller => (ControllerCaption(profile, key), null),
             _ => (PressCaption(profile, key), (Rgba?)null),
         };
         string spoken = caption.Length == 0 ? "" : ", " + caption.Replace("\n", ", ");
@@ -76,6 +81,7 @@ public static class ProfileDescriptions
         ProfileView.Lighting => LightingDetails(profile, key),
         ProfileView.Assignments => AssignmentDetails(profile, key),
         ProfileView.FnLayer => FnDetails(profile, key),
+        ProfileView.Controller => ControllerDetails(profile, key),
         _ => PressDetails(profile, key),
     };
 
@@ -88,6 +94,7 @@ public static class ProfileDescriptions
             ProfileView.Lighting => LightingSummary(profile, board),
             ProfileView.Assignments => AssignmentSummary(profile, board),
             ProfileView.FnLayer => FnSummary(profile, board),
+            ProfileView.Controller => ControllerSummary(profile, board),
             _ => PressSummary(profile, board),
         };
     }
@@ -281,6 +288,30 @@ public static class ProfileDescriptions
         return details;
 
         static string Count(int keys) => keys switch { 0 => "No keys", 1 => "1 key", _ => $"{keys} keys" };
+    }
+
+    // The controller
+
+    private static string? ControllerPart(Profile profile, byte key) => BindingsOf(profile, key)?.Own is RemapBinding { Sends: var sends } && ControllerTargets.IsTarget(sends) ? sends : null;
+
+    private static string ControllerCaption(Profile profile, byte key) =>
+        profile.Assignments.Value is null ? "?" : ControllerPart(profile, key)?.Replace("Controller ", "", StringComparison.Ordinal) ?? "";
+
+    private static List<Detail> ControllerDetails(Profile profile, byte key) =>
+        profile.Assignments.Value is null ? [new("On the controller", Unreadable)]
+        : ControllerPart(profile, key) is not { } part ? [new("On the controller", "No")]
+        : [new("On the controller", part), new("Sends", ControllerTargets.IsAnalog(part) ? "How far the key is pressed, from its press distance to the bottom" : "Only whether the key is pressed")];
+
+    private static List<Detail> ControllerSummary(Profile profile, IReadOnlySet<byte> board)
+    {
+        if (profile.Assignments.Value is null)
+        {
+            return [new("On the controller", Unreadable)];
+        }
+
+        ILookup<string?, byte> keys = board.Order().ToLookup(key => ControllerPart(profile, key));
+        Detail[] parts = [.. ControllerTargets.Names.Where(keys.Contains).Select(name => new Detail(name, string.Join(", ", keys[name].Select(Keys.SpokenName))))];
+        return parts.Length > 0 ? [.. parts] : [new("On the controller", "No keys")];
     }
 
     // Key assignments with Fn

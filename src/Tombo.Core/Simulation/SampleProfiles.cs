@@ -77,6 +77,11 @@ internal static class SampleProfiles
             properties.Remove(278);
         }
 
+        if (keyboard.Model.HasController)
+        {
+            properties[282] = [0, 0, 0, 0];
+        }
+
         properties[228] = [0, 0, 0xff, 0];
         properties[258] = [0xff, 0xa0, 0, 0];
     }

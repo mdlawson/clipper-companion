@@ -52,7 +52,7 @@ public sealed record MacroSettings(IReadOnlyList<string>? Steps, string? Text, b
 public sealed record MultiActionSettings(double DeepAt, IReadOnlyList<(string Key, string When)> Actions);
 
 /// <summary>
-/// The editable form of a profile, and the tombo file format, versions 1 and 2. Version 2 adds what only a suggested profile has.
+/// The editable form of a profile, and the tombo file format, versions 1 to 3. Version 2 adds what only a suggested profile has, and version 3 the controller.
 /// A section that is null is left as it is on the keyboard. Names like "Fn+A" mean the key with Fn held.
 /// </summary>
 public sealed partial class ProfileDocument
@@ -83,6 +83,9 @@ public sealed partial class ProfileDocument
 
     public KeyMap<MultiActionSettings>? MultiAction { get; set; }
 
+    /// <summary>Null when the profile says nothing about a controller. Then the keyboard uses <see cref="ControllerSettings.Standard"/>.</summary>
+    public ControllerSettings? Controller { get; set; }
+
     /// <summary>Why the profile is as it is, for the person who decides about it. Never stored on the keyboard, like the sources and programs.</summary>
     public string? Note { get; set; }
 
@@ -93,6 +96,12 @@ public sealed partial class ProfileDocument
     public IReadOnlyList<string>? Programs { get; set; }
 
     public bool IsSuggestion => Note is not null || Sources is not null || Programs is not null;
+
+    /// <summary>
+    /// Whether it has controller settings of its own, or keys that are part of a controller. Profiles can store the usual settings without anybody having
+    /// chosen them, and files of those stay as they were.
+    /// </summary>
+    public bool UsesController => (Controller is not null && Controller != ControllerSettings.Standard) || (Remap ?? []).Any(entry => ControllerTargets.IsTarget(entry.Value));
 
     /// <summary>False when the profile has key actions this app doesn't know. They are then kept exactly as they are.</summary>
     public bool CanChangeActions => TapHold is not null;
@@ -114,6 +123,7 @@ public sealed partial class ProfileDocument
         ("macros", Macros is null ? null : json => WriteMap(json, Macros, WriteMacro)),
         ("tapLock", TapLock is null ? null : json => WriteStrings(json, TapLock)),
         ("multiAction", MultiAction is null ? null : json => WriteMap(json, MultiAction, WriteMultiAction)),
+        ("controller", Controller is null ? null : json => Controller.Write(json)),
     ];
 
     // Not among the sections, so that they never count as a change of the profile.
@@ -135,7 +145,7 @@ public sealed partial class ProfileDocument
         {
             json.WriteStartObject();
             json.WriteString("format", Format);
-            json.WriteNumber("version", IsSuggestion ? 2 : 1); // earlier versions of the app open everything else
+            json.WriteNumber("version", UsesController ? 3 : IsSuggestion ? 2 : 1); // earlier versions of the app open everything else
             foreach ((string name, Action<Utf8JsonWriter>? write) in Sections.Concat(SuggestionSections))
             {
                 if (write is not null)
@@ -164,7 +174,7 @@ public sealed partial class ProfileDocument
                 throw new InvalidDataException("This is not a Tombo profile file.");
             }
 
-            if (version.GetDouble() is not (1 or 2))
+            if (version.GetDouble() is not (1 or 2 or 3))
             {
                 throw new InvalidDataException("This profile file is from a newer version of this app.");
             }
@@ -184,7 +194,7 @@ public sealed partial class ProfileDocument
                 });
             }
 
-            return document;
+            return document.UsesController && version.GetDouble() < 3 ? throw new InvalidDataException("A file with controller settings or controller keys needs \"version\": 3.") : document;
         }
         catch (JsonException e)
         {
@@ -224,6 +234,14 @@ public sealed partial class ProfileDocument
                     Optional(v, "steps") is { } steps ? Strings(steps) : null, Optional(v, "text") is { } typed ? Text(typed) : null, Flag(v, "whileHeld")));
                 break;
             case "tapLock": TapLock = Strings(value); break;
+            case "controller":
+                Controller = ControllerSettings.Read(value);
+                if (Controller.Problem is { } problem)
+                {
+                    throw new InvalidDataException(problem);
+                }
+
+                break;
             case "note":
                 Note = Text(value) is { Length: <= MaxNoteLength } note ? note : throw new InvalidDataException($"It can have {MaxNoteLength} characters at most.");
                 break;

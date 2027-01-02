@@ -15,7 +15,7 @@ public sealed record StoredPart(int At, string What, byte[] Bytes, IReadOnlyList
 /// </summary>
 public sealed class StoredProfile
 {
-    internal const int Actions = 6, Properties = 8, LightingList = 12, Switches = 14, Dial = 18, Press = 24, SecondPress = 26;
+    internal const int Actions = 6, Properties = 8, LightingList = 12, Switches = 14, Dial = 18, ControllerCurves = 20, Press = 24, SecondPress = 26;
     private const int NameLengthAt = 30, NameAt = 32;
 
     private static readonly (int At, byte First, byte? Second, string What)[] FixedParts =
@@ -50,7 +50,7 @@ public sealed class StoredProfile
     public string Name => Encoding.UTF8.GetString(Raw, NameAt, U16(Raw, NameLengthAt));
 
     /// <summary>The editable form. Don't change it: change a copy.</summary>
-    public ProfileDocument Document => _document ??= ProfileDocumentReader.Read(ToProfile(), Layout);
+    public ProfileDocument Document => _document ??= ReadDocument();
 
     /// <summary>Where the references after the name start.</summary>
     internal int End => EndOf(Raw);
@@ -159,7 +159,13 @@ public sealed class StoredProfile
             throw new InvalidDataException($"The file with the profile's settings for the {strange} is missing, or of a kind that this app does not know.");
         }
 
-        if (((int[])[10, 16, Dial, 20, 22, 28, end + 6]).Except(kept.Select(k => k.At)).Any(at => at + 2 <= raw.Length && U16(raw, at) != 0))
+        bool hasCurves = layout.Model.HasController && U16(raw, ControllerCurves) != 0;
+        if (hasCurves && !ControllerSettings.IsCurveFile(read(U16(raw, ControllerCurves))))
+        {
+            throw new InvalidDataException("The file with the profile's controller curves is missing, or of a kind that this app does not know.");
+        }
+
+        if (((int[])[10, 16, Dial, .. hasCurves ? (int[])[] : [ControllerCurves], 22, 28, end + 6]).Except(kept.Select(k => k.At)).Any(at => at + 2 <= raw.Length && U16(raw, at) != 0))
         {
             throw new InvalidDataException("The profile uses a kind of file this app does not know.");
         }
@@ -169,12 +175,21 @@ public sealed class StoredProfile
         if (donor is not null && ((int[])[Press, SecondPress]).Any(at => read(U16(raw, at)) is { } file && file is not [0x30, 0x00, ..]))
         {
             Dictionary<int, byte[]> standIns = StandInDistances(donor, end);
-            StoredPart[] others = [.. wanted.Where(w => !standIns.ContainsKey(w.At)).Select(w => ReadPart(raw, w, read)).OfType<StoredPart>()];
+            StoredPart[] others = [.. Curves(), .. wanted.Where(w => !standIns.ContainsKey(w.At)).Select(w => ReadPart(raw, w, read)).OfType<StoredPart>()];
             StoredPart[] all = [.. others.Concat(standIns.Select(s => new StoredPart(s.Key, wanted.First(w => w.At == s.Key).What, s.Value, []))).OrderBy(p => p.At)];
             return new StoredProfile(raw, all, layout) { HasStandInDistances = true };
         }
 
-        return new StoredProfile(raw, [.. wanted.Select(w => ReadPart(raw, w, read)).OfType<StoredPart>()], layout);
+        return new StoredProfile(raw, [.. Curves(), .. wanted.Select(w => ReadPart(raw, w, read)).OfType<StoredPart>()], layout);
+
+        StoredPart[] Curves() => hasCurves ? [new StoredPart(ControllerCurves, "controller curves", read(U16(raw, ControllerCurves))!, [])] : [];
+    }
+
+    private ProfileDocument ReadDocument()
+    {
+        ProfileDocument document = ProfileDocumentReader.Read(ToProfile(), Layout);
+        document.Controller = Layout.Model.HasController ? ControllerSettings.Read(Part(Properties)!.Bytes, Part(ControllerCurves)?.Bytes) : null;
+        return document;
     }
 
     // 2.0 mm to press and 1.9 mm to release. The second distances are the donor's.

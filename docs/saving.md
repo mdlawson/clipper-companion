@@ -50,7 +50,8 @@ The settings of the whole keyboard (brightness, Win lock, indicator lights, poll
 - `SettingsSaver` writes them. It needs a `SettingsApproval`, which only `MainPage.AskAndSaveSettingsAsync` makes, by the same rules as a `SaveApproval`. `SettingsGuard` allows exactly the writes of one `SettingsPlan`, each once.
 - `ProtocolChannel.ForSettings` also refuses a real keyboard while `NewKinds` has any of the kinds that the plan changes.
 - The order: file 72 and most properties in mode 2, then Game Mode's polling rate in mode 1 and only while Game Mode is off, then the keyboard's own polling rate. Web Hub writes them in the same modes.
-- The keyboard may restart when it gets a new polling rate, so a missing answer there is no fault. The app then waits and reads it again.
+- Whether the keyboard is a controller is written last, in mode 1, and never together with a polling rate. A real keyboard never gets it while `NewKinds` has it.
+- The keyboard may restart when it gets a new polling rate or becomes a controller, so a missing answer there is no fault. The app then waits and reads it again.
 - A plan has only what the person changed.
 - Calibration is left out on purpose: there is no known undo.
 

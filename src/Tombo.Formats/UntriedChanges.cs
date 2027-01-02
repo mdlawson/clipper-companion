@@ -6,8 +6,7 @@ namespace Tombo.Formats;
 /// </summary>
 public static class UntriedChanges
 {
-    // Empty: the last kind, effects on chosen keys, worked on 29 December 2026.
-    private static readonly string[] ForProfiles = [];
+    private static readonly string[] ForProfiles = [NewKinds.Controller];
 
     /// <summary>What a change of a profile has that was never tried.</summary>
     public static IReadOnlyList<string> Of(ProfileDocument before, ProfileDocument after) => [.. NewKinds.KindsOf(before, after).Intersect(ForProfiles)];
@@ -16,6 +15,9 @@ public static class UntriedChanges
     public static string OfModel(KeyboardModel model) => model.IsTried ? ""
         : $"This was only checked by running the {model.Name}'s firmware {model.Firmware} on a PC. That leaves out its real storage, USB and timing, so a fault that freezes the keyboard could have been missed. "
             + "Nobody can promise that a frozen one can be brought back. A complete backup is saved first, but it only helps while the keyboard still answers.";
+
+    /// <summary>What a change of the settings has that was never tried.</summary>
+    public static IReadOnlyList<string> Of(SettingsPlan plan) => [.. plan.Kinds.Intersect([NewKinds.ControllerSwitch])];
 
     // Empty: the last kind, switching for games, worked on 31 December 2026.
     private static readonly string[] OfTheList = [];

@@ -75,7 +75,7 @@ internal static class HelpTexts
             "indicators", change only what they name. In a new profile, a missing section is plain: standard keys, 2.0 mm, no Rapid Trigger, a moving rainbow.
 
             "format"          "tombo-profile"
-            "version"         2. Use 1 only without "note", "sources" and "programs".
+            "version"         2. Use 1 only without "note", "sources" and "programs".{{(model.HasController ? " Use 3 with \"controller\" or a part of a controller in \"remap\"." : "")}}
             "name"            1 to {{model.MaxNameBytes}} letters. Accented letters and symbols count as two or more.
 
             About the suggestion. The person sees it, and it is never stored on the keyboard.
@@ -108,7 +108,7 @@ internal static class HelpTexts
                               Steps: a key with "down" or "up", or a wait of 1 to 60000 ms. Each key that goes down must go up. Up to 400 steps, or about 60 with "whileHeld", which
                               repeats them. Or "text": up to 200 plain letters and signs. Many games forbid macros.
 
-            Lighting. At most {{LightingLimits.MaxLayers}} different looks (colours and effects) in one profile.
+            {{Controller(model)}}Lighting. At most {{LightingLimits.MaxLayers}} different looks (colours and effects) in one profile.
             "lighting"        { "keys": { "W": "#ff8000" } }
                               One still colour for each key. Keys that aren't named have no light.
                               Or { "layers": [ ... ] } for effects that move. The first layer with a key is the one that shows there. Each layer needs all of these:
@@ -125,9 +125,21 @@ internal static class HelpTexts
             These keys have a fixed function with Fn: {{List(model.Iso.Keys.Where(model.Fn.IsFixed).Order().Select(Keys.Label))}}.{{WithoutDistance(model)}}
             What a key can send
               {{Wrap(Keys.SendNames)}}
+            {{(model.HasController ? $"Parts of a controller, in \"remap\" without Fn only\n  {Wrap(ControllerTargets.Names)}\n" : "")}}
 
             """.ReplaceLineEndings("\n");
     }
+
+    private static string Controller(KeyboardModel model) => !model.HasController ? "" : $$"""
+        The keyboard as a game controller. NOT POSSIBLE on a real keyboard yet: nobody has tried it on one, so the app refuses to save it there. Don't suggest it.
+        "controller"      { "leftStick": { "curve": "linear", "square": true }, "rightTrigger": { "curve": "custom", "points": [[0, 0], [40, 80], [100, 100]] } }
+                          How "leftStick", "rightStick", "leftTrigger" and "rightTrigger" follow their keys. "remap" says which keys those are: { "W": "Left stick up" }.
+                          "curve" is {{string.Join(", ", ControllerCurve.Names.Select(name => $"\"{name}\""))}}. Only "custom" has "points": {{ControllerCurve.MinPoints}} to {{ControllerCurve.MaxPoints}} pairs of how far
+                          the key is pressed and what is sent, in percent. A stick also has "square": true to reach the corners, "deeperWins": true when only the deeper of two opposite
+                          keys should count, and "diagonal", 0 to 90 degrees, for one angle in all diagonals.
+
+
+        """;
 
     private static string WithoutDistance(KeyboardModel model) => model.KeysWithoutDistance.Count == 0 ? ""
         : $"\nThese keys have no press distance, Rapid Trigger or FlashTap: {List(model.KeysWithoutDistance.Order().Select(Keys.Label))}.";

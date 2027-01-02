@@ -10,7 +10,8 @@ public sealed record PropertyChange(ushort Id, byte[] Value);
 /// <param name="GameFile">The new contents of file 72, or null.</param>
 /// <param name="GameRate">Written in normal mode, and only while Game Mode is off.</param>
 /// <param name="BoardRate">The keyboard may restart when it gets this, so it comes last.</param>
-public sealed record SettingsPlan(IReadOnlyList<PropertyChange> Properties, byte[]? GameFile, IReadOnlyList<PropertyChange> GameRate, PropertyChange? BoardRate)
+/// <param name="Controller">Whether it is a controller. It becomes another USB device then, so this comes last as well, and never together with <paramref name="BoardRate"/>.</param>
+public sealed record SettingsPlan(IReadOnlyList<PropertyChange> Properties, byte[]? GameFile, IReadOnlyList<PropertyChange> GameRate, PropertyChange? BoardRate, PropertyChange? Controller = null)
 {
     /// <summary>Where file 72 has the depth at which Rapid Trigger starts. The app keeps it the same as the press distance.</summary>
     internal const int RapidStart = 11;
@@ -22,20 +23,30 @@ public sealed record SettingsPlan(IReadOnlyList<PropertyChange> Properties, byte
         .. GameFile is not null || Properties.Any(change => StoredSettings.GameProperties.Contains(change.Id)) ? [NewKinds.GameMode] : (string[])[],
         .. GameRate.Count > 0 ? [NewKinds.GamePollingRate] : (string[])[],
         .. BoardRate is not null ? [NewKinds.PollingRate] : (string[])[],
+        .. Controller is not null ? [NewKinds.ControllerSwitch] : (string[])[],
     ];
 
-    public bool IsEmpty => Properties.Count == 0 && GameFile is null && GameRate.Count == 0 && BoardRate is null;
+    public bool IsEmpty => Properties.Count == 0 && GameFile is null && GameRate.Count == 0 && BoardRate is null && Controller is null;
 
     /// <param name="gameFile">File 72 from a backup, to put back exactly. It may differ from what the app writes only in where Rapid Trigger starts.</param>
     /// <exception cref="InvalidDataException">A setting is outside what the keyboard accepts.</exception>
     public static SettingsPlan Make(StoredSettings stored, BoardSettings? board, GameMode? game, byte[]? gameFile = null)
     {
         var sets = new List<PropertyChange>();
-        PropertyChange? boardRate = null;
+        PropertyChange? boardRate = null, controller = null;
         if (board is not null && !SettingsJson.AreSame(stored.Board, board))
         {
             BoardSettings old = stored.Board ?? throw new InvalidDataException("This keyboard did not give all of its settings, so they can't be changed.");
             boardRate = AddBoard(sets, old, board);
+            if (board.Controller is { } mode && mode != old.Controller)
+            {
+                controller = old.Controller is null ? throw new InvalidDataException("This app can't change whether this keyboard is a controller.") : Small(BoardProperty.Controller, mode.ToNumber());
+            }
+
+            if (boardRate is not null && controller is not null)
+            {
+                throw new InvalidDataException("The keyboard restarts for a new polling rate, and for becoming a controller. Save one of them first, then change the other.");
+            }
         }
 
         var rate = new List<PropertyChange>();
@@ -58,7 +69,7 @@ public sealed record SettingsPlan(IReadOnlyList<PropertyChange> Properties, byte
             throw new InvalidDataException($"Turn Game Mode off with {stored.Layout.Model.GameModeKeys} before changing its polling rate, then refresh.");
         }
 
-        return new SettingsPlan([.. sets.Where(IsNew)], file, rate, boardRate);
+        return new SettingsPlan([.. sets.Where(IsNew)], file, rate, boardRate, controller);
     }
 
     private static PropertyChange? AddBoard(List<PropertyChange> sets, BoardSettings old, BoardSettings wanted)

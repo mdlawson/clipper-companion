@@ -6,7 +6,7 @@ namespace Tombo.Firmware.Tests;
 /// Checks each rule of docs/firmware.md against the firmware itself, without any of the app's code. The app and the simulated keyboard
 /// rely on these rules.
 /// </summary>
-public sealed class FirmwareRulesTests : IDisposable
+public sealed partial class FirmwareRulesTests : IDisposable
 {
     private const byte Set = 1, Get = 2, Close = 5, BeginWrite = 6, WriteMore = 7, ReadMore = 8, Describe = 9, Create = 11, Delete = 12, Open = 13, Ping = 18, Session = 27;
     private const ushort List = 15, New = 30000;

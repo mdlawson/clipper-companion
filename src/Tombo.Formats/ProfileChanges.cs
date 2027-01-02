@@ -16,6 +16,7 @@ public static class ProfileChanges
             .. ByKey(before, after, FnAction, layout.Model).Select(line => new Detail($"Fn+{line.Name}", line.Value)),
             .. after.Press is { } press ? Grouped(board, key => before.Press?.Of(key), press.Of, "Press distance", mm => $"{mm:0.0} mm") : [],
             .. after.RapidTrigger is null ? [] : Grouped(board, key => Rapid(before, key), key => Rapid(after, key), "Rapid Trigger", text => text!),
+            .. before.HasSame("controller", after) || after.Controller is not { } controller ? [] : Controller(before.Controller ?? ControllerSettings.Standard, controller),
             .. before.HasSame("flashTap", after) || after.FlashTap is not { } tap ? [] : (Detail[])[new("FlashTap", Words(tap), tap.IsOn || before.FlashTap?.Colour != tap.Colour ? Rgba.Parse(tap.Colour) : null)],
         ];
     }
@@ -43,6 +44,12 @@ public static class ProfileChanges
                 { } effect => new(ProfileDescriptions.Capital(effect.Effect), keys),
             };
         }
+    }
+
+    private static IEnumerable<Detail> Controller(ControllerSettings before, ControllerSettings after)
+    {
+        Detail[] changed = [.. ControllerDescriptions.Of(after).Except(ControllerDescriptions.Of(before))];
+        return changed.Length > 0 ? changed : [new("Controller", "its usual settings, written into the profile")];
     }
 
     private static IEnumerable<Detail> Indicators(KeyMap<string>? before, KeyMap<string>? after)

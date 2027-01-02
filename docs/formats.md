@@ -36,6 +36,7 @@ A file has at most 4096 bytes: a longer one damages the next (F). Every file tak
 | 8 | Colours and options `..` | R |
 | 12 | Lighting list `..` | R |
 | 14 | Key switches `..` | R |
+| 20 | Custom curves of the controller `..`, or 0 for none | F |
 | 24, 26 | Press distances `..`, second press distances `..` | R |
 | 30 | Length of the name in bytes, 1 to 14 | R |
 | 32 | The name in UTF-8, then a 0 | R |
@@ -69,6 +70,7 @@ A key has one action for each value of flags, and codes go up to 145 (F).
 | Tap | 200 | 7000 | 0 | R |
 | Hold | 40 | 8004, and 80000 when another key also makes it a hold | 50 to 1000 ms | R |
 | Tap Lock | 0 | 8009 | 150 | R |
+| Part of a controller | 0 | 41 | 0 | F |
 | Macro or text | 0 or 1 | 31, and 40 to stop a macro when the key is let go | 0 | R, and F for 40 |
 | Several actions, first to fourth | 200, 40, 80, 100 | see below | 0 | R |
 
@@ -88,6 +90,7 @@ Files of actions:
 | `6e 07 01 00 00 00 00 00`, count 1 or 2, HID usages | Keys | R |
 | `6e 07 02 00 00 00 00 00`, button: 1 left, 2 right, 3 middle, 4 back, 5 forward | Mouse button | R |
 | `6e 07 03 00 00 00 00 00`, consumer usage (2) | Media key | R |
+| `6e 07 05 00 00 00 00 00`, number (2), 0 to 24 | Part of a controller, see "Controller" | F |
 | `ac 03 00 00 00 00`, length (2), eight zeros, ASCII | Typed text, 1 to 200 letters (our limit) | R |
 | `ac 30`, number of blocks (2), twelve zeros, blocks of eight bytes | Macro, up to 400 steps (our limit) | R |
 
@@ -118,7 +121,31 @@ a deep press turns off (W). Setting an action clears its bit (R for a remap). 0 
 |---|---|---|
 | 73 | Colour of the profile, used in .cprofile files | W |
 | 93, 158, 159, 207, 279 | Colours of the indicator lights, named in `ProfileEditor` | R |
+| 126 to 129, 283 to 290 | Controller, see below | F |
 | 251 to 255 | FlashTap: on, mode (0 neutral, 1 last, 2 first), colour, first key, second key | R |
+
+### Controller
+
+The firmware can be a game controller as well. All of this is F: it was worked out and run in the emulator, and was never stored on a real keyboard.
+
+- Property 282 turns it on for the whole keyboard. Which keys belong to it is part of each profile, as a key action.
+- The parts, from 0: A, B, X, Y, Back, Start, left and right bumper, left and right trigger (8, 9), D-pad left, right, up, down, left and right stick click,
+  left stick left, right, up, down (16 to 19), right stick the same (20 to 23), Guide (24).
+- The key's own switch stays on. So the key types as usual while the controller is off.
+
+| Number | What | Without it |
+|---|---|---|
+| 126, 127 | Curve of the left and of the right trigger | 2 |
+| 128, 129 | Curve of the left and of the right stick | 2 |
+| 283, 284 | Left stick: one fixed angle for diagonals, and that angle, 0 to 90 degrees from level | 0, 45 |
+| 285 | Left stick: square, so that corners reach the full value in both directions | 0 |
+| 286 | Left stick: of two opposite keys the deeper one counts alone. Otherwise one is taken off the other | 0 |
+| 287 to 290 | The same for the right stick | |
+
+- Curves: 0 custom, 1 slow start, 2 and 5 linear, 3 S-shaped, 4 fast start. The firmware works them out in whole percent.
+- File with the custom curves: two bytes that the firmware doesn't check, the number of curves, then for each: 0 left stick, 1 right stick, 2 left trigger or 3 right trigger, the number of
+  points (2 to 16), and for each point how far the key is pressed and what is sent, in percent. 3 to 256 bytes.
+- The app writes all these options in a profile that has any of them.
 
 ### Game Mode, file 72
 
@@ -149,6 +176,7 @@ still give the old value, and one 0.3 s later the new one (R).
 | 235, 238 | Win lock in Game Mode, animation when it is switched |
 | 236, 250 | Rapid Trigger in Game Mode, own press distance in Game Mode |
 | 256 to 260 | FlashTap in Game Mode: on, mode, colour, two keys |
+| 282 | Controller: 0 off, 1 Xbox controller, 2 standard gamepad. Add 4 when its keys also type, and 8 when the other keys still type (F). Never written to a real keyboard |
 
 ## Files on the PC
 
@@ -157,6 +185,8 @@ still give the old value, and one 0.3 s later the new one (R).
   Until January 2027 the names began with `clipper-`, also that of the list of games. The app opens those as well, and writes only the new ones.
 - **Profile, version 2**: version 1 with up to three more sections, which are never stored on the keyboard: `note` (text), `sources` (web addresses) and `programs` (full paths of .exe
   files on a drive). A file without them is still written as version 1, so that earlier versions of the app open it. `tombo help format` describes every section.
+- **Profile, version 3**: version 2 with a section `controller` or with parts of a controller in `remap`. **Keyboard settings, version 2**: version 1 with `controller`, when it isn't off.
+  Files without them are still written in the earlier versions.
 - **List of games** (`tombo-game-rules`, version 1): `games.json` in the app's own folder. `isOn`, and `games` with the full path of a `program` and the
   number of its `profile` file. Numbers in the folders of the path may differ, and an exact path goes first. Only this app reads it. A list that can't be read counts as empty.
 - **Corsair's .cprofile**: all W. A file that Web Hub made of a profile with two still colours and a few simple key actions opens in the app with every part as the

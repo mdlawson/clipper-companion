@@ -79,8 +79,14 @@ public sealed partial class ProfileEditor
             ApplyIndicators(_document.Indicators!);
         }
 
+        if (HasChanged("controller"))
+        {
+            ApplyController(_document.Controller!);
+        }
+
         CheckConflicts();
         CheckFixedKeys();
+        CheckControllerKeys();
         bool isDeepAffected = HasChanged("pressDistance") && MultiAction.Count > 0;
         if (((string[])["tapHold", "remap", "macros", "tapLock", "multiAction"]).Any(HasChanged) || isDeepAffected)
         {
@@ -293,6 +299,57 @@ public sealed partial class ProfileEditor
         }
     }
 
+    private void ApplyController(ControllerSettings settings)
+    {
+        if (!Model.HasController)
+        {
+            if (settings == ControllerSettings.Standard)
+            {
+                return; // in a file from another keyboard
+            }
+
+            throw new InvalidDataException($"This app does not know how the {Model.Name} is a controller.");
+        }
+
+        if (settings.Problem is { } problem)
+        {
+            throw new InvalidDataException(problem);
+        }
+
+        int index = _parts.FindIndex(part => part.At == StoredProfile.Properties);
+        var bytes = new List<byte>(_parts[index].Bytes);
+        foreach ((ushort id, byte value) in settings.Options)
+        {
+            if (FindProperty([.. bytes], id) is { } at)
+            {
+                (bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]) = (value, 0, 0, 0);
+            }
+            else
+            {
+                bytes.AddRange([(byte)id, (byte)(id >> 8), value, 0, 0, 0]);
+            }
+        }
+
+        int count = (bytes.Count - 4) / 6;
+        (bytes[2], bytes[3]) = ((byte)count, (byte)(count >> 8));
+        _parts[index] = _parts[index] with { Bytes = [.. bytes] };
+
+        _parts.RemoveAll(part => part.At == StoredProfile.ControllerCurves);
+        StoredProfile.PutU16(_raw, StoredProfile.ControllerCurves, 0);
+        if (settings.CurveFile() is { } curves)
+        {
+            _parts.Insert(0, new StoredPart(StoredProfile.ControllerCurves, "controller curves", curves, []));
+        }
+    }
+
+    private void CheckControllerKeys()
+    {
+        if (!Model.HasController && Remap.Where(entry => ControllerTargets.IsTarget(entry.Value) && (_old.Document.Remap?.TryGet(entry.Key, out string? before) != true || before != entry.Value)).Any())
+        {
+            throw new InvalidDataException($"This app does not know how the {Model.Name} is a controller.");
+        }
+    }
+
     /// <summary>Some keys never get a new action with Fn. One that the profile already has stays.</summary>
     private void CheckFixedKeys()
     {
@@ -471,7 +528,9 @@ public sealed partial class ProfileEditor
             }
 
             List<KeyAction> list = actions.GetValueOrDefault(key) ?? [];
-            bool isOwnReplaced = list.Any(action => action.Flags != AssignmentReader.FnFlags) || off.Contains((key, AssignmentReader.OwnFlags));
+
+            // While the controller is off, its keys type. So they stay on.
+            bool isOwnReplaced = list.Any(action => action.Flags != AssignmentReader.FnFlags && action.File is not [0x6e, 7, 5, ..]) || off.Contains((key, AssignmentReader.OwnFlags));
             bool hasFn = list.Any(action => action.Flags == AssignmentReader.FnFlags) || off.Contains((key, AssignmentReader.FnFlags));
             bool isFnReplaced = hasFn || (hadFn.Contains(key)
                 ? Model.Fn.IsUsuallyOff(key) && !isFnFree // as the profile was delivered

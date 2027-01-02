@@ -33,10 +33,17 @@ internal sealed class ProtocolChannel(IHidTransport transport, TimeSpan? replyTi
     /// <summary>While saving, a reply for another program ends everything, because both could be writing.</summary>
     public bool StopsAtForeignReplies { get; set; }
 
-    /// <summary>The only kind of connection that can write, and only within a <see cref="SaveGuard"/>. One missing answer is enough to send nothing more.</summary>
+    /// <summary>The only kind of connection that can write, and only within a <see cref="SaveGuard"/>. One missing answer is enough to send nothing more.
+    /// A real keyboard gets one only while <see cref="Formats.NewKinds"/> refuses nothing of the change.</summary>
     public static ProtocolChannel ForSaving(IHidTransport transport, SaveApproval approval, TimeSpan? sendTimeout = null)
     {
         ArgumentNullException.ThrowIfNull(approval);
+        // Without "before", a damaged profile gets back what this keyboard had, so nothing about it is new.
+        if (!transport.IsSimulated && approval.Before is { } before && Formats.NewKinds.ProblemOf(before.Document, approval.Wanted.Document) is { } problem)
+        {
+            throw new CommandNotAllowedException(problem);
+        }
+
         return new(transport, sendTimeout: sendTimeout, maxMissedReplies: 1) { _guard = typeof(SaveGuard), StopsAtForeignReplies = true };
     }
 

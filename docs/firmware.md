@@ -87,9 +87,28 @@ Byte 1 of an answer is the error of the connection, byte 4 the status of the com
 | 69, 225, 227, 235, 236, 238, 239, 250, 251, 256 | 0 or 1 |
 | 98, 99, 155, 156, 252, 257, 278 | 0 to 2 |
 | 229 | 1 to 7 |
+| 282 | 0 to 15 |
 | 17 to 20, 61, 62, 64, 65 | read-only |
 
 Properties 74 and 110, and the key codes in 254, 255, 259 and 260, are not checked. Neither is anything in a profile's own file of options.
+
+## Controller
+
+All of this was emulated. [formats.md](formats.md#controller) has what is stored. The emulator has no USB, so nothing shows that Windows accepts the controller, or that the keyboard still
+works with it on.
+
+- Property 282 takes 0 to 15. Low bits 3 are accepted, but what they do is not known, so the app never writes them.
+- With it on, the keyboard has one more USB interface, so it has to connect again. It probably stays on after unplugging, but that wasn't shown.
+- Triggers and sticks follow how far a key is pressed, in 255 steps, from its press distance to the bottom. Nothing is sent while the key counts as not pressed.
+- So an Xbox controller is the only known way to see how far keys are pressed: six keys at once, one for each trigger and for each direction that doesn't share an axis. Such a key needs the
+  shortest press distance and no Rapid Trigger. Near the top one step is up to about 0.3 mm, because the sensor changes less there.
+- The app uses a formula of its own for the depth. Compared with the firmware it is off by at most 0.12 mm, and by 0.25 mm for the longest keys.
+- **The risk**: if USB fails with the extra interface, the PC can't turn it off again, and no other way is known. That needs a plan before anybody tries it on a real keyboard.
+
+## When a key counts as pressed
+
+`KeyPressModel` and `KeyPairModel` in the app show what settings do. They were compared with the firmware over random movements (emulated): press distance, release, Rapid Trigger with and
+without "continuous", and the three ways of FlashTap. The time that the keyboard needs is left out.
 
 ## Calibration
 

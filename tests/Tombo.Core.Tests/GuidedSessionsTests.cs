@@ -289,7 +289,7 @@ public sealed class GuidedSessionsTests : IDisposable
     public void ARestartForAPollingRateIsWaitedFor()
     {
         SimulatedKeyboard keyboard = Keyboard();
-        keyboard.RestartsForPollingRate = true;
+        keyboard.RestartsForUsb = true;
         Snapshot before = new(keyboard);
         int waits = 0;
         var screen = new Person
@@ -307,7 +307,7 @@ public sealed class GuidedSessionsTests : IDisposable
     public void AKeyboardThatStaysAwayIsPutBackAtTheNextStart()
     {
         SimulatedKeyboard keyboard = Keyboard();
-        keyboard.RestartsForPollingRate = true;
+        keyboard.RestartsForUsb = true;
         Snapshot before = new(keyboard);
         var screen = new Person { Does = GameModeKey(keyboard), Wait = _ => keyboard.IsConnected = false };
         Assert.False(Run(2, keyboard, screen));

@@ -12,9 +12,9 @@ public sealed class NewKindsTests : IDisposable
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
-    /// <summary>Remove a line only after somebody with a real keyboard agreed to try exactly that kind. All of them were tried in December 2026.</summary>
+    /// <summary>Remove a line only after somebody with a real keyboard agreed to try exactly that kind. The others were tried in December 2026.</summary>
     [Fact]
-    public void ARealKeyboardRefusesTheseKinds() => Assert.Equal([], NewKinds.Refused);
+    public void ARealKeyboardRefusesTheseKinds() => Assert.Equal(["controller keys and settings", "whether the keyboard is a controller"], NewKinds.Refused);
 
     /// <summary>One effect on all keys is an old kind. A profile that has the new kind already can still be changed in other ways.</summary>
     [Fact]

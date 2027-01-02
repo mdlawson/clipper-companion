@@ -25,13 +25,16 @@ public sealed record StoredSettings(
         BoardProperty.WinLockLight, BoardProperty.CapsLockLight, BoardProperty.ScrollLockLight, BoardProperty.RapidTriggerLight,
     ];
 
+    /// <summary>What matters here of one model: also whether it is a controller, when it can be one.</summary>
+    public static IReadOnlyList<ushort> PropertiesOf(KeyboardModel model) => [.. BoardProperties, .. model.HasController ? [BoardProperty.Controller] : (ushort[])[], .. GameProperties];
+
     public static IReadOnlyList<ushort> GameProperties { get; } =
         [GameModeOn, 227, 228, 229, 234, 235, 236, 238, 239, 250, 256, 257, 258, 259, 260];
 
     public static StoredSettings Read(IReadOnlyDictionary<ushort, byte[]> properties, IReadOnlyDictionary<ushort, byte[]> files, KeyboardModel model)
     {
         KeyLayout layout = KeyboardSettings.Read(properties).LayoutOf(model);
-        Dictionary<ushort, byte[]> values = BoardProperties.Concat(GameProperties)
+        Dictionary<ushort, byte[]> values = PropertiesOf(model)
             .Where(id => properties.GetValueOrDefault(id) is { Length: 4 }).ToDictionary(id => id, id => properties[id]);
         byte[]? file = files.GetValueOrDefault(GameFileId);
         ushort[] needed = [BoardProperty.PollingRate, BoardProperty.Brightness, BoardProperty.WinLock, .. model.IndicatorSwitches];
@@ -42,7 +45,8 @@ public sealed record StoredSettings(
             Percent(Number(BoardProperty.Brightness)),
             RateOf(Number(BoardProperty.PollingRate)),
             Number(BoardProperty.WinLock) == 1,
-            new IndicatorLights(Light(BoardProperty.WinLockLight), Light(BoardProperty.CapsLockLight), Light(BoardProperty.ScrollLockLight), Light(BoardProperty.RapidTriggerLight)));
+            new IndicatorLights(Light(BoardProperty.WinLockLight), Light(BoardProperty.CapsLockLight), Light(BoardProperty.ScrollLockLight), Light(BoardProperty.RapidTriggerLight)),
+            values.ContainsKey(BoardProperty.Controller) ? ControllerMode.Of(Number(BoardProperty.Controller)) : null);
 
         GameMode? game = !GameProperties.All(values.ContainsKey) ? null : new GameMode(
             new GameLight(Number(227) == 1, Colour(values[228]), Percent(Number(234))),
@@ -81,4 +85,6 @@ internal static class BoardProperty
     public const ushort CapsLockLight = 155;
     public const ushort ScrollLockLight = 156;
     public const ushort RapidTriggerLight = 278;
+
+    public const ushort Controller = 282;
 }

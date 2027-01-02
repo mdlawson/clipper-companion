@@ -202,7 +202,7 @@ internal sealed class SimulatedTransport(SimulatedKeyboard keyboard) : IHidTrans
             case Command.Set:
                 _stale[id] = (keyboard.Properties.GetValueOrDefault(id) ?? new byte[4], keyboard.StaleReads);
                 keyboard.Properties[id] = data.Slice(2, 4).ToArray();
-                if (id == 1 && keyboard.RestartsForPollingRate)
+                if (id is 1 or 282 && keyboard.RestartsForUsb)
                 {
                     keyboard.Restart();
                     _isUnplugged = true;
@@ -308,6 +308,10 @@ internal sealed class SimulatedTransport(SimulatedKeyboard keyboard) : IHidTrans
             69 or 225 or 227 or 235 or 236 or 238 or 239 or 250 or 251 or 256 => (0, 1),
             98 or 99 or 155 or 156 or 252 or 257 or 278 => (0, 2),
             229 => (1, 7),
+            282 when Model.HasController => (0, 15),
+            >= 126 and <= 129 when Model.HasController => (0, 5),
+            283 or 285 or 286 or 287 or 289 or 290 when Model.HasController => (0, 1),
+            284 or 288 when Model.HasController => (0, 90),
             _ => null,
         };
         bool isOtherLight = StoredSettings.BoardProperties.Contains(id) && id is 155 or 156 or 278 && !Model.IndicatorSwitches.Contains(id);

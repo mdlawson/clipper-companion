@@ -139,7 +139,7 @@ public sealed class SettingsTests : IDisposable
             Assert.Throws<InvalidDataException>(() => _edits.Change(change));
         }
 
-        foreach (string file in (string[])["{", "[]", "{}", """{"format":"tombo-profile","version":1}""", """{"format":"tombo-keyboard","version":2}""",
+        foreach (string file in (string[])["{", "[]", "{}", """{"format":"tombo-profile","version":1}""", """{"format":"tombo-keyboard","version":3}""",
             """{"format":"tombo-keyboard","version":1,"mode":2}""", """{"format":"tombo-keyboard","version":1,"brightness":"70"}""", """{"format":"tombo-game-mode","version":1,"light":{"on":true}}"""])
         {
             Assert.Throws<InvalidDataException>(() => _edits.Open(file));
@@ -308,7 +308,7 @@ public sealed class SettingsTests : IDisposable
     public void ARestartForTheNewPollingRateIsNoFault()
     {
         ChangeEverything();
-        _keyboard.RestartsForPollingRate = true;
+        _keyboard.RestartsForUsb = true;
         SettingsResult result = Save(_keyboard);
         Assert.Equal((SettingsOutcome.Saved, null, false, false, true), (result.Outcome, result.Problem, result.IsModeUncertain, result.IsFrozen, result.MayRestart));
         Assert.Equal((6, 1), (_keyboard.Properties[1][0], _keyboard.Properties[3][0]));

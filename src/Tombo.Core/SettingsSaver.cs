@@ -48,12 +48,13 @@ public enum SettingsOutcome
 /// <param name="BackupPath">The backup made before the first write, or null when there is none.</param>
 /// <param name="IsModeUncertain">True when the keyboard may still be waiting for a program. Unplugging it helps.</param>
 /// <param name="IsFrozen">True when it stopped responding. Nothing may be sent until it has been unplugged.</param>
-/// <param name="MayRestart">True when it got a new polling rate. It can restart then, so read it again after a moment to see whether it has it.</param>
+/// <param name="MayRestart">True when it got a new polling rate, or became or stopped being a controller. It can restart then, so read it again after a moment to see whether it has it.</param>
 public sealed record SettingsResult(SettingsOutcome Outcome, string? Problem, string? BackupPath, bool IsModeUncertain, bool IsFrozen, bool MayRestart);
 
 /// <summary>
 /// Saves the settings of the whole keyboard and of Game Mode, in this order: a backup; then what a program may only write while
-/// it controls the keyboard, each value read back; then Game Mode's polling rate; then the keyboard's own, which can make it restart.
+/// it controls the keyboard, each value read back; then Game Mode's polling rate; then the keyboard's own,
+/// or whether it is a controller, which can make it restart.
 /// </summary>
 /// <param name="findOtherPrograms">Names programs that may be using the keyboard. While there are any, nothing is sent to it.</param>
 public sealed class SettingsSaver(KeyboardConnector keyboard, string backupFolder, Func<IReadOnlyList<string>> findOtherPrograms)
@@ -151,6 +152,21 @@ public sealed class SettingsSaver(KeyboardConnector keyboard, string backupFolde
                 finally
                 {
                     isModeUncertain = !(mayRestart && session.IsFrozen) && !session.TryReturnToNormalMode() && !(mayRestart && session.IsFrozen);
+                }
+            }
+
+            if (plan.Controller is { } controller)
+            {
+                // In normal mode, so that it can't be left waiting for a program when USB starts again.
+                outcome = SettingsOutcome.SomeWritten;
+                try
+                {
+                    session.SendProperty(controller.Id, controller.Value);
+                    mayRestart = true;
+                }
+                catch (Exception e) when (e is KeyboardTimeoutException or KeyboardFrozenException or SessionLostException or IOException)
+                {
+                    mayRestart = true;
                 }
             }
 

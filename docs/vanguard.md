@@ -65,5 +65,6 @@ and the Stream Deck key opens Copilot. Other keys with a function of their own a
 ## Limits of the app
 
 - Switching for programs is off on a real one, until somebody has tried the app on it. Choosing a profile by hand works.
+- It can't be made a game controller in the app. Whether its firmware has that wasn't worked out.
 - Corsair's `.cprofile` files can't be opened or saved for it.
 - The guided test only accepts a Clipper.

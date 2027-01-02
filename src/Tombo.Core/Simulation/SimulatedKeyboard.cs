@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Diagnostics;
 using System.Text;
 using Tombo.Formats;
 
@@ -34,6 +35,15 @@ public sealed class SimulatedKeyboard : KeyboardConnector
 
     /// <summary>Applied to every 20th reply, because Windows sleeps for at least about 15 ms.</summary>
     public TimeSpan ReplyDelay { get; init; }
+
+    /// <summary>How far a key is pressed, in millimetres, for its code. Every key moves by itself unless this is set.</summary>
+    public Func<byte, double> Depth { get; set; } = MadeUpDepth;
+
+    /// <summary>What it tells about its keys, or null. This goes on when the connection ends, and other answers get lost meanwhile.</summary>
+    internal byte? ReadingItem { get; set; }
+
+    /// <summary>How long it takes for each message about its keys.</summary>
+    internal TimeSpan BetweenReadings { get; set; } = TimeSpan.FromMilliseconds(8);
 
     internal Dictionary<ushort, byte[]> Files { get; } = [];
 
@@ -195,6 +205,9 @@ public sealed class SimulatedKeyboard : KeyboardConnector
         IsConnected = true;
     }
 
+    /// <summary>As if an app that followed its keys was ended by force. Then it seems not to answer.</summary>
+    public void LeaveReadingsOn() => ReadingItem = ReadingsGuard.Readings;
+
     /// <summary>What Fn+Q to Fn+T do on a real one.</summary>
     public void SwitchProfile(int position) => Properties[KeyboardSettings.ActiveProfileProperty] = [(byte)position, 0, 0, 0];
 
@@ -338,13 +351,15 @@ public sealed class SimulatedKeyboard : KeyboardConnector
     {
         Loaded = null;
         IsFrozen = false;
-        (IsFileOpen, IsFileStuck, ActiveSession) = (false, false, null);
+        (IsFileOpen, IsFileStuck, ActiveSession, ReadingItem) = (false, false, null, null);
         Array.Clear(_layerSlots);
         if (Properties.ContainsKey(ModeProperty))
         {
             Properties[ModeProperty] = [SaveGuard.NormalMode, 0, 0, 0]; // it always starts in normal mode
         }
     }
+
+    private static double MadeUpDepth(byte key) => 1.9 * (1 - Math.Cos(2 * Math.PI * Stopwatch.GetElapsedTime(0).TotalSeconds / (1.5 + (0.1 * (key % 16)))));
 
     private static byte[] U16(ushort value) => [(byte)value, (byte)(value >> 8)];
 }

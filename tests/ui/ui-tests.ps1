@@ -985,7 +985,8 @@ try {
         Start-Sleep -Seconds 5
         Save-Screenshot '23-live-pair'
         Select-Choice 'LiveSource' 'The keyboard'
-        Invoke-Ui @('wait-for', 'LivePrepare', '-t', '3000')
+        Wait-Value 'LiveSourceText' 'Press A and D on the keyboard.' -Contains
+        Wait-Value 'LiveStatus' 'Pressed.' -Contains
         Save-Screenshot '23-live-keyboard'
         Select-Choice 'LiveSource' 'The slider'
     }

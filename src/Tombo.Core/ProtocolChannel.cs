@@ -78,6 +78,15 @@ internal sealed class ProtocolChannel(IHidTransport transport, TimeSpan? replyTi
             : new(transport, maxMissedReplies: 1) { _guard = approval.Change?.UsedId is null ? typeof(ListGuard) : typeof(SwitchGuard), StopsAtForeignReplies = true };
     }
 
+    /// <summary>
+    /// The only kind of connection that can follow how far keys are pressed, and only with the four messages of <see cref="ReadingsGuard"/>. A real keyboard gets
+    /// one only while <see cref="Formats.NewKinds"/> does not refuse it.
+    /// </summary>
+    public static ProtocolChannel ForReadings(IHidTransport transport) =>
+        !transport.Model.HasReadings || (!transport.IsSimulated && Formats.NewKinds.Refused.Contains(Formats.NewKinds.Readings))
+            ? throw new CommandNotAllowedException("This keyboard doesn't get this.")
+            : new(transport, maxMissedReplies: 4) { _guard = typeof(ReadingsGuard), Guard = new ReadingsGuard() };
+
     /// <summary>Opening can block as well. A connection that opens too late is closed again.</summary>
     public static IHidTransport Open(KeyboardConnector connector)
     {
@@ -120,6 +129,9 @@ internal sealed class ProtocolChannel(IHidTransport transport, TimeSpan? replyTi
             throw;
         }
     }
+
+    /// <summary>The next message that the keyboard sends by itself, or null when none comes in this time.</summary>
+    public byte[]? Listen(TimeSpan time) => Read(time) is { } message && message.Length == transport.Model.MessageLength ? message : null;
 
     /// <summary>Closes the transport, or leaves that to the background when it blocks.</summary>
     public void Close()

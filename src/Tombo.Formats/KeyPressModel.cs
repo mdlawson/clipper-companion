@@ -129,11 +129,4 @@ public static class KeyTravel
         double start = Signal(press);
         return sent <= 0 ? 0 : Millimetres(start + (sent * (1 - start)));
     }
-
-    /// <summary>The opposite of <see cref="FromController"/>.</summary>
-    public static double ToController(double millimetres, double press)
-    {
-        double start = Signal(press);
-        return Math.Clamp((Signal(millimetres) - start) / (1 - start), 0, 1);
-    }
 }

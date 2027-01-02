@@ -19,12 +19,13 @@ public static class NewKinds
     public const string Controller = "controller keys and settings";
     public const string ControllerSwitch = "whether the keyboard is a controller";
     public const string AutomaticSwitching = "switching to the profile of a game";
+    public const string Readings = "following how far keys are pressed";
 
     /// <summary>
     /// What a real keyboard refuses. Each line stands alone: remove one only after such a yes to exactly that kind, together with its
     /// line in NewKindsTests. The savers and the connection both follow this list, and then the guided test offers the kind.
     /// </summary>
-    public static IReadOnlyList<string> Refused { get; } = [];
+    public static IReadOnlyList<string> Refused { get; } = [Readings];
 
     /// <summary>Why no profile can be created or deleted on a real keyboard yet, or null.</summary>
     public static string? ListProblem => Refused.Contains(Profiles) ? "Profiles can't be created or deleted on a real keyboard yet." : null;

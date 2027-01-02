@@ -46,6 +46,8 @@ Some commands erase files or start the bootloader, which could make a keyboard u
   (`VanguardOnFirmwareTests`). It can't be saved to before they pass. Then it counts as untested (`IsTried = false`, and in `README.md`) until an owner confirms it.
 - An untested model gets its warning before every save, and a complete backup before the first one. The warning says that the checks can miss a freeze and that no recovery is promised. Keep both.
 - Calibration is left out on purpose: no way to undo it is known.
+- Following how far keys are pressed uses a command whose other forms overwrite the calibration. `ReadingsGuard` allows exactly four messages of it, by the maintainer's decision. Never add one. Only "Try keys" starts it,
+  after the person chose it there, and it always ends with the message to stop.
 - Never put a hook or anything else into another program: games with anti-cheat may take that badly.
 
 If you are Claude or another agent: never save to a real keyboard, never press its button and never type the "yes" of the guided test. Only a person does.

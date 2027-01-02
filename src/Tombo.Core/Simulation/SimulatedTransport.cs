@@ -64,6 +64,7 @@ internal sealed class SimulatedTransport(SimulatedKeyboard keyboard) : IHidTrans
     private byte[] _written = [];
     private bool _isDescribed;
     private int _reads;
+    private int _readingTurn;
     private readonly ManualResetEventSlim _closed = new();
     private bool _isUnplugged;
     private bool _isFrozen;
@@ -123,7 +124,7 @@ internal sealed class SimulatedTransport(SimulatedKeyboard keyboard) : IHidTrans
         }
 
         _isUnplugged |= fault == SimulatedFault.UnpluggedAfter;
-        if (fault != SimulatedFault.ReplyLost)
+        if (fault != SimulatedFault.ReplyLost && (keyboard.ReadingItem is null || copy[3] == ReadingsGuard.Command))
         {
             _replies.Enqueue(reply);
         }
@@ -141,7 +142,44 @@ internal sealed class SimulatedTransport(SimulatedKeyboard keyboard) : IHidTrans
             Thread.Sleep(keyboard.ReplyDelay);
         }
 
-        return _replies.TryDequeue(out byte[]? reply) ? reply : null;
+        return _replies.TryDequeue(out byte[]? reply) ? reply : _isFrozen || keyboard.IsFrozen ? null : NextReading();
+    }
+
+    /// <summary>Six messages are a turn. What the keys read at rest and at the bottom takes one turn and then ends.</summary>
+    private byte[]? NextReading()
+    {
+        if (keyboard.ReadingItem is not { } item)
+        {
+            return null;
+        }
+
+        Thread.Sleep(keyboard.BetweenReadings);
+        if (!keyboard.IsConnected)
+        {
+            throw new IOException("The simulated keyboard was unplugged.");
+        }
+
+        const int Messages = 6, Rest = 1000, Span = 5000;
+        byte[] message = new byte[Model.MessageLength];
+        (message[2], message[3], message[4], message[5]) = (1, ReadingsGuard.Command, 0x20, item);
+        byte[] keys = [.. Model.Iso.Keys.Order().Where((_, i) => i % Messages == _readingTurn)];
+        int width = item == ReadingsGuard.Readings ? 3 : 4;
+        for (int i = 0; i < keys.Length; i++)
+        {
+            int value = Rest + keys[i] + (int)Math.Round(item switch
+            {
+                ReadingsGuard.Rest => 0,
+                ReadingsGuard.Bottom => Span,
+                _ => Span * Formats.KeyTravel.Signal(keyboard.Depth(keys[i])),
+            });
+            Span<byte> place = message.AsSpan(6 + (width * i));
+            (place[0], place[1], place[2]) = (Formats.Keys.SentBy(keys[i]), (byte)(value >> 8), (byte)value);
+        }
+
+        message[^1] = (byte)(0x55 - message.Sum(value => value));
+        _readingTurn = (_readingTurn + 1) % Messages;
+        keyboard.ReadingItem = _readingTurn == 0 && item != ReadingsGuard.Readings ? null : item;
+        return message;
     }
 
     public void Dispose() => _closed.Set();
@@ -159,6 +197,18 @@ internal sealed class SimulatedTransport(SimulatedKeyboard keyboard) : IHidTrans
         reply[2] = request[2];
         reply[3] = request[3];
         Span<byte> data = request.AsSpan(4);
+        if (request[3] == ReadingsGuard.Command && Model.HasReadings)
+        {
+            // Only what the app sends. On a real one, other messages of this command overwrite the calibration.
+            (keyboard.ReadingItem, _readingTurn) = (data[0], data[9], data[10]) switch
+            {
+                (0x17, ReadingsGuard.Readings or ReadingsGuard.Rest or ReadingsGuard.Bottom, 1) => (data[9], 0),
+                (0x05, 0, 0) => ((byte?)null, 0),
+                _ => throw new InvalidOperationException("The simulated keyboard was sent a message that could overwrite the calibration."),
+            };
+            return reply;
+        }
+
         if (request[3] == Command.Session)
         {
             if (data[0] == 1)

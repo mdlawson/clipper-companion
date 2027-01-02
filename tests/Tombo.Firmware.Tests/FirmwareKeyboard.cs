@@ -57,7 +57,7 @@ internal sealed class FirmwareKeyboard : KeyboardConnector, IDisposable
             _replies.Enqueue(reply);
         }
 
-        public byte[]? Read(TimeSpan timeout) => _replies.TryDequeue(out byte[]? reply) ? reply : null;
+        public byte[]? Read(TimeSpan timeout) => _replies.TryDequeue(out byte[]? reply) ? reply : emulator.NextReading();
 
         public void Dispose()
         {

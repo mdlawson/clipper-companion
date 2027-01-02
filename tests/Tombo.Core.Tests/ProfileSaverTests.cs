@@ -1009,7 +1009,7 @@ public sealed class ProfileSaverTests : IDisposable
     {
         Assert.All(typeof(ProfileSaver).GetMethods().Where(m => m.Name == nameof(ProfileSaver.Save)), m => Assert.Equal(typeof(SaveApproval), m.GetParameters()[0].ParameterType));
         MethodInfo[] makers = [.. typeof(ProtocolChannel).GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Where(m => m.ReturnType == typeof(ProtocolChannel))];
-        Assert.Equal(["ForList ListApproval", "ForSaving SaveApproval", "ForSettings SettingsApproval"], makers.Select(m => $"{m.Name} {m.GetParameters()[1].ParameterType.Name}").Order());
+        Assert.Equal(["ForList ListApproval", "ForReadings ", "ForSaving SaveApproval", "ForSettings SettingsApproval"], makers.Select(m => $"{m.Name} {m.GetParameters().ElementAtOrDefault(1)?.ParameterType.Name}").Order());
         Assert.Throws<CommandNotAllowedException>(() => ProtocolChannel.ForSettings(new OtherTransport(), new SettingsApproval(null!, null, null)));
         Assert.Throws<CommandNotAllowedException>(() => ProtocolChannel.ForList(new OtherTransport(), new ListApproval(null!)));
         Assert.Throws<ArgumentNullException>(() => ProtocolChannel.ForSaving(new OtherTransport(), null!));
@@ -1062,6 +1062,10 @@ public sealed class ProfileSaverTests : IDisposable
         Assert.Equal(["GameRules.cs", "GamesViewModel.cs"], code.Where(file => File.ReadAllText(file).Contains("new GameRule(")).Select(Path.GetFileName).Order());
         Assert.Equal(["GamesDialog.xaml.cs"], code.Where(file => File.ReadAllText(file).Contains(".AddGameAsync(")).Select(Path.GetFileName));
         Assert.Equal(["MainPage.xaml.cs", "MainViewModel.Suggestions.cs"], code.Where(file => File.ReadAllText(file).Contains(".AddSuggestedAsync(")).Select(Path.GetFileName).Order());
+
+        // Keys are only followed in one place, and that needs somebody who chose it on the page.
+        Assert.Equal(["MainViewModel.Keys.cs"], code.Where(file => File.ReadAllText(file).Contains("KeyReadings.Run(")).Select(Path.GetFileName));
+        Assert.Equal(["KeyReadings.cs"], code.Where(file => File.ReadAllText(file).Contains("ProtocolChannel.ForReadings(")).Select(Path.GetFileName));
 
         // A suggested profile is used only after its dialog, on the page.
         string suggested = File.ReadAllText(code.Single(file => Path.GetFileName(file) == "MainPage.xaml.cs"));

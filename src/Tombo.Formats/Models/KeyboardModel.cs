@@ -68,6 +68,9 @@ public sealed class KeyboardModel
     /// <summary>True when it can also be a game controller, and the app knows how it stores that.</summary>
     public bool HasController { get; init; }
 
+    /// <summary>True when the app knows how to ask it how far its keys are pressed.</summary>
+    public bool HasReadings { get; init; }
+
     /// <summary>True when profiles have a file for a dial and one for a screen. The app keeps them as they are.</summary>
     public bool HasDialAndScreen { get; init; }
 

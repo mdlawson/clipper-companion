@@ -127,16 +127,30 @@ emulated, except where it says "read".
 `KeyPressModel` and `KeyPairModel` in the app show what settings do. They were compared with the firmware over random movements (emulated): press distance, release, Rapid Trigger with and
 without "continuous", and the three ways of FlashTap. The time that the keyboard needs is left out.
 
-## Readings for the factory: never use them
+## How far keys are pressed
 
-A command for the factory sends what the sensor of every key says. The app must never send it, although it would need no controller. (All emulated, except the times)
+A command for the factory, number 4, makes the keyboard tell what the sensor of every key says. "Try keys" uses it. (All emulated with 2.0.70, except what is marked. Nothing of it was tried on a real keyboard yet.)
 
-- Three other forms of the message that starts it differ in one number only. They **overwrite the calibration**, and no way back is known. Other messages of the same command write to the storage or restart the
-  keyboard (read).
-- The form that only reads is clean by itself: starting, stopping and unplugging it at any step changed nothing in the storage, and the keys still typed. Its values fit the depth.
-- It doesn't stop when its session ends, or when no more commands come. Only another command of this kind, or unplugging, ends it.
-- Its messages and normal answers use the same buffer, so normal answers get lost while it runs. A program that quits without stopping it would leave a keyboard that seems not to reply.
-- It stops measuring the keys while it sends. That is probably about 7 ms each time (estimated from the code).
+**Its neighbours do damage.** Three other forms of the message that starts it differ in one number only. They overwrite the calibration, and no way back is known. Other messages of the same command write to
+the storage or restart the keyboard (read). So `ReadingsGuard` allows four messages, compared byte by byte, and a test tries every other value of every byte. Never add one.
+
+| Message, after the command | What it does |
+|---|---|
+| `17`, eight zeros, `06 01` | Each key at rest, once |
+| `17`, eight zeros, `07 01` | Each key at the calibrated bottom, once |
+| `17`, eight zeros, `00 01` | Each key now, again and again |
+| `05` | Stops. It loads the profile in use again and lets go of held keys |
+
+They need no session, and have 0 in its place. The rest of each message is zeros.
+
+- The answers come by themselves, six messages for all keys: `00 00 01 04 20`, which kind (`06`, `07` or `00`), then the keys. Each key is what it sends by itself (`fc` for Fn, 0 for no key) and two bytes, the high
+  one first. With `06` and `07` a zero follows each. The last byte makes the sum of all of them `55`.
+- Depth: (now - rest) / (bottom - rest) is the signal, and `KeyTravel.Millimetres` makes a distance of it. Right to 0.15 mm at nine depths.
+- Starting, stopping and unplugging it at any step changed nothing in the storage, and the keys still typed.
+- It doesn't stop when its session ends, or when no more commands come. Only another message of this command, or unplugging, ends it.
+- Its messages and normal answers use the same buffer, so normal answers get lost while it runs. So the app does nothing else with the keyboard meanwhile. If the app is ended by force, the keyboard
+  seems not to answer. The app then listens at the next refresh, and sends the stop when it hears these messages.
+- It stops measuring the keys while it sends. That is probably about 7 ms each time (estimated from the code), so typing may be less even meanwhile. The app only does it while its own window is in front.
 
 ## Calibration
 

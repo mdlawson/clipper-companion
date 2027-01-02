@@ -37,6 +37,7 @@ internal sealed class FirmwareEmulator : IDisposable
     private Unicorn _cpu;
     private Exception? _failure;
     private string? _crash;
+    private byte[]? _sent;
     private bool _isTyping, _isMeasuring, _isScanHooked, _hasRestarted;
     private int _waited;
 
@@ -268,7 +269,31 @@ internal sealed class FirmwareEmulator : IDisposable
         return Word(0x2000019a);
     }
 
+    /// <summary>Lets it go on telling about its keys, as if the PC had taken everything that it sent. Null when it doesn't tell anything.</summary>
+    public byte[]? NextReading()
+    {
+        _sent = null;
+        for (int i = 0; i < 9 && _sent is null && Byte(0x20012afb) != 0; i++)
+        {
+            Set(0x2000f16d, 0);
+            Set(0x2000f178, 0);
+            Set(0x2000030d, 1);
+            Call(0x0801a758);
+        }
+
+        Set(0x2000f16d, 0);
+        Set(0x2000f178, 0);
+        return _sent;
+    }
+
+    private uint Keep(byte[] message)
+    {
+        _sent = message;
+        return 0;
+    }
+
     /// <summary>Cuts the power and starts it again with the same storage.</summary>
+
     public void Replug()
     {
         byte profile = _crash is null ? Byte(ProfileSetting) : (byte)1;
@@ -314,6 +339,9 @@ internal sealed class FirmwareEmulator : IDisposable
         Calibrate();
         Call(0x0801dfe8);
     }
+
+    /// <summary>Everything in the storage, files, settings and calibration.</summary>
+    public byte[] Stored() => [.. _storage];
 
     public byte[] StoredCalibration() => _storage[0xff000..0xff400];
 
@@ -376,6 +404,7 @@ internal sealed class FirmwareEmulator : IDisposable
         Replace(ReadStorage, 0x080223e0);
         Replace(WriteStorage, 0x080222e0);
         Replace(EraseStorage, 0x08022270);
+        Replace((_, _, message) => Keep(Read(message, 64)), 0x08035bac); // sends over USB
 
         Call(0x08012ee0);
         Set(State, 1);

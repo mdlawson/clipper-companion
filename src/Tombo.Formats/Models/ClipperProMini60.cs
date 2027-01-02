@@ -21,6 +21,7 @@ internal static class ClipperProMini60
         KnownProperties =
             [1, 2, 3, .. Ids(17, 20), 61, 62, 64, 65, 69, 74, 98, 99, 110, 120, .. Ids(126, 129), 150, 155, 156, 180, 214, 216, .. Ids(225, 229), 234, 235, 236, 238, 239, .. Ids(250, 261), 273, 278, .. Ids(282, 290)],
         HasController = true,
+        HasReadings = true,
         GameModeKeys = "Fn+G",
         ProfileKeys = "QWERT",
         Fn = new FnTable(

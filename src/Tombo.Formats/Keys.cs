@@ -52,9 +52,15 @@ public static class Keys
     /// <summary>What the key sends when nothing is assigned to it.</summary>
     public static string? OwnUsageName(byte code) => UsageName(ModifierUsages.GetValueOrDefault(code, code));
 
+    /// <summary>The key that the keyboard names by what it sends, in a message about how far keys are pressed.</summary>
+    public static byte CodeOfSent(byte sent) => sent == 0xfc ? Fn : ModifierUsages.FirstOrDefault(key => key.Value == sent) is { Key: not 0 } modifier ? modifier.Key : sent;
+
     /// <summary>What a key can be made to send, as names. A name can also be two keys joined with " + ".</summary>
     public static IReadOnlyList<string> SendNames { get; } =
         [.. Usages.Where(usage => usage.Key != Fn).OrderBy(usage => usage.Key).Select(usage => usage.Value), .. MouseButtons.Values, .. MediaKeys.Values];
+
+    /// <summary>The opposite of <see cref="CodeOfSent"/>.</summary>
+    public static byte SentBy(byte code) => code == Fn ? (byte)0xfc : ModifierUsages.GetValueOrDefault(code, code);
 
     internal static int? UsageOf(string name) => Usages.OrderBy(usage => usage.Key).Where(usage => IsSame(usage.Value, name)).Select(usage => (int?)usage.Key).FirstOrDefault();
 

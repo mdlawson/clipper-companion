@@ -1,5 +1,5 @@
+using System.Collections.Concurrent;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Tombo.Core;
 using Tombo.Formats;
 
 namespace Tombo.ViewModels;
@@ -11,11 +11,12 @@ public sealed record LiveSample(double First, double Second, IReadOnlyList<bool>
 
 /// <summary>
 /// Shows what settings do with a moving key, before anything is saved: what the profile has now next to what is being tried. The movement comes from
-/// a slider, an example, or the keyboard itself while it is a controller.
+/// a slider, an example, or the keyboard itself.
 /// </summary>
 public sealed partial class LiveEditor : EditorViewModel
 {
     public const int SamplesShown = 180;
+    private const byte Escape = 41;
     private const string BySlider = "The slider", ByKeyboard = "The keyboard", NoFlashTap = "Each key for itself";
 
     private static readonly (string Code, string Name)[] Modes = [("last", "The last key wins"), ("first", "The first key wins"), ("neutral", "Neither is sent")];
@@ -30,6 +31,7 @@ public sealed partial class LiveEditor : EditorViewModel
 
     private readonly ProfileViewModel _owner;
     private readonly List<LiveSample> _samples = [];
+    private readonly ConcurrentQueue<(byte Key, double Depth)> _heard = [];
     private (ProfileEdits? Edits, byte? Key) _shown;
     private Trial _now = new(new KeyPressSettings(2), false, null), _trying = new(new KeyPressSettings(2), false, null);
     private KeyPressSettings _settings = new(2);
@@ -38,7 +40,8 @@ public sealed partial class LiveEditor : EditorViewModel
     private string _source = BySlider;
     private double _depth, _secondDepth;
     private TimeSpan _time;
-    private ControllerMode? _controller;
+    private string _following = "";
+    private bool _isFollowing, _hasFailed;
 
     public LiveEditor(ProfileViewModel owner)
         : base(owner)
@@ -47,6 +50,9 @@ public sealed partial class LiveEditor : EditorViewModel
         Source = new Choice(name =>
         {
             (_source, _time) = (name, TimeSpan.Zero);
+            (_following, _hasFailed) = ("", false);
+            _heard.Clear();
+            Move(0, 0);
             Clear();
             owner.RefreshSoon();
         });
@@ -60,8 +66,8 @@ public sealed partial class LiveEditor : EditorViewModel
     /// <summary>Raised when there is a new sample, or none any more.</summary>
     public event EventHandler? Moved;
 
-    /// <summary>Null when this app can't read controllers here.</summary>
-    public IControllerReader? Reader { get; set; }
+    /// <summary>Asks for the keyboard's keys, and is called again and again as long as they are wanted.</summary>
+    public Action? KeepFollowing { get; set; }
 
     /// <summary>What moves the key.</summary>
     public Choice Source { get; }
@@ -137,15 +143,14 @@ public sealed partial class LiveEditor : EditorViewModel
     [ObservableProperty]
     public partial string Status { get; private set; } = "";
 
-    /// <summary>About reading the keyboard itself, or an empty text.</summary>
+    /// <summary>About following the keyboard's own keys, or an empty text.</summary>
     public string SourceText => _source != ByKeyboard || !CanTry ? ""
-        : Edits?.Model.HasController != true ? "This app doesn't know a way to read how far this keyboard's keys are pressed."
-        : WatchedAt(Key!.Value) is null ? "The keyboard only tells how far a key is pressed while it is a game controller. Make a copy of this profile, select up to six keys there, choose “Prepare these keys” and save."
-        : _controller is not { Type: ControllerMode.Xbox } ? "These keys are ready. Turn the Xbox controller on under “Keyboard and Game Mode settings”, and use this profile."
-        : Reader?.Read() is null ? "Windows shows no controller from the keyboard."
-        : "This comes from the keyboard. Near the top it is less exact: one step is up to about 0.3 mm there.";
+        : _following.Length > 0 ? _following
+        : HasPair ? $"Press {Name} and {SecondName} on the keyboard. Esc goes back to the slider."
+        : $"Press {Name} on the keyboard. {(Key == Escape ? "" : "Esc goes back to the slider.")}".TrimEnd();
 
-    public bool CanPrepare => _source == ByKeyboard && CanTry && Edits?.Model.HasController == true && WatchedAt(Key!.Value) is null;
+    /// <summary>Whether what is typed is only meant to move the keys here.</summary>
+    public bool IsFollowing => _isFollowing && _source == ByKeyboard && CanTry;
 
     public bool CanUse => CanTry && (_settings.Press != PressOf(Key!.Value)?.Press || _settings.RapidTrigger != PressOf(Key!.Value)?.RapidTrigger || _mode != ModeNow
         || Measured.Any(key => PressOf(key) is var other && (other?.Press != _settings.Press || other.RapidTrigger != _settings.RapidTrigger)));
@@ -196,18 +201,29 @@ public sealed partial class LiveEditor : EditorViewModel
         }
     }
 
-    public void Prepare()
+    /// <summary>Back to the slider, unless Esc itself is being tried. Says whether it went back.</summary>
+    public bool Leave()
     {
-        byte[] keys = [.. Measured];
-        Change(edits => edits.Watch(keys));
+        if (_source != ByKeyboard || Key == Escape || Partner == Escape)
+        {
+            return false;
+        }
+
+        Source.SelectedIndex = Source.Items.ToList().IndexOf(BySlider);
+        return true;
     }
 
-    /// <param name="mode">What the keyboard is now, or null when that isn't known.</param>
-    public void ShowMode(ControllerMode? mode)
+    /// <summary>Takes how far a key of the keyboard is pressed. Can be called on any thread.</summary>
+    public void Hear(byte key, double millimetres) => _heard.Enqueue((key, millimetres));
+
+    /// <param name="problem">Why the keys aren't followed, or an empty text.</param>
+    /// <param name="hasFailed">Then it isn't tried again until the next refresh, or until the person chooses the keyboard again.</param>
+    public void ShowFollowing(string problem, bool isFollowing = false, bool hasFailed = false)
     {
-        if (mode != _controller)
+        _isFollowing = isFollowing;
+        if (_source == ByKeyboard && (problem != _following || hasFailed))
         {
-            _controller = mode;
+            (_following, _hasFailed) = (problem, hasFailed);
             OnPropertyChanged(nameof(SourceText));
         }
     }
@@ -223,8 +239,23 @@ public sealed partial class LiveEditor : EditorViewModel
         _time += passed;
         if (_source == ByKeyboard)
         {
-            IReadOnlyList<double>? sent = _controller is { Type: ControllerMode.Xbox } ? Reader?.Read() : null;
-            Move(DepthOf(Key, sent), DepthOf(Partner, sent));
+            if (!_hasFailed)
+            {
+                KeepFollowing?.Invoke();
+            }
+
+            // Every one that came since the last time, so that quick taps count.
+            while (_heard.TryDequeue(out (byte Key, double Depth) heard))
+            {
+                if (heard.Key == Key)
+                {
+                    Move(heard.Depth, _secondDepth);
+                }
+                else if (heard.Key == Partner)
+                {
+                    Move(_depth, heard.Depth);
+                }
+            }
         }
         else if (Examples.FirstOrDefault(example => example.Name == _source) is { Name: not null } example)
         {
@@ -344,14 +375,6 @@ public sealed partial class LiveEditor : EditorViewModel
         _trying.Clear();
         Moved?.Invoke(this, EventArgs.Empty);
     }
-
-    /// <summary>Where this key is among the six that the stored profile makes readable, or null.</summary>
-    private int? WatchedAt(byte key) => Edits?.Original.Document is { Remap: { } remap, Press: { } press, RapidTrigger: { } rapid } && Keys.Label(key) is var name
-        && remap.TryGet(name, out string? sends) && press.Of(name) == ProfileEdits.ShortestPress && !rapid.TryGet(name, out _)
-        && ControllerTargets.Independent.ToList().IndexOf(sends!) is >= 0 and var index ? index : null;
-
-    private double DepthOf(byte? key, IReadOnlyList<double>? sent) =>
-        key is { } code && sent is not null && WatchedAt(code) is { } index ? KeyTravel.FromController(sent[index], ProfileEdits.ShortestPress) : 0;
 
     private string Words()
     {

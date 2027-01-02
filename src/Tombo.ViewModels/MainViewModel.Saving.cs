@@ -227,7 +227,7 @@ public sealed partial class MainViewModel
     /// <param name="then">Done before anything else can use the keyboard again.</param>
     private async Task<T> SaveAsync<T>(string step, Func<IProgress<BackupProgress>, IReadOnlyDictionary<ushort, byte[]>?, T> save, Action<T>? then = null)
     {
-        await _keyboardLock.WaitAsync();
+        await TakeKeyboardAsync();
         try
         {
             Result.Close();

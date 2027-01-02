@@ -41,6 +41,7 @@ internal sealed class LoggingConnector(KeyboardConnector keyboard, TextWriter lo
             Command.Delete => $"DELETE file {first}",
             Command.Open => $"open file {second}",
             Command.Session => data[0] == 1 ? "start session" : $"end session 0x{data[5]:x2}, header 0x{request[Frame.SessionOffset]:x2}",
+            ReadingsGuard.Command => $"follow keys 0x{data[0]:x2} 0x{data[9]:x2}",
             byte other => $"command 0x{other:x2}",
         };
     }

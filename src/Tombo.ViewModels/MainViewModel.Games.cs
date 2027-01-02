@@ -111,7 +111,7 @@ public sealed partial class MainViewModel
     /// <summary>The list counts even when it can't be kept: a line that was removed must not switch any more.</summary>
     private async Task<string> UseGamesAsync(GameRules rules, GameRulesStore store)
     {
-        await _keyboardLock.WaitAsync(); // a switch may be under way
+        await TakeKeyboardAsync(); // a switch may be under way
         try
         {
             _switcher.Rules = rules;

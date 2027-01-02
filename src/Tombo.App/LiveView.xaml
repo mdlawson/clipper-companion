@@ -7,19 +7,11 @@
     IsTabStop="False">
 
     <StackPanel Spacing="12" Visibility="{x:Bind Editor.CanTry, Mode=OneWay}">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-            <local:ChoiceBox
-                MinWidth="220"
-                AutomationProperties.AutomationId="LiveSource"
-                Choice="{x:Bind Editor.Source, Mode=OneTime}"
-                Header="What moves the key" />
-            <Button
-                VerticalAlignment="Bottom"
-                AutomationProperties.AutomationId="LivePrepare"
-                Click="{x:Bind Editor.Prepare}"
-                Content="Prepare these keys"
-                Visibility="{x:Bind Editor.CanPrepare, Mode=OneWay}" />
-        </StackPanel>
+        <local:ChoiceBox
+            MinWidth="220"
+            AutomationProperties.AutomationId="LiveSource"
+            Choice="{x:Bind Editor.Source, Mode=OneTime}"
+            Header="What moves the key" />
         <TextBlock
             AutomationProperties.AutomationId="LiveSourceText"
             Foreground="{ThemeResource TextFillColorSecondaryBrush}"

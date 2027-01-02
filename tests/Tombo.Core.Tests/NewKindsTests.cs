@@ -14,7 +14,7 @@ public sealed class NewKindsTests : IDisposable
 
     /// <summary>Remove a line only after somebody with a real keyboard agreed to try exactly that kind. The controller and its keys were agreed to on 2 January 2027, and the others were tried in December 2026.</summary>
     [Fact]
-    public void ARealKeyboardRefusesTheseKinds() => Assert.Empty(NewKinds.Refused);
+    public void ARealKeyboardRefusesTheseKinds() => Assert.Equal(["following how far keys are pressed"], NewKinds.Refused);
 
     /// <summary>One effect on all keys is an old kind. A profile that has the new kind already can still be changed in other ways.</summary>
     [Fact]

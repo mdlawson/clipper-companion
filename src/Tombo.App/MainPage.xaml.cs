@@ -230,6 +230,20 @@ public sealed partial class MainPage : Page
         }
     }
 
+    /// <summary>A key that is only pressed to try it must not press a button or move the selection. Tab, text boxes and keys held with Alt stay as they are.</summary>
+    private void OnAnyKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (Viewer.View == ProfileView.Live && !ViewModel.IsSettingsShown && Viewer.Live.IsFollowing && e.Key != VirtualKey.Tab && !e.KeyStatus.IsMenuKeyDown
+            && FocusManager.GetFocusedElement(XamlRoot) is not TextBox)
+        {
+            e.Handled = true;
+            if (e.Key == VirtualKey.Escape)
+            {
+                Viewer.Live.Leave();
+            }
+        }
+    }
+
     private void OnProfileKeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.Key is VirtualKey.Enter or VirtualKey.Space && e.OriginalSource is ListViewItem { IsSelected: true })

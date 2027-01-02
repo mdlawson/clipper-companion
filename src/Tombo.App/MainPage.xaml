@@ -5,7 +5,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:formats="using:Tombo.Formats"
     xmlns:local="using:Tombo"
-    xmlns:vm="using:Tombo.ViewModels">
+    xmlns:vm="using:Tombo.ViewModels"
+    PreviewKeyDown="OnAnyKeyDown">
     <!-- Without names of their own, these would have the same one as the close button of a dialog. -->
     <Page.Resources>
         <Style

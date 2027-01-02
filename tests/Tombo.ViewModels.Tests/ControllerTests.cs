@@ -143,26 +143,81 @@ public class ControllerTests
     {
         ProfileViewModel viewer = Open(app, ProfileView.Live, W);
         LiveEditor live = viewer.Live;
-        TimeSpan now = TimeSpan.Zero;
-        live.Reader = new SimulatedController(app.Keyboard, () => now);
+        double depth = 3;
+        app.Keyboard.Depth = key => key == W ? depth : 0;
+        Assert.False(live.IsFollowing);
         Choose(live.Source, "The keyboard");
         await Task.Yield();
-        Assert.True(live.CanPrepare);
-        live.Prepare();
-        Assert.True(live.CanPrepare); // nothing is saved yet
+        await TickUntil(live, () => live.Depth > 2.9);
+        Assert.Equal((true, "Press W on the keyboard. Esc goes back to the slider."), (live.IsFollowing, live.SourceText));
+        Assert.StartsWith("3.0 mm. Pressed.", live.Status, StringComparison.Ordinal);
+        Assert.Equal([1, 1], live.Presses);
+        depth = 0;
+        await TickUntil(live, () => live.Depth == 0);
+
+        // Another key at once, without choosing or saving anything.
+        viewer.SelectedKeys = [Q];
+        app.Keyboard.Depth = key => key == Q ? 1.5 : 0;
+        await TickUntil(live, () => live.Depth > 1.4);
+        Assert.Equal("Press Q on the keyboard. Esc goes back to the slider.", live.SourceText);
+
+        // Whatever needs the keyboard gets it, and then the keys are followed again.
+        await app.View.RefreshCommand.ExecuteAsync(null);
+        Assert.Equal(ConnectionState.Connected, app.View.State);
+        viewer.Change(edits => edits.SetName("Renamed"));
         await app.SaveAsync();
         Assert.Equal("Profile saved", app.View.Result.Title);
-        Assert.Contains("Turn the Xbox controller on", live.SourceText, StringComparison.Ordinal);
-        Run(live, 1);
-        Assert.Equal(0, live.Depth);
+        app.Keyboard.Depth = key => key == Q ? 2.5 : 0;
+        await TickUntil(live, () => live.Depth > 2.4);
 
-        Choose(app.View.Settings.ControllerType, "Xbox controller");
-        SettingsEdits edits = app.View.Settings.Edits!;
-        await app.View.SaveSettingsAsync(new SettingsApproval(edits.Original, edits.Board, edits.Game));
-        Assert.Contains("comes from the keyboard", live.SourceText, StringComparison.Ordinal);
-        now = TimeSpan.FromSeconds(0.75); // the deepest point of the made-up presses
-        live.Tick(Frame);
-        Assert.InRange(live.Depth, 3.7, 3.9);
+        // A game in front ends it. So does going back to the slider.
+        app.View.IsInFront = false;
+        await TickUntil(live, () => live.SourceText.StartsWith("Paused", StringComparison.Ordinal));
+        Assert.False(live.IsFollowing);
+        app.View.IsInFront = true;
+        await TickUntil(live, () => live.IsFollowing);
+        Assert.True(live.Leave());
+        Assert.False(live.IsFollowing);
+        Assert.Empty(live.SourceText);
+        await app.View.StopAsync(); // waits until the keyboard was told to stop
+    });
+
+    /// <summary>The page stops asking when it is left or the window is hidden.</summary>
+    [Fact]
+    public void KeysAreNoLongerFollowedWhenThePageIsGone() => AppUnderTest.Run(async app =>
+    {
+        LiveEditor live = Open(app, ProfileView.Live, W).Live;
+        Choose(live.Source, "The keyboard");
+        await Task.Yield();
+        await TickUntil(live, () => live.IsFollowing && live.Depth > 0.5);
+        await AppUnderTest.WaitUntil(() => !live.IsFollowing);
+    });
+
+    [Fact]
+    public void FollowingGoesOnAfterAnUnplugging() => AppUnderTest.Run(async app =>
+    {
+        LiveEditor live = Open(app, ProfileView.Live, W).Live;
+        Choose(live.Source, "The keyboard");
+        await Task.Yield();
+        await TickUntil(live, () => live.Depth > 0.5);
+        app.Keyboard.IsConnected = false;
+        await TickUntil(live, () => !live.IsFollowing && app.View.State == ConnectionState.NotConnected);
+        app.Keyboard.IsConnected = true;
+        await AppUnderTest.WaitUntil(() => app.View.State == ConnectionState.Connected);
+        Open(app, ProfileView.Live, W);
+        await TickUntil(live, () => live.IsFollowing && live.Depth > 0.5);
+        await app.View.StopAsync();
+    });
+
+    /// <summary>The app was ended by force while it followed the keys. The next start finds that out.</summary>
+    [Fact]
+    public void ARefreshEndsWhatWasLeftOn() => AppUnderTest.Run(async app =>
+    {
+        int profiles = app.View.Profiles.Count;
+        app.Keyboard.LeaveReadingsOn();
+        await app.View.RefreshCommand.ExecuteAsync(null);
+        Assert.Equal((ConnectionState.Connected, false), (app.View.State, app.View.HasConflict));
+        Assert.Equal(profiles, app.View.Profiles.Count);
     });
 
     [Fact]
@@ -174,6 +229,9 @@ public class ControllerTests
         Assert.Empty(viewer.Controller.ModeText);
         viewer.View = ProfileView.Live;
         Assert.True(viewer.Live.CanTry);
+        Choose(viewer.Live.Source, "The keyboard");
+        viewer.Live.Tick(Frame);
+        Assert.Contains("doesn't know a way", viewer.Live.SourceText, StringComparison.Ordinal);
         return Task.CompletedTask;
     }, model: KeyboardModel.VanguardPro96);
 
@@ -186,6 +244,13 @@ public class ControllerTests
     }
 
     private static void Choose(Choice choice, string name) => choice.SelectedIndex = Assert.Single(choice.Items.Index(), item => item.Item == name).Index;
+
+    /// <summary>As the page does while it is on show.</summary>
+    private static Task TickUntil(LiveEditor live, Func<bool> isSo) => AppUnderTest.WaitUntil(() =>
+    {
+        live.Tick(Frame);
+        return isSo();
+    });
 
     private static void Run(LiveEditor live, int seconds)
     {

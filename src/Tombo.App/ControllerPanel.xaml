@@ -42,44 +42,55 @@
                 Choice="{x:Bind Editor.Curve, Mode=OneTime}"
                 Header="How it follows the key" />
             <local:CurveView Shape="{x:Bind Editor.Shape, Mode=OneWay}" />
+            <TextBlock
+                AutomationProperties.AutomationId="ControllerDepth"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Style="{StaticResource CaptionTextBlockStyle}"
+                Text="{x:Bind Editor.DepthText, Mode=OneWay}"
+                TextWrapping="Wrap" />
             <StackPanel Spacing="8" Visibility="{x:Bind Editor.IsCustom, Mode=OneWay}">
                 <ItemsControl
                     IsTabStop="False"
                     ItemsSource="{x:Bind Editor.Points, Mode=OneTime}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:CurvePointRow">
-                            <StackPanel
-                                Margin="0,0,0,8"
-                                Orientation="Horizontal"
-                                Spacing="8">
-                                <NumberBox
-                                    Width="150"
-                                    AutomationProperties.AutomationId="{x:Bind DepthId, Mode=OneTime}"
-                                    AutomationProperties.Name="{x:Bind DepthName, Mode=OneTime}"
-                                    Header="Pressed (%)"
-                                    IsEnabled="{x:Bind CanMove, Mode=OneWay}"
-                                    Maximum="100"
-                                    Minimum="0"
-                                    SpinButtonPlacementMode="Compact"
-                                    Value="{x:Bind Depth, Mode=TwoWay}" />
-                                <NumberBox
-                                    Width="150"
-                                    AutomationProperties.AutomationId="{x:Bind OutputId, Mode=OneTime}"
-                                    AutomationProperties.Name="{x:Bind OutputName, Mode=OneTime}"
-                                    Header="Sent (%)"
-                                    Maximum="100"
-                                    Minimum="0"
-                                    SpinButtonPlacementMode="Compact"
-                                    Value="{x:Bind Output, Mode=TwoWay}" />
-                                <Button
-                                    VerticalAlignment="Bottom"
-                                    AutomationProperties.AutomationId="{x:Bind RemoveId, Mode=OneTime}"
-                                    AutomationProperties.Name="{x:Bind RemoveName, Mode=OneTime}"
-                                    Click="{x:Bind Remove}"
-                                    IsEnabled="{x:Bind CanRemove, Mode=OneWay}"
-                                    ToolTipService.ToolTip="{x:Bind RemoveName, Mode=OneTime}">
-                                    <FontIcon FontSize="16" Glyph="&#xE74D;" />
-                                </Button>
+                            <StackPanel Margin="0,0,0,8" Spacing="4">
+                                <StackPanel
+                                    Orientation="Horizontal"
+                                    Spacing="8">
+                                    <NumberBox
+                                        Width="150"
+                                        AutomationProperties.AutomationId="{x:Bind DepthId, Mode=OneTime}"
+                                        AutomationProperties.Name="{x:Bind DepthName, Mode=OneTime}"
+                                        Header="Pressed (%)"
+                                        IsEnabled="{x:Bind CanMove, Mode=OneWay}"
+                                        Maximum="100"
+                                        Minimum="0"
+                                        SpinButtonPlacementMode="Compact"
+                                        Value="{x:Bind Depth, Mode=TwoWay}" />
+                                    <NumberBox
+                                        Width="150"
+                                        AutomationProperties.AutomationId="{x:Bind OutputId, Mode=OneTime}"
+                                        AutomationProperties.Name="{x:Bind OutputName, Mode=OneTime}"
+                                        Header="Sent (%)"
+                                        Maximum="100"
+                                        Minimum="0"
+                                        SpinButtonPlacementMode="Compact"
+                                        Value="{x:Bind Output, Mode=TwoWay}" />
+                                    <Button
+                                        VerticalAlignment="Bottom"
+                                        AutomationProperties.AutomationId="{x:Bind RemoveId, Mode=OneTime}"
+                                        AutomationProperties.Name="{x:Bind RemoveName, Mode=OneTime}"
+                                        Click="{x:Bind Remove}"
+                                        IsEnabled="{x:Bind CanRemove, Mode=OneWay}"
+                                        ToolTipService.ToolTip="{x:Bind RemoveName, Mode=OneTime}">
+                                        <FontIcon FontSize="16" Glyph="&#xE74D;" />
+                                    </Button>
+                                </StackPanel>
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="{x:Bind Where, Mode=OneWay}" />
                             </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>

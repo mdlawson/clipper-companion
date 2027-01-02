@@ -126,7 +126,7 @@ public sealed record SettingsSet(string Title, BoardSettings? Board, GameMode? G
         new("a controller button", $"Open the Start menu, type joy.cpl and press Enter. Choose the new controller, then Properties. Click that window, then press {keys[3]} a few times. Leave the window open, and come back here with the mouse.",
             "Button 1 lights up while the key is down."),
         new("a trigger that follows the key", $"Click that window again. Press {keys[0]} down as slowly as you can, and let it up slowly.", "The bar for the Z axis moves gradually to one side and back, not in one jump."),
-        new("a trigger with its own curve", $"Click that window again. Press {keys[1]} down as slowly as you can.", "The same bar does nothing for the first half of the way. Then it goes all the way to the other side at once."),
+        new("a trigger with its own curve", $"Click that window again. Press {keys[1]} down as slowly as you can.", "The same bar does nothing until about 3.5 mm, close to the bottom. Then it goes all the way to the other side at once."),
         new("a stick that follows the key", $"Click that window again. Press {keys[2]} down as slowly as you can, and let it up slowly.", "The cross in the square moves gradually to the right and back."),
         new("the other keys", "Click that window again and press a few other letters. Then close it.", "Nothing moves or lights up there."),
     ];

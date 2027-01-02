@@ -97,6 +97,24 @@ public sealed partial class FirmwareRulesTests
         static int Near(int value, int expected) => Math.Abs(value - expected) <= 1 ? expected : value;
     }
 
+    /// <summary>The percentages of a curve follow the sensor. So half of what is sent comes close to the bottom, and the app says where.</summary>
+    [FirmwareFact]
+    public void HalfOfATriggerIsNearTheBottom()
+    {
+        LoadController([(4, 8)], options: []); // pressed at 2.0 mm
+        SetProperty(ControllerSwitch, 1);
+        _keyboard.SetDepth(4, 1);
+        _keyboard.Press(4);
+        double found = Enumerable.Range(20, 19).First(tenths =>
+        {
+            _keyboard.SetDepth(4, _keyboard.SignalAt(4, (byte)tenths));
+            return _keyboard.Controller().LeftTrigger >= 128;
+        }) / 10.0;
+        Assert.InRange(found, 3.5, 3.8); // the first tenth after it
+        Assert.Equal(3.64, KeyTravel.FromController(0.5, 2), 0.01);
+        Assert.Equal(3.47, KeyTravel.FromController(0.5, ProfileEdits.ShortestPress), 0.01);
+    }
+
     /// <summary>While the controller is off, both the key and its action press the letter. The report has one bit for each key, so it is typed once and let go.</summary>
     [FirmwareFact]
     public void AControllerKeyTypesItsLetterOnceWhileTheControllerIsOff()

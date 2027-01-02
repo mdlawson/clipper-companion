@@ -999,6 +999,7 @@ try {
         Invoke-Ui @('invoke', 'AddPoint')
         Invoke-Ui @('wait-for', 'PointRemove2', '-t', '3000')
         Invoke-Ui @('scroll-into-view', 'AddPoint')
+        Wait-Value 'ControllerDepth' 'mm down' -Contains
         Save-Screenshot '24-controller-curve'
         foreach ($i in 1..3) { Invoke-Ui @('invoke', 'UndoButton') }
         Wait-Name 'Key26' 'W'

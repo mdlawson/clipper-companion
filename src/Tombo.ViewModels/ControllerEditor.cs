@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Tombo.Formats;
 
@@ -9,6 +10,7 @@ public sealed class ControllerEditor : EditorViewModel
 {
     private const string NotOnIt = "Not on the controller";
     private static readonly string[] Parts = ["Left stick", "Right stick", "Left trigger", "Right trigger"];
+    private const double UsualPress = 2;
     private int _part;
     private ControllerMode? _mode;
 
@@ -39,6 +41,9 @@ public sealed class ControllerEditor : EditorViewModel
 
     /// <summary>What the curve goes through, in percent.</summary>
     public IReadOnlyList<(int Depth, int Output)> Shape => Now.Shape;
+
+    /// <summary>Where the middle of the curve is on the key. The percentages follow the sensor, so it is much deeper than half the way.</summary>
+    public string DepthText => Edits is null ? "" : $"50 % is about {Depth(50)} mm down, because the keyboard's sensor changes most near the bottom.";
 
     public bool CanSetTarget => HasController && Selected.Count > 0 && Edits!.Document.CanChangeActions && !Selected.Any(Edits.Model.KeysWithoutActions.Contains);
 
@@ -79,6 +84,14 @@ public sealed class ControllerEditor : EditorViewModel
         get => Stick.Diagonal ?? double.NaN;
         set => ChangeNumber(value, Diagonal, edits => edits.SetController(all => WithStick(all, Stick with { Diagonal = (int)Math.Round(value) })));
     }
+
+    /// <summary>Where the part that is shown starts: at the press distance of its first key, or of most keys.</summary>
+    private double Press => Edits?.Document is not { Press: { } press } document ? UsualPress
+        : (document.Remap ?? []).Where(entry => entry.Value.StartsWith(Parts[_part], StringComparison.OrdinalIgnoreCase) && ControllerTargets.IsAnalog(entry.Value)).Select(entry => press.Of(entry.Key)).FirstOrDefault()
+            ?? press.Default ?? UsualPress;
+
+    private string Depth(int percent) => percent == 0 ? Press.ToString("0.0", CultureInfo.InvariantCulture)
+        : KeyTravel.FromController(percent / 100.0, Press).ToString("0.0", CultureInfo.InvariantCulture);
 
     private ControllerSettings Settings => Edits?.Document.Controller ?? ControllerSettings.Standard;
 
@@ -137,7 +150,8 @@ public sealed class ControllerEditor : EditorViewModel
 
         for (int i = 0; i < points.Count; i++)
         {
-            Points[i].Show(points[i], isEnd: i == 0 || i == points.Count - 1, canRemove: points.Count > ControllerCurve.MinPoints && i > 0 && i < points.Count - 1);
+            Points[i].Show(points[i], isEnd: i == 0 || i == points.Count - 1, canRemove: points.Count > ControllerCurve.MinPoints && i > 0 && i < points.Count - 1,
+                i == 0 ? $"Starts at {Depth(0)} mm" : i == points.Count - 1 ? "At the bottom" : $"About {Depth(points[i].Depth)} mm down");
         }
     }
 
@@ -197,6 +211,9 @@ public sealed class CurvePointRow(int index, Action<int, (int Depth, int Output)
 
     public bool CanRemove { get; private set; }
 
+    /// <summary>Where this point is on the key.</summary>
+    public string Where { get; private set; } = "";
+
     public string DepthId => $"PointDepth{index + 1}";
 
     public string OutputId => $"PointOutput{index + 1}";
@@ -211,9 +228,9 @@ public sealed class CurvePointRow(int index, Action<int, (int Depth, int Output)
 
     public void Remove() => change(index, null);
 
-    internal void Show((int Depth, int Output) point, bool isEnd, bool canRemove)
+    internal void Show((int Depth, int Output) point, bool isEnd, bool canRemove, string where)
     {
-        (_isShowing, _point, CanMove, CanRemove) = (true, point, !isEnd, canRemove);
+        (_isShowing, _point, CanMove, CanRemove, Where) = (true, point, !isEnd, canRemove, where);
         OnPropertyChanged(string.Empty);
         _isShowing = false;
     }

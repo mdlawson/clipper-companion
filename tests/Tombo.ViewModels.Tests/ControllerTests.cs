@@ -29,6 +29,9 @@ public class ControllerTests
         Choose(editor.Curve, "Custom");
         Assert.Equal(6, editor.Points.Count); // it starts from the curve that was there
         editor.AddPoint();
+        Assert.Equal("Starts at 2.0 mm", editor.Points[0].Where);
+        Assert.Equal("At the bottom", editor.Points[^1].Where);
+        Assert.Contains("50 % is about 3.6 mm down", editor.DepthText); // docs/firmware.md
         Assert.Equal((30, 28), (editor.Points[2].Depth, editor.Points[2].Output));
         Assert.Equal((45, 33), (editor.Points[3].Depth, editor.Points[3].Output));
         editor.Points[3].Output = 90;

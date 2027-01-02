@@ -126,7 +126,7 @@ a deep press turns off (W). Setting an action clears its bit (R for a remap). 0 
 
 ### Controller
 
-The firmware can be a game controller as well. All of this is F: it was worked out and run in the emulator. Only turning it on without keys, and off, was tried on a real keyboard.
+The firmware can be a game controller as well. All of this is F: it was worked out and run in the emulator. What was tried on a real keyboard is in "What worked on the real keyboard".
 
 - Property 282 turns it on for the whole keyboard. Which keys belong to it is part of each profile, as a key action.
 - The parts, from 0: A, B, X, Y, Back, Start, left and right bumper, left and right trigger (8, 9), D-pad left, right, up, down, left and right stick click,
@@ -144,7 +144,7 @@ The firmware can be a game controller as well. All of this is F: it was worked o
 
 - Curves: 0 custom, 1 slow start, 2 and 5 linear, 3 S-shaped, 4 fast start. The firmware works them out in whole percent.
 - File with the custom curves: two bytes that the firmware doesn't check, the number of curves, then for each: 0 left stick, 1 right stick, 2 left trigger or 3 right trigger, the number of
-  points (2 to 16), and for each point how far the key is pressed and what is sent, in percent. 3 to 256 bytes.
+  points (2 to 16), and for each point how far the key is pressed and what is sent, in percent. The first is a share of the sensor's signal, see "Controller" in [firmware.md](firmware.md). 3 to 256 bytes.
 - The app writes all these options in a profile that has any of them.
 
 ### Game Mode, file 72
@@ -227,6 +227,7 @@ times, on the keys named here. The other ones of a kind are stored in the same w
 | Game Mode | Switching with Fn+G, the light with another colour, Win lock, FlashTap with two letters where the last one wins, a press distance of 3.0 mm with Rapid Trigger on, the animation changed |
 | Polling rate in Game Mode | One of its own, 500 or 1000 Hz. Typing works after switching to Game Mode and back |
 | Being a game controller | Session 6 of the guided test, 2 January 2027: an Xbox controller with no keys on it and all keys still typing (13 in property 282), and off again. Typing and lights stay as they were, also after unplugging, and Windows lists one controller more, at rest. Not the standard gamepad, keys that stop typing, or keys on the controller |
+| Keys on the controller | Session 7 of the guided test, 2 January 2027: one key each for the left trigger, the right trigger, the left stick to the right, and A. The first three had a press distance of 0.2 mm and no Rapid Trigger. Trigger and stick follow the key gradually in Windows, a custom curve that jumps at 50 % works, and all four still type. Not the other parts and curves, and no fixed diagonals |
 | Name | A new name was stored and read back |
 | Repairing press distances | One profile without complete distances of its own (`HasStandInDistances`) got them, and its keys work |
 | Deleting a profile | The last of five. The other four still had their lights and typed |

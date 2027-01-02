@@ -28,7 +28,7 @@ Property 74 says what is blocked while property 69 is on. Add up: 1 Win keys, 2 
 
 ## The controller on a real keyboard
 
-Built. Turning it on and off worked there. Keys on it are allowed, with a warning, and were not tried yet. The steps:
+Built. Turning it on and off worked there, and so did keys on it. The steps:
 
 1. A way back when USB no longer works with the controller on: found. Plugging it in while Esc is held turns the controller off without a PC, but all profiles are lost. See
    "Reset with the keyboard's own keys" in [firmware.md](firmware.md). Only emulated, so it can still fail on a real one.
@@ -36,8 +36,10 @@ Built. Turning it on and off worked there. Keys on it are allowed, with a warnin
 3. Session 6 of the guided test: a full backup, on with no keys on it, see whether the keyboard still types and Windows shows a controller, off. All keys still type meanwhile, because
    the person has to answer with them. Done on 2 January 2027: all of it worked. At first the app didn't find the keyboard any more, because it has another USB
    product number then. That is fixed.
-4. Keys on it, after another yes: given on 2 January 2027. Session 7 of the guided test has one profile with three keys as the live view prepares them, and a button. Not done yet.
-5. The live view itself, with the app.
+4. Keys on it, after another yes: given on 2 January 2027. Session 7 of the guided test has one profile with three keys as the live view prepares them, and a button. Done the same day: all of it worked.
+5. The live view itself, with the app. Not done yet.
+
+A curve that follows the distance evenly would be a custom curve with points worked out from `KeyTravel`. None of the keyboard's own curves does that.
 
 It could then stay on all the time, with a profile of its own for trying keys: switching profiles needs no restart. Without controller keys in a profile nothing is sent as a controller.
 What isn't known: what games do when they see a controller that is always there, and whether Web Hub finds the keyboard with its other product number.

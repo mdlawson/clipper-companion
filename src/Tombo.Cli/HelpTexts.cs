@@ -131,11 +131,11 @@ internal static class HelpTexts
     }
 
     private static string Controller(KeyboardModel model) => !model.HasController ? "" : $$"""
-        The keyboard as a game controller. NOT POSSIBLE on a real keyboard yet: nobody has tried it on one, so the app refuses to save it there. Don't suggest it.
+        The keyboard as a game controller. It only works after the person has turned the controller on in the app, under "Keyboard and Game Mode settings". Say so.
         "controller"      { "leftStick": { "curve": "linear", "square": true }, "rightTrigger": { "curve": "custom", "points": [[0, 0], [40, 80], [100, 100]] } }
                           How "leftStick", "rightStick", "leftTrigger" and "rightTrigger" follow their keys. "remap" says which keys those are: { "W": "Left stick up" }.
                           "curve" is {{string.Join(", ", ControllerCurve.Names.Select(name => $"\"{name}\""))}}. Only "custom" has "points": {{ControllerCurve.MinPoints}} to {{ControllerCurve.MaxPoints}} pairs of how far
-                          the key is pressed and what is sent, in percent. A stick also has "square": true to reach the corners, "deeperWins": true when only the deeper of two opposite
+                          the key is pressed and what is sent, in percent. The first follows the sensor and not the distance: with a press distance of 0.2 mm, 14 is about 2 mm down and 50 about 3.5 mm. A stick also has "square": true to reach the corners, "deeperWins": true when only the deeper of two opposite
                           keys should count, and "diagonal", 0 to 90 degrees, for one angle in all diagonals.
 
 

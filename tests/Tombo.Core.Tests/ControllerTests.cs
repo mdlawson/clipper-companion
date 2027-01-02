@@ -115,14 +115,14 @@ public sealed class ControllerTests : IDisposable
     }
 
     [Fact]
-    public void ARealKeyboardMayGetControllerKeysWithAWarning()
+    public void ARealKeyboardMayGetControllerKeys()
     {
         StoredProfile before = Stored();
         foreach (string section in (string[])[""" "controller":{} """, """ "controller":{"rightStick":{"square":true}} """, """ "remap":{"Q":"Controller A"} """])
         {
             StoredProfile wanted = Apply(before, section);
             Assert.Null(new ProfileSaver(new NotSimulated(_keyboard), _folder, Path.Combine(_folder, "state"), () => []).ProblemOf(before.Document, wanted.Document));
-            Assert.NotEmpty(UntriedChanges.Of(before.Document, wanted.Document));
+            Assert.Empty(UntriedChanges.Of(before.Document, wanted.Document));
         }
     }
 

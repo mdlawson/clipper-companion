@@ -6,7 +6,8 @@ namespace Tombo.Formats;
 /// </summary>
 public static class UntriedChanges
 {
-    private static readonly string[] ForProfiles = [NewKinds.Controller];
+    // Empty: the last kind, controller keys, worked on 2 January 2027.
+    private static readonly string[] ForProfiles = [];
 
     /// <summary>What a change of a profile has that was never tried.</summary>
     public static IReadOnlyList<string> Of(ProfileDocument before, ProfileDocument after) => [.. NewKinds.KindsOf(before, after).Intersect(ForProfiles)];

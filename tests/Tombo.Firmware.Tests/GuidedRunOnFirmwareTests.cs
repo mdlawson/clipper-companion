@@ -143,6 +143,59 @@ public sealed class GuidedRunOnFirmwareTests : IDisposable
         Assert.All(before, file => Assert.Equal(file.Value, emulator.Files()[file.Key]));
     }
 
+    /// <summary>Each key does on the controller what the person is told to expect, and types as well.</summary>
+    [FirmwareFact]
+    public void ControllerKeysAreTriedOnTheFirmware()
+    {
+        const byte H = 11, J = 13;
+        using var keyboard = new FirmwareKeyboard();
+        FirmwareEmulator emulator = keyboard.Emulator;
+        emulator.PlugInHolding(); // reads its stored settings
+        Dictionary<ushort, byte[]> before = emulator.Files();
+        StoredSettings settings = Settings(keyboard);
+        var screen = new Person(step =>
+        {
+            if (step == 2)
+            {
+                Assert.True(emulator.RestartsByItself());
+                emulator.PlugInHolding();
+            }
+
+            AssertHealthy(emulator);
+            emulator.Calibrate(); // in memory only, so it is gone after each restart
+            foreach (byte key in (byte[])[H, J, G, F, 4])
+            {
+                emulator.SetDepth(key, 0.6);
+                Assert.Equal([("down", key)], emulator.Press(key).Distinct());
+                var half = emulator.Controller();
+                emulator.SetDepth(key, 1);
+                var full = emulator.Controller();
+                Assert.Equal([("up", key)], emulator.Release(key).Distinct());
+                Assert.Equal((0, 0, 0, 0, 0, 0, 0), emulator.Controller());
+                if (step == 1 || key == 4)
+                {
+                    Assert.Equal((0, 0, 0, 0, 0, 0, 0), step == 1 ? default : full);
+                    continue;
+                }
+
+                Assert.Equal(key switch { H => (0, 255, 0, 0), J => (0, 0, 255, 0), G => (0, 0, 0, 32767), _ => (0x1000, 0, 0, 0) }, (full.Buttons, full.LeftTrigger, full.RightTrigger, full.LeftX));
+                Assert.True(key == H ? half.LeftTrigger is > 20 and < 235 : key == G ? half.LeftX is > 3000 and < 30000 : key == J ? half.RightTrigger is 0 or 255 : half.Buttons == 0x1000, $"{key}: {half}");
+            }
+        });
+        Assert.True(Run(7, keyboard, screen), screen.Text);
+        Assert.True(screen.Watched == 7, screen.Text);
+        Assert.DoesNotContain("FAILED", screen.Text);
+        Assert.True(emulator.RestartsByItself());
+        emulator.PlugInHolding();
+        AssertHealthy(emulator);
+        Assert.True(Settings(keyboard).HasSameContents(settings));
+        ushort mine = FileReferences.ProfileIds(before[15])[3];
+        Dictionary<ushort, byte[]> after = emulator.Files();
+        Assert.All(FileReferences.ProfileIds(before[15]).Where(id => id != mine).Append((ushort)15), id => Assert.Equal(before[id], after[id]));
+        Assert.Equal([("down", H)], emulator.Press(H));
+        Assert.Equal((0, 0, 0, 0, 0, 0, 0), emulator.Controller());
+    }
+
     private void RepairLast(FirmwareKeyboard keyboard)
     {
         Dictionary<ushort, byte[]> files = keyboard.Emulator.Files();

@@ -18,6 +18,7 @@ public sealed class GuidedSessionsTests : IDisposable
             data.Add(fault, 3, 3);
             data.Add(fault, 3, 5);
             data.Add(fault, 6, 3);
+            data.Add(fault, 7, 3);
         }
 
         return data;
@@ -126,6 +127,59 @@ public sealed class GuidedSessionsTests : IDisposable
         Assert.True(Run(6, keyboard, screen), screen.Text);
         AssertNothingWritten(keyboard);
         Assert.Contains("not possible", Result());
+    }
+
+    /// <summary>The profile first, then the controller on and off, and the profile back.</summary>
+    [Fact]
+    public void ControllerKeysAreTriedWhileItIsOn()
+    {
+        SimulatedKeyboard keyboard = Keyboard();
+        keyboard.RestartsForUsb = true;
+        Snapshot before = new(keyboard);
+        var during = new List<(byte, int)>();
+        int waits = 0;
+        var screen = new Person
+        {
+            Does = said =>
+            {
+                if (said == "watch")
+                {
+                    during.Add((keyboard.Properties[282][0], StoredProfile.ReadAll(keyboard.Files, KeyboardModel.Clipper.Iso).Sum(entry => (entry.Profile?.Document.Remap ?? []).Count(key => ControllerTargets.IsTarget(key.Value)))));
+                }
+            },
+            Wait = _ => keyboard.IsConnected = ++waits % 4 == 0,
+        };
+        Assert.True(Run(7, keyboard, screen), screen.Text);
+        Assert.Equal([(0, 4), .. Enumerable.Repeat(((byte)13, 4), 6)], during);
+        Assert.Equal([0, 0, 0, 0], keyboard.Properties[282]);
+        before.AssertSame(keyboard);
+        AssertNoMarks();
+        Assert.Equal(4, screen.Saves);
+        Assert.Contains("a trigger that follows the key: worked", Result());
+        Assert.DoesNotContain("not possible", Result());
+
+        StoredProfile original = StoredProfile.ReadAll(keyboard.Files, KeyboardModel.Clipper.Iso)[1].Profile!;
+        TrySet set = Assert.Single(Sessions.Seventh).Make(original);
+        string[] keys = [.. set.Document.Remap!.Where(entry => ControllerTargets.IsTarget(entry.Value)).Select(entry => entry.Key)];
+        Assert.Equal(4, keys.Length);
+        Assert.Empty(keys.Intersect(["Y", "N", "U", "S", "Q", "E"]));
+        Assert.Equal([NewKinds.Controller], NewKinds.KindsOf(original.Document, set.Document));
+    }
+
+    /// <summary>After closing the window while it is a controller, that is turned off before the profile is put back.</summary>
+    [Fact]
+    public void TheControllerIsPutBackBeforeTheProfile()
+    {
+        SimulatedKeyboard keyboard = Keyboard();
+        Snapshot before = new(keyboard);
+        var first = new Person { Does = said => { if (said == "watch" && keyboard.Properties[282][0] == 13) { throw new WindowClosedException(); } } };
+        Assert.Throws<WindowClosedException>(() => Run(7, keyboard, first));
+        Assert.Equal(2, Directory.GetFiles(_folder, "*to-put-back.json").Length);
+        var second = new Person { IsOnlyPuttingBack = true };
+        Assert.True(Run(7, keyboard, second), second.Text);
+        Assert.True(second.Text.IndexOf("Your settings are back", StringComparison.Ordinal) < second.Text.IndexOf("Your profile is back", StringComparison.Ordinal), second.Text);
+        before.AssertSame(keyboard);
+        AssertNoMarks();
     }
 
     /// <summary>A reset with Esc puts back the factory's settings. The next start must still be able to finish.</summary>
@@ -251,6 +305,7 @@ public sealed class GuidedSessionsTests : IDisposable
     [InlineData(3, 3)]
     [InlineData(3, 5)]
     [InlineData(6, 3)]
+    [InlineData(7, 3)]
     public void TheyCanBeStoppedOrClosedAtEveryQuestion(int session, int profiles)
     {
         SimulatedKeyboard first = Keyboard(profiles);
@@ -292,7 +347,7 @@ public sealed class GuidedSessionsTests : IDisposable
     public void AFailureInAnySaveCanBePutBack(string kind, int session, int profiles)
     {
         SimulatedFault fault = Enum.Parse<SimulatedFault>(kind);
-        int saves = session == 2 ? 11 : 2, failed = 0;
+        int saves = session switch { 2 => 11, 7 => 4, _ => 2 }, failed = 0;
         for (int save = 1; save <= saves; save++)
         {
             foreach (byte command in (byte[])[Command.Create, Command.BeginWrite, Command.Delete, Command.Set])
@@ -383,6 +438,7 @@ public sealed class GuidedSessionsTests : IDisposable
     [InlineData(2)]
     [InlineData(3)]
     [InlineData(6)]
+    [InlineData(7)]
     public void NothingIsSavedWithoutTheWord(int session)
     {
         SimulatedKeyboard keyboard = Keyboard();
@@ -401,6 +457,7 @@ public sealed class GuidedSessionsTests : IDisposable
     [InlineData(4)]
     [InlineData(5)]
     [InlineData(6)]
+    [InlineData(7)]
     public void ARealKeyboardIsOpenedForEverySession(int session)
     {
         var real = new RealKeyboard();

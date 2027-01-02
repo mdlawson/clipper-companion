@@ -100,6 +100,8 @@ accepts the controller and that the keyboard still works with it on. One did, se
 - Property 282 takes 0 to 15. Low bits 3 are accepted, but what they do is not known, so the app never writes them.
 - With it on, the keyboard has one more USB interface, so it has to connect again. It stays on after unplugging.
 - As an Xbox controller its USB product number is 2b53 instead of 2b31. As a standard gamepad it stays 2b31. (Real for the Xbox controller)
+- It sends something as a controller only when one of its keys changes, so a profile without such keys sends nothing. How often the computer asks for the other keys stays the same (emulated at 1000 and 8000 Hz).
+- While it is off, such a key presses its letter twice at once, by itself and by its action. The report has one bit for each key, so it is typed once and let go.
 - Triggers and sticks follow how far a key is pressed, in 255 steps, from its press distance to the bottom. Nothing is sent while the key counts as not pressed.
 - So an Xbox controller is the only known way to see how far keys are pressed: six keys at once, one for each trigger and for each direction that doesn't share an axis. Such a key needs the
   shortest press distance and no Rapid Trigger. Near the top one step is up to about 0.3 mm, because the sensor changes less there.

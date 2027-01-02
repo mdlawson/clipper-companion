@@ -241,6 +241,26 @@ internal sealed class FirmwareEmulator : IDisposable
         return found;
     }
 
+    /// <summary>The keys that are down, as the computer gets them.</summary>
+    public byte[] KeyReport() => Read(0x2000ef98, 32);
+
+    /// <summary>How often the computer asks each USB endpoint, as the keyboard would say after a restart.</summary>
+    public IReadOnlyList<byte> UsbIntervals()
+    {
+        Call(0x08026a30);
+        byte[] text = Read(0x200000b4, 512);
+        var found = new List<byte>();
+        for (int at = 0; at < BitConverter.ToUInt16(text, 2) && text[at] > 0; at += text[at])
+        {
+            if (text[at + 1] == 5)
+            {
+                found.Add(text[at + 6]);
+            }
+        }
+
+        return found;
+    }
+
     /// <summary>The USB product number it would have after a restart.</summary>
     public int UsbProduct()
     {

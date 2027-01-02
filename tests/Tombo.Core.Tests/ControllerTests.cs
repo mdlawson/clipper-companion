@@ -115,16 +115,13 @@ public sealed class ControllerTests : IDisposable
     }
 
     [Fact]
-    public void ARealKeyboardGetsNoController()
+    public void ARealKeyboardMayGetControllerKeysWithAWarning()
     {
         StoredProfile before = Stored();
         foreach (string section in (string[])[""" "controller":{} """, """ "controller":{"rightStick":{"square":true}} """, """ "remap":{"Q":"Controller A"} """])
         {
             StoredProfile wanted = Apply(before, section);
-            var real = new NotSimulated(_keyboard);
-            SaveResult result = new ProfileSaver(real, _folder, Path.Combine(_folder, "state"), () => []).Save(new SaveApproval(Café, before.Raw, before, wanted));
-            Assert.Equal((SaveOutcome.NothingWritten, 0), (result.Outcome, real.TimesOpened));
-            Assert.Throws<CommandNotAllowedException>(() => ProtocolChannel.ForSaving(new RealTransport(), new SaveApproval(Café, before.Raw, before, wanted)));
+            Assert.Null(new ProfileSaver(new NotSimulated(_keyboard), _folder, Path.Combine(_folder, "state"), () => []).ProblemOf(before.Document, wanted.Document));
             Assert.NotEmpty(UntriedChanges.Of(before.Document, wanted.Document));
         }
     }
@@ -136,7 +133,7 @@ public sealed class ControllerTests : IDisposable
         StoredProfile usual = Apply(Stored(), """ "controller":{} """);
         Assert.Equal(ControllerSettings.Standard, usual.Document.Controller);
         Assert.Null(NewKinds.ProblemOf(NewProfiles.Plain(usual, "New")));
-        Assert.NotNull(NewKinds.ProblemOf(Apply(usual, """ "controller":{"rightStick":{"square":true}} """)));
+        Assert.Null(NewKinds.ProblemOf(Apply(usual, """ "controller":{"rightStick":{"square":true}} """)));
         Assert.Contains("\"version\": 1", usual.Document.ToJson(), StringComparison.Ordinal);
         Assert.NotEmpty(CorsairProfile.Write(NewProfiles.Plain(usual, "New"), "2.0.70"));
     }
@@ -264,19 +261,4 @@ public sealed class ControllerTests : IDisposable
 
     private SaveResult Save(StoredProfile before, StoredProfile wanted) =>
         new ProfileSaver(_keyboard, _folder, Path.Combine(_folder, "state"), () => []) { Wait = _ => { } }.Save(new SaveApproval(Café, before.Raw, before, wanted));
-
-    private sealed class RealTransport : IHidTransport
-    {
-        public string DeviceName => "";
-
-        public KeyboardModel Model => KeyboardModel.Clipper;
-
-        public void Write(ReadOnlySpan<byte> request) => throw new InvalidOperationException();
-
-        public byte[]? Read(TimeSpan timeout) => throw new InvalidOperationException();
-
-        public void Dispose()
-        {
-        }
-    }
 }

@@ -141,7 +141,6 @@ public sealed partial class LiveEditor : EditorViewModel
     public string SourceText => _source != ByKeyboard || !CanTry ? ""
         : Edits?.Model.HasController != true ? "This app doesn't know a way to read how far this keyboard's keys are pressed."
         : WatchedAt(Key!.Value) is null ? "The keyboard only tells how far a key is pressed while it is a game controller. Make a copy of this profile, select up to six keys there, choose “Prepare these keys” and save."
-            + (NewKinds.Refused.Contains(NewKinds.Controller) ? " A real keyboard can't get this yet: nobody has tried it on one." : "")
         : _controller is not { Type: ControllerMode.Xbox } ? "These keys are ready. Turn the Xbox controller on under “Keyboard and Game Mode settings”, and use this profile."
         : Reader?.Read() is null ? "Windows shows no controller from the keyboard."
         : "This comes from the keyboard. Near the top it is less exact: one step is up to about 0.3 mm there.";

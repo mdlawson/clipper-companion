@@ -5,7 +5,7 @@ using Tombo.Formats;
 using Tombo.GuidedTest;
 using Tombo.Hid;
 
-int session = args is [_] ? 1 : args is [_, [.. "--session=", >= '1' and <= '6' and var number]] ? number - '0' : 0;
+int session = args is [_] ? 1 : args is [_, [.. "--session=", >= '1' and <= '7' and var number]] ? number - '0' : 0;
 if (session == 0 || args[0] is not ("--real-keyboard" or "--simulate"))
 {
     Console.WriteLine("Use --real-keyboard to test your keyboard, or --simulate to see how it goes without one. Then, if you like, one of these:");
@@ -15,6 +15,7 @@ if (session == 0 || args[0] is not ("--real-keyboard" or "--simulate"))
     Console.WriteLine("  --session=4  only Game Mode, with its press distance and the animation when it is switched");
     Console.WriteLine("  --session=5  animated effects on some keys, with still colours on the others");
     Console.WriteLine("  --session=6  turning the game controller on and off, without any keys for it");
+    Console.WriteLine("  --session=7  keys that are parts of the game controller, in one profile");
     return 2;
 }
 

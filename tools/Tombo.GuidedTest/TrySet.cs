@@ -14,6 +14,7 @@ public sealed record TryStep(string Kind, string? Instruction, string Expected, 
 public sealed record TrySet(string Title, ProfileDocument Document, IReadOnlyList<TryStep> Steps, IReadOnlyList<(string Kind, string Why)> Missing)
 {
     private const int ForwardButton = 0x06, Mute = 0xad, RightShift = 0xa1;
+    private const string Button = "Controller A";
     private const string NoFreeKey = "no key without an action of its own is left";
 
     // Not the letters that answer: Y, N, U, S, Q, and E for "yes". Nor K, I, P and T for "skip" and "stop", nor O.
@@ -177,6 +178,36 @@ public sealed record TrySet(string Title, ProfileDocument Document, IReadOnlyLis
             LayerSettings look = AnimatedEffect.Named(effect)!.With(colours: colours);
             Array.ForEach(keys, key => lights.SetEffect(key, look));
         }
+    }
+
+    /// <summary>
+    /// Three keys as the app prepares them for watching how far they are pressed, and one button. The right trigger has a curve that jumps,
+    /// so that the file with custom curves is tried as well.
+    /// </summary>
+    public static TrySet ControllerKeys(StoredProfile original)
+    {
+        const string Title = "Keys for the controller, which is still off";
+        Queue<string> free = FreeLetters(original.Document, fn: false);
+        if (original.Document is not { CanChangeActions: true, Remap: not null, Press: not null, RapidTrigger: not null } || free.Count < 4)
+        {
+            return new TrySet(Title, original.Document.Copy(), [], [(NewKinds.Controller, "this profile's keys can't be changed, or no four keys are free")]);
+        }
+
+        string[] keys = [.. Enumerable.Range(0, 4).Select(_ => free.Dequeue())];
+        byte[] codes = [.. keys.Select(key => original.Layout.CodeOf(key)!.Value)];
+        var edits = new ProfileEdits(original);
+        edits.Watch(codes[..3]);
+        edits.SetControllerKeys([codes[3]], Button);
+        edits.SetController(now => now with { RightTrigger = new ControllerCurve(ControllerCurve.Custom, [(0, 0), (50, 0), (51, 100), (100, 100)]) });
+        return new TrySet(Title, edits.Document,
+            [new("controller keys while it is off", $"Press {string.Join(", ", keys)} one after the other. Three of them now react to a very light touch.", "They type their letters as usual.")], []);
+    }
+
+    /// <summary>The keys of <see cref="ControllerKeys"/> in this profile: the left trigger, the right one, the left stick to the right, and A. Null when it has others.</summary>
+    internal static string[]? ControllerKeysOf(ProfileDocument? profile)
+    {
+        string?[] keys = [.. ((string[])[.. ControllerTargets.Independent.Take(3), Button]).Select(part => (profile?.Remap ?? []).Where(entry => entry.Value == part).Select(entry => entry.Key).FirstOrDefault())];
+        return keys.Contains(null) ? null : [.. keys.Select(key => key!)];
     }
 
     public static TrySet SeveralActions(StoredProfile original)

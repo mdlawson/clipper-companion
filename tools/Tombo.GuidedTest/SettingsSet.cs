@@ -18,7 +18,7 @@ public sealed record SettingsSet(string Title, BoardSettings? Board, GameMode? G
         (NewKinds.GameMode, _, { } game) => [InGameMode(game, active, true), InGameMode(game, active, false)],
         (NewKinds.GamePollingRate, _, { PollingRate: { } rate } game) => [GameRate(game, rate)],
         (NewKinds.PollingRate, { PollingRate: { } rate } board, _) => [Rate(board, rate)],
-        (NewKinds.ControllerSwitch, { Controller.IsOn: false } board, _) => [AsController(board)],
+        (NewKinds.ControllerSwitch, { Controller.IsOn: false } board, _) => [AsController(board, TrySet.ControllerKeysOf(active))],
         _ => [],
     };
 
@@ -97,10 +97,12 @@ public sealed record SettingsSet(string Title, BoardSettings? Board, GameMode? G
         [new("polling rate", "Type a few letters.", "The letters show here as usual.")]);
 
     /// <summary>All keys still type, because the person has to answer with them.</summary>
-    private static SettingsSet AsController(BoardSettings board) => new(
-        "The keyboard as an Xbox controller, without any keys for it",
+    /// <param name="keys">For the left trigger, the right one, the left stick to the right, and A. Null when the profile has no such keys.</param>
+    private static SettingsSet AsController(BoardSettings board, string[]? keys) => new(
+        keys is null ? "The keyboard as an Xbox controller, without any keys for it" : "The keyboard as an Xbox controller, with the keys from before",
         board with { Controller = new ControllerMode(ControllerMode.Xbox, KeysAlsoType: true, OthersType: true) },
         null,
+        keys is not null ? WithKeys(keys) :
         [
             new("typing with the controller on", "Type a few letters, also with Shift.", "The letters show here as usual."),
             new("lights with the controller on", "Look at the keyboard's lights.", "They are as before."),
@@ -114,9 +116,20 @@ public sealed record SettingsSet(string Title, BoardSettings? Board, GameMode? G
             "  1. Open the On-Screen Keyboard of Windows from the Start menu. If the keyboard stops typing, answer here with that and the mouse.",
             "  2. If the keyboard goes dead, first unplug it and plug it in again. Then start this session again, which offers to turn the controller off.",
             "  3. If Windows doesn't find it even then: unplug it, hold only Esc, plug it in, and hold Esc for 2 seconds more. Never hold C, L and R.",
-            "     That should turn the controller off, but it ERASES ALL PROFILES. They are in the backup above, to put back with Tombo.",
+            "     That should turn the controller off, but it ERASES ALL PROFILES. They are in the first backup above, to put back with Tombo.",
             "     That way back was only checked in an emulator.",
         ]);
+
+    private static IReadOnlyList<TryStep> WithKeys(string[] keys) =>
+    [
+        new("typing with controller keys", $"Type a few letters, and also {string.Join(", ", keys)}.", "All of them show here as usual."),
+        new("a controller button", $"Open the Start menu, type joy.cpl and press Enter. Choose the new controller, then Properties. Click that window, then press {keys[3]} a few times. Leave the window open, and come back here with the mouse.",
+            "Button 1 lights up while the key is down."),
+        new("a trigger that follows the key", $"Click that window again. Press {keys[0]} down as slowly as you can, and let it up slowly.", "The bar for the Z axis moves gradually to one side and back, not in one jump."),
+        new("a trigger with its own curve", $"Click that window again. Press {keys[1]} down as slowly as you can.", "The same bar does nothing for the first half of the way. Then it goes all the way to the other side at once."),
+        new("a stick that follows the key", $"Click that window again. Press {keys[2]} down as slowly as you can, and let it up slowly.", "The cross in the square moves gradually to the right and back."),
+        new("the other keys", "Click that window again and press a few other letters. Then close it.", "Nothing moves or lights up there."),
+    ];
 
     // Never a high one, which other USB devices could suffer from.
     private static int Other(int hertz) => hertz == 1000 ? 500 : 1000;

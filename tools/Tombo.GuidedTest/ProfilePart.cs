@@ -4,7 +4,8 @@ using Tombo.Formats;
 namespace Tombo.GuidedTest;
 
 /// <summary>Changes one profile, one set of changes after the other, and puts the original back.</summary>
-public sealed class ProfilePart(Guide guide, ProfileSaver saver, IReadOnlyList<PlannedSet> sets, bool offersRepair) : Part(guide, "to-put-back.json")
+/// <param name="during">What is tried, and put back, while each set is on the keyboard, or null.</param>
+public sealed class ProfilePart(Guide guide, ProfileSaver saver, IReadOnlyList<PlannedSet> sets, bool offersRepair, Part? during = null) : Part(guide, "to-put-back.json")
 {
     private const int SuggestedPosition = 3; // Profile 4
 
@@ -131,6 +132,16 @@ public sealed class ProfilePart(Guide guide, ProfileSaver saver, IReadOnlyList<P
                 }
 
                 Guide.Try(set.Steps);
+                if (during?.TryEverything() == false)
+                {
+                    // When that could not be put back, the keyboard has to be unplugged first. The next start puts back both.
+                    if (!during.MustPutBack)
+                    {
+                        PutBack();
+                    }
+
+                    return false;
+                }
             }
         }
         catch (StopRequestedException)

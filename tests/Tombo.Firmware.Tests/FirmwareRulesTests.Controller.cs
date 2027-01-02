@@ -97,6 +97,36 @@ public sealed partial class FirmwareRulesTests
         static int Near(int value, int expected) => Math.Abs(value - expected) <= 1 ? expected : value;
     }
 
+    /// <summary>While the controller is off, both the key and its action press the letter. The report has one bit for each key, so it is typed once and let go.</summary>
+    [FirmwareFact]
+    public void AControllerKeyTypesItsLetterOnceWhileTheControllerIsOff()
+    {
+        LoadController([(4, 8)], options: []);
+        byte[] atRest = _keyboard.KeyReport();
+        Assert.Equal([("down", 4), ("down", 4)], _keyboard.Press(4));
+        byte[] pressed = _keyboard.KeyReport();
+        Assert.Equal(1, pressed.Zip(atRest).Sum(pair => int.PopCount(pair.First ^ pair.Second)));
+        _keyboard.Release(4);
+        Assert.Equal(atRest, _keyboard.KeyReport());
+        LoadController([], options: []);
+        _keyboard.Press(4);
+        Assert.Equal(pressed, _keyboard.KeyReport()); // the same as a usual key
+    }
+
+    /// <summary>A controller without keys costs nothing: it is at rest, and sends only what has changed.</summary>
+    [FirmwareTheory]
+    [InlineData(4, 4)]
+    [InlineData(7, 1)]
+    public void AControllerLeavesTheTimingOfTheKeyboardAlone(uint rate, byte interval)
+    {
+        Start();
+        Assert.Equal(0, SetProperty(1, rate)); // 1000 and 8000 Hz
+        IReadOnlyList<byte> usual = _keyboard.UsbIntervals();
+        Assert.Contains(interval, usual);
+        Assert.Equal(0, SetProperty(ControllerSwitch, 13));
+        Assert.Equal(usual, _keyboard.UsbIntervals().Take(usual.Count));
+    }
+
     [FirmwareFact]
     public void TheAppWorksOutTheSameSticks()
     {

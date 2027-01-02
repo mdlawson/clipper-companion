@@ -37,7 +37,7 @@ Built. Turning it on and off worked there, and so did keys on it. The steps:
    the person has to answer with them. Done on 2 January 2027: all of it worked. At first the app didn't find the keyboard any more, because it has another USB
    product number then. That is fixed.
 4. Keys on it, after another yes: given on 2 January 2027. Session 7 of the guided test has one profile with three keys as the live view prepares them, and a button. Done the same day: all of it worked.
-5. The live view itself, with the app. Not done yet.
+5. The live view itself, with the app. It worked on 2 January 2027, but setting it up takes too many steps. The factory's own readings are no way around that, see [firmware.md](firmware.md).
 
 A curve that follows the distance evenly would be a custom curve with points worked out from `KeyTravel`. None of the keyboard's own curves does that.
 

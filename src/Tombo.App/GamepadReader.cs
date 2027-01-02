@@ -5,7 +5,7 @@ namespace Tombo;
 
 /// <summary>
 /// Reads the keyboard as Windows shows it while it is an Xbox controller. Only what every game can read as well: nothing is sent.
-/// Nobody has tried this with a real keyboard yet.
+/// It worked with a real Clipper on 2 January 2027.
 /// </summary>
 internal sealed class GamepadReader : IControllerReader
 {

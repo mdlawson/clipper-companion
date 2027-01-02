@@ -17,14 +17,14 @@ The app does what Corsair's Web Hub does for this keyboard, apart from calibrati
   makes the suggestion: the app doesn't know.
 - The keyboard as a game controller was turned on and off once on a real one, on 2 January 2027, as an Xbox controller with no keys on it and all keys still typing. The other ways were not tried, and the app says so. Four keys on it worked too: two triggers, a stick and a button.
   If USB fails with it on, a reset with Esc should turn it off. That erases all profiles, and was only checked in the emulator. See [docs/ideas.md](docs/ideas.md).
-  "Try keys" can follow a real key then, but that was not tried yet.
+  "Try keys" can follow a real key then. That worked too, but which settings were tried with it was not noted.
 - There is no installer. `tools/update-app.ps1` installs from a checkout.
 
 ## Never checked
 
 - Anything on a real Vanguard Pro 96.
 - On a real keyboard: unplugging during a save or a backup, a real clash with Web Hub, how Web Hub shows a profile that the app saved, and reading again by itself after the keyboard was plugged in. The last one works with the simulated keyboard.
-- How the app reads the controller on a real keyboard, what games make of it, its other parts and curves, and the standard gamepad.
+- What games make of the controller, its other parts and curves, and the standard gamepad.
 - "Try keys" was compared with the firmware, not with a real keyboard.
 - Switching for games: games with anti-cheat, whose file Windows may not name, whether a key press is missed during a switch, and how long one takes.
 - Suggested profiles: no suggestion was saved to a real keyboard yet. It goes the same way as every other profile.

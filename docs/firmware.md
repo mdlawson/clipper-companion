@@ -127,6 +127,17 @@ emulated, except where it says "read".
 `KeyPressModel` and `KeyPairModel` in the app show what settings do. They were compared with the firmware over random movements (emulated): press distance, release, Rapid Trigger with and
 without "continuous", and the three ways of FlashTap. The time that the keyboard needs is left out.
 
+## Readings for the factory: never use them
+
+A command for the factory sends what the sensor of every key says. The app must never send it, although it would need no controller. (All emulated, except the times)
+
+- Three other forms of the message that starts it differ in one number only. They **overwrite the calibration**, and no way back is known. Other messages of the same command write to the storage or restart the
+  keyboard (read).
+- The form that only reads is clean by itself: starting, stopping and unplugging it at any step changed nothing in the storage, and the keys still typed. Its values fit the depth.
+- It doesn't stop when its session ends, or when no more commands come. Only another command of this kind, or unplugging, ends it.
+- Its messages and normal answers use the same buffer, so normal answers get lost while it runs. A program that quits without stopping it would leave a keyboard that seems not to reply.
+- It stops measuring the keys while it sends. That is probably about 7 ms each time (estimated from the code).
+
 ## Calibration
 
 It has commands to start and to apply a calibration. Those to abort and to reset do nothing, so there is no known way to undo one (read).

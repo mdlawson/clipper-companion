@@ -79,14 +79,14 @@ public class KeyReadingsTests
     }
 
     [Fact]
-    public void ARealKeyboardGetsNothingYet()
+    public void ARealKeyboardGetsTheSameFourMessages()
     {
-        var real = new NotSimulated(SimulatedKeyboard.WithSampleProfiles());
-        Assert.Contains("real keyboard", KeyReadings.ProblemOf(real, KeyboardModel.Clipper));
-        Assert.Throws<CommandNotAllowedException>(() => KeyReadings.Run(real, () => [], (_, _) => { }, CancellationToken.None));
-        Assert.False(KeyReadings.EndLeftover(real));
-        Assert.Equal((0, 0), (real.TimesOpened, real.Requests));
-        Assert.Throws<CommandNotAllowedException>(() => ProtocolChannel.ForReadings(((KeyboardConnector)real).Open()));
+        SimulatedKeyboard inner = Keyboard();
+        var real = new NotSimulated(inner);
+        Assert.Null(KeyReadings.ProblemOf(real, KeyboardModel.Clipper));
+        Assert.NotEmpty(Follow(real));
+        Assert.Equal(Messages, inner.Requests.Where(request => request[3] == 4));
+        Assert.Equal(Messages[3], inner.Requests[^1]);
     }
 
     [Fact]
@@ -192,7 +192,7 @@ public class KeyReadingsTests
     }
 
     /// <summary>Follows the keys until each of them was heard of.</summary>
-    private static Dictionary<byte, double> Follow(SimulatedKeyboard keyboard)
+    private static Dictionary<byte, double> Follow(KeyboardConnector keyboard)
     {
         var depths = new Dictionary<byte, double>();
         using var stop = new CancellationTokenSource();

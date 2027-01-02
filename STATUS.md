@@ -17,7 +17,7 @@ The app does what Corsair's Web Hub does for this keyboard, apart from calibrati
   makes the suggestion: the app doesn't know.
 - The keyboard as a game controller was turned on and off once on a real one, on 2 January 2027, as an Xbox controller with no keys on it and all keys still typing. The other ways were not tried, and the app says so. Four keys on it worked too: two triggers, a stick and a button.
   If USB fails with it on, a reset with Esc should turn it off. That erases all profiles, and was only checked in the emulator. See [docs/ideas.md](docs/ideas.md).
-- "Try keys" can follow the keys of the simulated keyboard. A real one refuses that until its owner has agreed to try it. Not for the Vanguard Pro 96: its firmware was not examined for it.
+- "Try keys" can follow the keys themselves. The maintainer agreed on 2 January 2027 to try that on a real keyboard, and the result isn't known yet. Not for the Vanguard Pro 96: its firmware was not examined for it.
 - There is no installer. `tools/update-app.ps1` installs from a checkout.
 
 ## Never checked

@@ -98,12 +98,24 @@ All of this was emulated. [formats.md](formats.md#controller) has what is stored
 works with it on.
 
 - Property 282 takes 0 to 15. Low bits 3 are accepted, but what they do is not known, so the app never writes them.
-- With it on, the keyboard has one more USB interface, so it has to connect again. It probably stays on after unplugging, but that wasn't shown.
+- With it on, the keyboard has one more USB interface, so it has to connect again. It stays on after unplugging.
 - Triggers and sticks follow how far a key is pressed, in 255 steps, from its press distance to the bottom. Nothing is sent while the key counts as not pressed.
 - So an Xbox controller is the only known way to see how far keys are pressed: six keys at once, one for each trigger and for each direction that doesn't share an axis. Such a key needs the
   shortest press distance and no Rapid Trigger. Near the top one step is up to about 0.3 mm, because the sensor changes less there.
 - The app uses a formula of its own for the depth. Compared with the firmware it is off by at most 0.12 mm, and by 0.25 mm for the longest keys.
-- **The risk**: if USB fails with the extra interface, the PC can't turn it off again, and no other way is known. That needs a plan before anybody tries it on a real keyboard.
+- **The risk**: if USB fails with the extra interface, the PC can't turn it off again. The reset below does, without a PC. Neither was tried on a real keyboard with the controller on.
+
+## Reset with the keyboard's own keys
+
+Corsair's [manual](https://www.corsair.com/ww/en/explorer/gamer/keyboards/clipper-pro-mini-60/) describes it: unplug the keyboard, hold Esc, plug it in, and hold Esc for 2 seconds more. All of this was
+emulated, except where it says "read".
+
+- It puts back every setting and file from the factory, so **all profiles are lost**. It turns the controller off. The calibration stays.
+- The keyboard looks for Esc before it reads its settings and before it starts USB (read). So it needs only power, and a fault in USB can't get in its way.
+- Only Esc may be held. The keyboard checks it for more than a second. Holding it longer changes nothing more (read).
+- When it is unplugged during the reset, doing the reset again helps. This was checked at every change of its storage.
+- In BIOS mode Esc only leaves that mode. The reset then needs unplugging and Esc a second time. B and S, held while plugging in, turn BIOS mode on.
+- **Never hold C, L and R while plugging it in.** That replaces the calibration with standard values.
 
 ## When a key counts as pressed
 
@@ -113,6 +125,7 @@ without "continuous", and the three ways of FlashTap. The time that the keyboard
 ## Calibration
 
 It has commands to start and to apply a calibration. Those to abort and to reset do nothing, so there is no known way to undo one (read).
+Holding C, L and R while plugging in puts standard values in its place, not those from the factory (emulated).
 
 ## Possible, but not used by the app
 

@@ -15,7 +15,8 @@ The app does what Corsair's Web Hub does for this keyboard, apart from calibrati
   the list. An older kind of Store app shows as `ApplicationFrameHost`, so it can't be told from others. When the app quits during a game, the keyboard stays on the game's profile.
 - Suggested profiles: a program that is already on the list of games changes to the suggested profile without a separate question, but the dialog says so. What a game allows is up to whoever
   makes the suggestion: the app doesn't know.
-- The keyboard as a game controller only works with the simulated one. The app refuses it on a real keyboard, because nobody knows a way back if USB fails then. See [docs/ideas.md](docs/ideas.md).
+- The keyboard as a game controller only works with the simulated one. The app refuses it on a real keyboard, because it was never tried on one. If USB fails then, a reset with Esc
+  should turn it off, but that was only checked in the emulator. See [docs/ideas.md](docs/ideas.md).
   So "Try keys" can't follow a real key yet: it moves with a slider or an example.
 - There is no installer. `tools/update-app.ps1` installs from a checkout.
 

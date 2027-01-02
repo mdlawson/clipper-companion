@@ -27,6 +27,7 @@ internal sealed class FirmwareEmulator : IDisposable
     private static readonly Lazy<byte[]> Factory = new(() =>
     {
         using var first = new FirmwareEmulator([.. Enumerable.Repeat((byte)0xff, StorageSize)]);
+        first.PlugInHolding(); // a new keyboard stores its settings at its first start
         return first._storage;
     });
 
@@ -36,7 +37,8 @@ internal sealed class FirmwareEmulator : IDisposable
     private Unicorn _cpu;
     private Exception? _failure;
     private string? _crash;
-    private bool _isTyping, _isMeasuring, _isScanHooked;
+    private bool _isTyping, _isMeasuring, _isScanHooked, _hasRestarted;
+    private int _waited;
 
     /// <summary>A keyboard with factory settings.</summary>
     public FirmwareEmulator()
@@ -248,6 +250,46 @@ internal sealed class FirmwareEmulator : IDisposable
         _cpu = Start(profile == 0 ? (byte)1 : profile);
     }
 
+    /// <summary>
+    /// Cuts the power and starts it again with keys held down. Other than after <see cref="Replug"/>, the firmware itself looks for held keys
+    /// and reads its stored settings. This comes before it starts USB. Returns how long it waited for the keys and for the storage, in milliseconds.
+    /// </summary>
+    public int PlugInHolding(params int[] keys)
+    {
+        _cpu.Close();
+        (_crash, _isTyping, _isScanHooked, _waited) = (null, false, false, 0);
+        _cpu = Start(profile: null, keys);
+        return _waited;
+    }
+
+    /// <summary>Lets it store its settings and restart, as it does by itself a moment after a setting that needs a restart. False if it has no reason to.</summary>
+    public bool RestartsByItself()
+    {
+        _hasRestarted = false;
+        Set(0x2000f2d8, 0); // its timer has run out
+        Call(0x08032b50);
+        return _hasRestarted;
+    }
+
+    /// <summary>Lets it store settings that are not stored yet, as it does by itself after a moment.</summary>
+    public void StoreSettings()
+    {
+        SetWord(0x2000d868, 0); // its timer has run out
+        Call(0x0801e850);
+    }
+
+    /// <summary>Cuts the power after this many more writes or erased blocks. Every method then fails until it is plugged in again.</summary>
+    public int? StepsUntilPowerCut { get; set; }
+
+    /// <summary>Stores a calibration, in place of the one from the factory.</summary>
+    public void StoreCalibration()
+    {
+        Calibrate();
+        Call(0x0801dfe8);
+    }
+
+    public byte[] StoredCalibration() => _storage[0xff000..0xff400];
+
     /// <summary>All files in its storage.</summary>
     public Dictionary<ushort, byte[]> Files()
     {
@@ -279,7 +321,9 @@ internal sealed class FirmwareEmulator : IDisposable
 
     public void Dispose() => _cpu.Close();
 
-    private Unicorn Start(byte profile)
+    /// <param name="profile">The profile in use, or null to let the firmware read its stored settings.</param>
+    /// <param name="held">Keys that are held down meanwhile. Only looked at without a profile.</param>
+    private Unicorn Start(byte? profile, int[]? held = null)
     {
         var cpu = new Unicorn(Common.UC_ARCH_ARM, Common.UC_MODE_THUMB | Common.UC_MODE_MCLASS);
         _cpu = cpu;
@@ -298,7 +342,10 @@ internal sealed class FirmwareEmulator : IDisposable
         Replace(Copy, 0x08006590, 0x080067ec, 0x0800661a, 0x08006850);
         Replace((address, length, value) => Fill(address, length, (byte)value), 0x0800669e);
         Replace((address, length, _) => Fill(address, length, 0), 0x080066ae, 0x080066f2);
-        Replace((_, _, _) => 0, 0x0801bee8, 0x0801bf0c); // waits for hardware
+        Replace((milliseconds, _, _) => Wait(milliseconds), 0x0801bee8);
+        Replace((_, _, _) => 0, 0x0801bf0c, 0x08020f00); // shorter waits for hardware
+        Replace((_, _, _) => Restarted(), 0x08020f90);
+        Replace((sensors, _, _) => Measure(sensors, held ?? []), 0x08030a2c);
         Replace(ReadStorage, 0x080223e0);
         Replace(WriteStorage, 0x080222e0);
         Replace(EraseStorage, 0x08022270);
@@ -307,7 +354,15 @@ internal sealed class FirmwareEmulator : IDisposable
         Set(State, 1);
         Set(State + 0x10, 2); // the ISO layout
         Set(0x20013cbd, 78);
-        Set(ProfileSetting, profile);
+        if (profile is { } number)
+        {
+            Set(ProfileSetting, number);
+        }
+        else
+        {
+            Call(0x080155c4);
+        }
+
         Call(0x080168fc);
         if ((Call(0x0802a778, 0x0802a3d1, 0x0802a76d, 0x0802a159, 0x0802a149) & 1) == 0)
         {
@@ -460,6 +515,34 @@ internal sealed class FirmwareEmulator : IDisposable
         return address;
     }
 
+    private uint Wait(uint milliseconds)
+    {
+        _waited += (int)milliseconds;
+        return 0;
+    }
+
+    private uint Restarted()
+    {
+        _hasRestarted = true;
+        return 0;
+    }
+
+    /// <summary>Gives the firmware what its sensors say while it starts: 14 bits, and two that check them.</summary>
+    private uint Measure(uint group, int[] held)
+    {
+        uint layout = Byte(State + 0x10);
+        uint first = Byte(0x08039df6 + (5 * layout) + group), count = Byte(0x08039de2 + (4 * layout) + group);
+        for (uint i = 0; i < count; i++)
+        {
+            bool isHeld = held.Contains(Byte(0x080389c0 - 78 + (78 * layout) + first + i));
+            ushort value = isHeld ? (ushort)11500 : (ushort)9500;
+            int check = Byte(0x08038b9b + (uint)(value >> 8)) ^ Byte(0x08038b9b + (uint)(value & 0xff));
+            SetWord(0x2000f2e0 + (46 * group) + (2 * i), (ushort)(value | (check << 8)));
+        }
+
+        return 0;
+    }
+
     private uint ReadStorage(uint from, uint to, uint length)
     {
         if (to is >= SharedBuffer and <= SharedBuffer + 1024 && to + length > SharedBuffer + 1024)
@@ -486,6 +569,11 @@ internal sealed class FirmwareEmulator : IDisposable
             return 0;
         }
 
+        if (!HasPower())
+        {
+            return 0;
+        }
+
         byte[] bytes = Read(from, (int)length);
         if (to / BlockSize != (to + length - 1) / BlockSize)
         {
@@ -504,8 +592,32 @@ internal sealed class FirmwareEmulator : IDisposable
         return 0;
     }
 
+    /// <summary>Whether the power is still there for one more change of the storage.</summary>
+    private bool HasPower()
+    {
+        if (StepsUntilPowerCut is not { } steps)
+        {
+            return true;
+        }
+
+        if (steps > 0)
+        {
+            StepsUntilPowerCut = steps - 1;
+            return true;
+        }
+
+        _crash = "The power was cut.";
+        _cpu.EmuStop();
+        return false;
+    }
+
     private uint EraseStorage(uint address, uint second, uint third)
     {
+        if (!HasPower())
+        {
+            return 0;
+        }
+
         if (address >= _storage.Length)
         {
             _warnings.Add($"Erasing at {address:x} is outside the storage.");

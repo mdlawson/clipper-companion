@@ -52,6 +52,13 @@ public sealed partial class MainPage : Page
 
     public static Visibility IsView(ProfileView view, int index) => (int)view == index ? Visibility.Visible : Visibility.Collapsed;
 
+    public static bool IsLive(ProfileView view, bool isSettingsShown) => view == ProfileView.Live && !isSettingsShown;
+
+    /// <summary>The moving key takes the place of the details.</summary>
+    public static Visibility DetailsVisibility(ProfileView view, bool canTry) => view == ProfileView.Live && canTry ? Visibility.Collapsed : Visibility.Visible;
+
+    public static Visibility VisibleIf(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
+
     public static Visibility NotVisibility(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
 
     public static Visibility EitherVisibility(bool first, bool second) => first || second ? Visibility.Visible : Visibility.Collapsed;
@@ -243,7 +250,7 @@ public sealed partial class MainPage : Page
     private async Task AskAndSaveSettingsAsync(SettingsEdits edits)
     {
         (BoardSettings? board, GameMode? game) = (edits.Board, edits.Game);
-        if (await ShowAsync(new ChangesDialog("Save the settings to the keyboard?", edits.Changes(), untried: [], ViewModel.UntriedModel, mayFreeze: false, isDamaged: false)) == ContentDialogResult.Primary)
+        if (await ShowAsync(new ChangesDialog("Save the settings to the keyboard?", edits.Changes(), UntriedChanges.Of(SettingsPlan.Make(edits.Original with { IsGameModeOn = false }, board, game)), ViewModel.UntriedModel, mayFreeze: false, isDamaged: false)) == ContentDialogResult.Primary)
         {
             await ViewModel.SaveSettingsAsync(new SettingsApproval(edits.Original, board, game));
         }

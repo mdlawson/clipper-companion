@@ -142,11 +142,13 @@ public sealed partial class MainViewModel
         }
 
         Result.Say(SaveMessages.For(result));
-        if (result.MayRestart && approval.Board?.PollingRate is { } wanted && (State != ConnectionState.Connected || _onKeyboard?.SettingsEdits.Original.Board?.PollingRate != wanted))
+        BoardSettings? now = State == ConnectionState.Connected ? _onKeyboard?.SettingsEdits.Original.Board : null, wanted = approval.Board;
+        if (result.MayRestart && (now is null || (wanted?.PollingRate is { } rate && now.PollingRate != rate) || (wanted?.Controller is { } mode && now.Controller != mode)))
         {
+            string what = wanted?.Controller is { } controller && controller != approval.Before.Board?.Controller ? "controller setting" : "polling rate";
             Result.Say(State == ConnectionState.Connected
-                ? ("The polling rate did not change", $"The other settings were saved.\n{Result.Detail}", BackupOutcome.SavedWithProblems)
-                : ("Check the polling rate", "The keyboard restarted for its new polling rate and did not come back. Unplug it and plug it in again to see whether it was saved.", BackupOutcome.SavedWithProblems));
+                ? ($"The {what} did not change", $"The other settings were saved.\n{Result.Detail}", BackupOutcome.SavedWithProblems)
+                : ($"Check the {what}", $"The keyboard restarted for its new {what} and did not come back. Unplug it and plug it in again to see whether it was saved.", BackupOutcome.SavedWithProblems));
         }
 
         _unplug.Expect(result.IsFrozen || result.IsModeUncertain ? Result.Detail : null, result.IsFrozen || State == ConnectionState.NotConnected);

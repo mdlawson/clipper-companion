@@ -50,7 +50,8 @@ public partial class App : Application
         var store = new BackupStore(backupFolder, saver.Unfinished);
         string oldBackupFolder = simulation?.OldBackupFolder ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
         var viewModel = new MainViewModel(keyboard, saver, settingsSaver, listSaver, store, oldBackupFolder,
-            new GameRulesStore(Path.Combine(simulation?.StateFolder ?? local, "games.json")), new StartWithWindows(isPretended: simulation is not null), ProgramInFront.Running, action => dispatcher.TryEnqueue(() => action()));
+            new GameRulesStore(Path.Combine(simulation?.StateFolder ?? local, "games.json")), new StartWithWindows(isPretended: simulation is not null), ProgramInFront.Running, action => dispatcher.TryEnqueue(() => action()),
+            simulated is null ? new GamepadReader() : new SimulatedController(simulated));
         _window = new MainWindow(viewModel);
         if (simulation is not null && _window.Content is FrameworkElement content)
         {

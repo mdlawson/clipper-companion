@@ -2,6 +2,7 @@
 
 An unofficial Windows app for Corsair Hall effect keyboards, made for the Clipper Pro Mini 60 (USB 1b1c:2b31). It changes the keyboard's profiles without Corsair's Web
 Hub: a colour for every key, effects, key assignments, tap and hold, press distances, Rapid Trigger and FlashTap. It also makes backups.
+"Try keys" shows what other press distances, Rapid Trigger and FlashTap would do with a moving key, before you change anything.
 It also knows the larger Vanguard Pro 96, but that is untested, see below.
 
 ![The app with a colour for each key](docs/images/lighting.png)

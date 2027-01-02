@@ -237,7 +237,7 @@ public sealed partial class AssignmentEditor : EditorViewModel
         }
 
         Kind.Show([.. Kinds.Select(kind => kind.Name)], Kinds.First(kind => kind.Kind == CurrentKind).Name);
-        Sends.Show([ProfileDocument.Nothing, .. Keys.SendNames], Edits!.Document.Remap!.TryGet(Keys.Label(Key), out string? sends) ? sends : null);
+        Sends.Show([ProfileDocument.Nothing, .. Keys.SendNames, .. Edits!.Model.HasController ? ControllerTargets.Names : []], Edits!.Document.Remap!.TryGet(Keys.Label(Key), out string? sends) ? sends : null);
         Tap.Show(Keys.SendNames, TapHold?.Tap);
         Hold.Show(Keys.SendNames, TapHold?.Hold);
     }

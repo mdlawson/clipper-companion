@@ -87,6 +87,28 @@
                     Text="The keyboard may restart when this changes."
                     TextWrapping="Wrap" />
             </StackPanel>
+            <StackPanel Spacing="12" Visibility="{x:Bind Editor.HasController, Mode=OneWay}">
+                <local:ChoiceBox
+                    MinWidth="200"
+                    AutomationProperties.AutomationId="ControllerType"
+                    Choice="{x:Bind Editor.ControllerType, Mode=OneTime}"
+                    Header="Game controller" />
+                <ToggleSwitch
+                    AutomationProperties.AutomationId="ControllerKeysType"
+                    Header="Controller keys also type"
+                    IsEnabled="{x:Bind Editor.IsControllerOn, Mode=OneWay}"
+                    IsOn="{x:Bind Editor.ControllerKeysType, Mode=TwoWay}" />
+                <ToggleSwitch
+                    AutomationProperties.AutomationId="OtherKeysType"
+                    Header="Other keys still type"
+                    IsEnabled="{x:Bind Editor.IsControllerOn, Mode=OneWay}"
+                    IsOn="{x:Bind Editor.OtherKeysType, Mode=TwoWay}" />
+                <TextBlock
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="Which keys belong to it is part of each profile, under Controller. The keyboard restarts when this changes."
+                    TextWrapping="Wrap" />
+            </StackPanel>
         </StackPanel>
         <StackPanel
             Grid.Column="1"

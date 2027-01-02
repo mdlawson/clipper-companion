@@ -17,6 +17,8 @@ public abstract class EditorViewModel(ProfileViewModel owner) : ObservableObject
 
     protected bool IsFnLayer => owner.IsFnLayer;
 
+    protected bool IsRefreshing => _isRefreshing;
+
     public void Refresh()
     {
         _isRefreshing = true;

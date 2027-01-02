@@ -9,11 +9,18 @@ public sealed partial class SettingsViewModel : ObservableObject
 {
     private static readonly (string Code, string Name)[] Modes = [("last", "The last key wins"), ("first", "The first key wins"), ("neutral", "Neither is sent")];
 
+    private static readonly (string Code, string Name)[] ControllerTypes = [(ControllerMode.Off, "Off"), (ControllerMode.Xbox, "Xbox controller"), (ControllerMode.Standard, "Standard gamepad")];
+
     private bool _isRefreshing;
 
     public SettingsViewModel()
     {
         PollingRate = new Choice(name => Change(board => board with { PollingRate = Hertz(name) }));
+        ControllerType = new Choice(name => ChangeController(mode => mode with
+        {
+            Type = ControllerTypes.First(type => type.Name == name).Code,
+            OthersType = mode.IsOn ? mode.OthersType : true, // a keyboard that suddenly types nothing would be a surprise
+        }));
         GamePollingRate = new Choice(name => ChangeGame(game => game with { PollingRate = game.PollingRate! with { Hertz = Hertz(name) } }));
         FirstKey = new Choice(key => ChangeTap(tap => tap with { Keys = key == tap.Keys[1] ? [key, tap.Keys[0]] : [key, tap.Keys[1]] }));
         SecondKey = new Choice(key => ChangeTap(tap => tap with { Keys = key == tap.Keys[0] ? [tap.Keys[1], key] : [tap.Keys[0], key] }));
@@ -39,6 +46,24 @@ public sealed partial class SettingsViewModel : ObservableObject
         : "Some keyboard settings could not be read, so they can't be changed.";
 
     public Choice PollingRate { get; }
+
+    public Choice ControllerType { get; }
+
+    public bool HasController => Board?.Controller is not null;
+
+    public bool IsControllerOn => Board?.Controller?.IsOn == true;
+
+    public bool ControllerKeysType
+    {
+        get => Board?.Controller?.KeysAlsoType == true;
+        set => ChangeFlag(value, ControllerKeysType, () => ChangeController(mode => mode with { KeysAlsoType = value }));
+    }
+
+    public bool OtherKeysType
+    {
+        get => Board?.Controller?.OthersType == true;
+        set => ChangeFlag(value, OtherKeysType, () => ChangeController(mode => mode with { OthersType = value }));
+    }
 
     public Choice GamePollingRate { get; }
 
@@ -238,6 +263,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _isRefreshing = true;
         string[] rates = [.. StoredSettings.PollingRates.Select(Text)];
         PollingRate.Show(rates, Board?.PollingRate is { } rate ? Text(rate) : null);
+        ControllerType.Show([.. ControllerTypes.Select(type => type.Name)], ControllerTypes.FirstOrDefault(type => type.Code == Board?.Controller?.Type).Name);
         GamePollingRate.Show(rates, Game?.PollingRate is { } gameRate ? Text(gameRate.Hertz) : null);
         string[] keys = Edits is null ? [] : [.. Edits.Original.Layout.Keys.Where(key => !Edits.Original.Layout.Model.KeysWithoutFlashTap.Contains(key)).Order().Select(Keys.Label)];
         FirstKey.Show(keys, Tap?.Keys[0]);
@@ -249,6 +275,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     private void Change(Func<BoardSettings, BoardSettings> change) => Apply(edits => edits.Change(change));
+
+    private void ChangeController(Func<ControllerMode, ControllerMode> change) => Change(board => board with { Controller = change(board.Controller!) });
 
     private void ChangeGame(Func<GameMode, GameMode> change) => Apply(edits => edits.Change(change));
 

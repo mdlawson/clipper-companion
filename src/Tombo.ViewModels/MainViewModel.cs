@@ -34,8 +34,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>False after a failure, until the next refresh: then nothing is sent without the person.</summary>
     private bool _canFollow;
 
-    public MainViewModel(KeyboardConnector keyboard, ProfileSaver saver, SettingsSaver settingsSaver, ProfileListSaver listSaver, BackupStore store, string oldBackupFolder, GameRulesStore gamesStore, IStartWithWindows startup, Func<IReadOnlyList<string>> runningPrograms, Action<Action> runOnUiThread)
+    public MainViewModel(KeyboardConnector keyboard, ProfileSaver saver, SettingsSaver settingsSaver, ProfileListSaver listSaver, BackupStore store, string oldBackupFolder, GameRulesStore gamesStore, IStartWithWindows startup, Func<IReadOnlyList<string>> runningPrograms, Action<Action> runOnUiThread, IControllerReader? controller = null)
     {
+        Viewer.Live.Reader = controller;
         (GameRules rules, string? gamesProblem) = gamesStore.Load();
         _switcher = new AutoSwitcher(keyboard, listSaver) { Rules = rules };
         Games = new GamesViewModel(rules, gamesProblem, changed => UseGamesAsync(changed, gamesStore), startup, runningPrograms);
@@ -308,6 +309,9 @@ public sealed partial class MainViewModel : ObservableObject
     private void ShowEdits()
     {
         ShowSettingsNote();
+        ControllerMode? mode = State == ConnectionState.Connected ? _onKeyboard?.SettingsEdits.Original.Board?.Controller : null;
+        Viewer.Controller.ShowMode(mode);
+        Viewer.Live.ShowMode(mode);
         int? active = Current?.Settings.ActiveProfile;
         for (int i = 0; i < Profiles.Count && i < _entries.Count; i++)
         {

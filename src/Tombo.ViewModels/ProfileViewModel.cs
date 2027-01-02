@@ -19,6 +19,8 @@ public sealed partial class ProfileViewModel : ObservableObject
         Lighting = new LightingEditor(this);
         Assignments = new AssignmentEditor(this);
         Press = new PressEditor(this);
+        Live = new LiveEditor(this);
+        Controller = new ControllerEditor(this);
     }
 
     /// <summary>Raised after every change, undo and redo.</summary>
@@ -29,6 +31,12 @@ public sealed partial class ProfileViewModel : ObservableObject
     public AssignmentEditor Assignments { get; }
 
     public PressEditor Press { get; }
+
+    public LiveEditor Live { get; }
+
+    public ControllerEditor Controller { get; }
+
+    public bool HasController => Profile?.Model.HasController == true;
 
     /// <summary>Null when the profile can only be looked at.</summary>
     public ProfileEdits? Edits { get; private set; }
@@ -197,6 +205,7 @@ public sealed partial class ProfileViewModel : ObservableObject
                     ? ["The press distances of this profile point at the wrong file on the keyboard. The 2.0 mm shown here is a stand-in. Saving the profile repairs it."] : (string[])[],
                 .. _editProblem is { } reason ? [$"This profile can only be looked at: {reason}"] : (string[])[],
             ]);
+        OnPropertyChanged(nameof(HasController));
         PlacedKeys = profile is null ? [] : [.. PlaceKeys(profile)];
         UndoCommand.NotifyCanExecuteChanged();
         RedoCommand.NotifyCanExecuteChanged();
@@ -210,6 +219,8 @@ public sealed partial class ProfileViewModel : ObservableObject
         Lighting.Refresh();
         Assignments.Refresh();
         Press.Refresh();
+        Live.Refresh();
+        Controller.Refresh();
     }
 
     private void UpdateDetails()
@@ -223,7 +234,7 @@ public sealed partial class ProfileViewModel : ObservableObject
         };
         Details = profile is null ? [] : SelectedKeys switch
         {
-            [] => ProfileDescriptions.Summary(profile, Shown, Layout),
+            [] => [.. ProfileDescriptions.Summary(profile, Shown, Layout), .. Shown == ProfileView.Controller && Edits is not null ? ControllerDescriptions.Of(Edits.Document.Controller ?? ControllerSettings.Standard) : []],
             [var key] => ProfileDescriptions.KeyDetails(profile, Shown, key),
             _ => [.. SelectedKeys.Select(key => (Key: key, Picture: ProfileDescriptions.Key(profile, Shown, key)))
                 .Select(k => new Detail(Keys.SpokenName(k.Key), k.Picture.Caption.Length == 0 ? "Normal" : k.Picture.Caption.Replace("\n", ", "), k.Picture.Colour))],

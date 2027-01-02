@@ -29,6 +29,25 @@
     </Page.Resources>
 
     <Grid Padding="24,8,24,16" ColumnSpacing="24">
+        <!--  In a narrow window, the choice between the main layer and the one with Fn goes below the views, so that it covers none.  -->
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="Wide">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="1200" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="LayerSelector.(Grid.Row)" Value="0" />
+                        <Setter Target="LayerSelector.(Grid.Column)" Value="1" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Narrow">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="280" />
             <ColumnDefinition Width="*" />
@@ -510,6 +529,10 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
                 <SelectorBar
                     x:Name="ViewSelector"
                     AutomationProperties.AutomationId="ViewSelector"
@@ -521,10 +544,15 @@
                         Text="Lighting" />
                     <SelectorBarItem AutomationProperties.AutomationId="AssignmentsView" Text="Key assignments" />
                     <SelectorBarItem AutomationProperties.AutomationId="PressView" Text="Press distances" />
+                    <SelectorBarItem AutomationProperties.AutomationId="LiveView" Text="Try keys" />
+                    <SelectorBarItem
+                        AutomationProperties.AutomationId="ControllerView"
+                        Text="Controller"
+                        Visibility="{x:Bind local:MainPage.VisibleIf(Viewer.HasController), Mode=OneWay}" />
                 </SelectorBar>
                 <SelectorBar
                     x:Name="LayerSelector"
-                    Grid.Column="1"
+                    Grid.Row="1"
                     AutomationProperties.AutomationId="LayerSelector"
                     AutomationProperties.Name="Layer"
                     SelectionChanged="OnLayerSelected"
@@ -632,6 +660,8 @@
                             <local:LightingPanel Editor="{x:Bind Viewer.Lighting, Mode=OneTime}" Visibility="{x:Bind local:MainPage.IsView(Viewer.View, 0), Mode=OneWay}" />
                             <local:AssignmentPanel Editor="{x:Bind Viewer.Assignments, Mode=OneTime}" Visibility="{x:Bind local:MainPage.IsView(Viewer.View, 1), Mode=OneWay}" />
                             <local:PressPanel Editor="{x:Bind Viewer.Press, Mode=OneTime}" Visibility="{x:Bind local:MainPage.IsView(Viewer.View, 2), Mode=OneWay}" />
+                            <local:LivePanel Editor="{x:Bind Viewer.Live, Mode=OneTime}" Visibility="{x:Bind local:MainPage.IsView(Viewer.View, 3), Mode=OneWay}" />
+                            <local:ControllerPanel Editor="{x:Bind Viewer.Controller, Mode=OneTime}" Visibility="{x:Bind local:MainPage.IsView(Viewer.View, 4), Mode=OneWay}" />
                         </Grid>
                     </ScrollViewer>
                 </Grid>
@@ -659,7 +689,13 @@
                         AutomationProperties.AutomationId="Details"
                         AutomationProperties.Name="Details"
                         IsTabStop="True">
-                        <local:DetailList Items="{x:Bind Viewer.Details, Mode=OneWay}" />
+                        <StackPanel Padding="0,0,16,0" Spacing="12">
+                            <local:LiveView
+                                Editor="{x:Bind Viewer.Live, Mode=OneTime}"
+                                IsRunning="{x:Bind local:MainPage.IsLive(Viewer.View, ViewModel.IsSettingsShown), Mode=OneWay}"
+                                Visibility="{x:Bind local:MainPage.IsView(Viewer.View, 3), Mode=OneWay}" />
+                            <local:DetailList Items="{x:Bind Viewer.Details, Mode=OneWay}" Visibility="{x:Bind local:MainPage.DetailsVisibility(Viewer.View, Viewer.Live.CanTry), Mode=OneWay}" />
+                        </StackPanel>
                     </ScrollViewer>
                 </Grid>
             </Grid>

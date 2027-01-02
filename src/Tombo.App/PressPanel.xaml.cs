@@ -14,7 +14,7 @@ public sealed partial class PressPanel : UserControl
         InitializeComponent();
         foreach (NumberBox box in (NumberBox[])[DistanceBox, RapidPressBox, RapidReleaseBox])
         {
-            box.NumberFormatter = new DecimalFormatter { FractionDigits = 1, IntegerDigits = 1, NumberRounder = new IncrementNumberRounder { Increment = 0.1 } };
+            box.NumberFormatter = Tenths();
         }
     }
 
@@ -23,6 +23,8 @@ public sealed partial class PressPanel : UserControl
         get => (PressEditor)GetValue(EditorProperty);
         set => SetValue(EditorProperty, value);
     }
+
+    internal static DecimalFormatter Tenths() => new() { FractionDigits = 1, IntegerDigits = 1, NumberRounder = new IncrementNumberRounder { Increment = 0.1 } };
 
     private void OnRapidTrigger(object sender, RoutedEventArgs e) => Editor.ToggleRapidTrigger();
 

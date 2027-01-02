@@ -93,7 +93,11 @@ function Wait-Value {
 }
 
 function Test-UI {
-    param([string]$Name, [scriptblock]$Script, [switch]$RealInput)
+    param([string]$Name, [scriptblock]$Script, [switch]$RealInput, [switch]$NeedsDotNet)
+    # The command line tool needs .NET, which a new sandbox does not have. GitHub and this desktop have it.
+    if ($NeedsDotNet -and $Sandbox -and (Invoke-There { Test-Path "$env:ProgramFiles\dotnet\dotnet.exe" }) -ne 'True') {
+        $results.Add([ordered]@{ name = $Name; status = 'SKIP'; detail = 'The sandbox has no .NET. GitHub runs this one.' }); return
+    }
     # Each of these leaves everything as it was, so that later tests work without it. The tray tests are last for that reason.
     if ($RealInput -and $NoInput) { $results.Add([ordered]@{ name = $Name; status = 'SKIP' }); return }
     try { & $Script | Out-Null; $results.Add([ordered]@{ name = $Name; status = 'PASS' }) }
@@ -548,7 +552,7 @@ try {
     }
     Test-UI 'The saved backup is complete' {
         $backup = Read-There (Get-SimulatedBackup) | ConvertFrom-Json
-        if (@($backup.files.PSObject.Properties).Count -ne 51 -or @($backup.properties.PSObject.Properties).Count -ne 27) { throw 'Wrong contents.' }
+        if (@($backup.files.PSObject.Properties).Count -ne 51 -or @($backup.properties.PSObject.Properties).Count -ne 28) { throw 'Wrong contents.' }
     }
     Test-UI 'The backup is in the list' {
         Invoke-Ui @('invoke', 'BackupsButton')
@@ -843,6 +847,17 @@ try {
         Confirm-Save 'Settings saved'
         Wait-Enabled 'SaveSettingsButton' $false
     }
+    Test-UI 'The controller is turned on, with a warning' {
+        Select-Choice 'ControllerType' 'Xbox controller'
+        Wait-Value 'SettingsNote' '1 change not saved.'
+        Invoke-Ui @('scroll-into-view', 'OtherKeysType')
+        Save-Screenshot '22-controller-setting'
+        Invoke-Ui @('invoke', 'SaveSettingsButton')
+        Invoke-Ui @('wait-for', 'UntriedNote', '-t', '3000')
+        Save-Screenshot '22-controller-dialog'
+        Confirm-Save 'Settings saved'
+        Wait-Enabled 'SaveSettingsButton' $false
+    }
     Test-UI 'A profile is copied' {
         Select-Profile 'Everyday'
         Invoke-MoreMenu 'CopyProfileButton'
@@ -944,6 +959,52 @@ try {
         Invoke-Ui @('wait-for', 'Off, paired with A', '-t', '3000')
         Save-Screenshot '14-flashtap'
     }
+    Test-UI 'Other settings are tried on a moving key' {
+        Open-View 'LiveView'
+        Invoke-Ui @('invoke', 'Key26')
+        Invoke-Ui @('wait-for', 'LiveDepth', '-t', '3000')
+        Invoke-Ui @('set-value', 'LivePress', '1')
+        Invoke-Ui @('set-value', 'LiveDepth', '1.5')
+        Wait-Value 'LiveStatus' '1.5 mm. Pressed.' -Contains
+        Invoke-Ui @('set-value', 'LiveDepth', '0')
+        Wait-Value 'LiveStatus' '0.0 mm. Not pressed. It is pressed at 1.0 mm.'
+        Invoke-Ui @('invoke', 'LiveRapidTrigger')
+        Select-Choice 'LiveSource' 'Small moves while it is down'
+        Start-Sleep -Seconds 4
+        Save-Screenshot '23-live'
+        Invoke-Ui @('invoke', 'LiveUse')
+        Wait-Enabled 'LiveUse' $false
+        Invoke-Ui @('invoke', 'UndoButton')
+        Wait-Enabled 'LiveUse' $true
+    }
+    Test-UI 'Both keys of a FlashTap pair are tried together' {
+        Invoke-Ui @('invoke', 'Key4')
+        Invoke-Ui @('wait-for', 'LivePairMode', '-t', '3000')
+        Select-Choice 'LivePairMode' 'Neither is sent'
+        Select-Choice 'LiveSource' 'A slow press'
+        Start-Sleep -Seconds 5
+        Save-Screenshot '23-live-pair'
+        Select-Choice 'LiveSource' 'The keyboard'
+        Invoke-Ui @('wait-for', 'LivePrepare', '-t', '3000')
+        Save-Screenshot '23-live-keyboard'
+        Select-Choice 'LiveSource' 'The slider'
+    }
+    Test-UI 'A key is put on the controller' {
+        Open-View 'ControllerView'
+        Invoke-Ui @('invoke', 'Key26')
+        Select-Choice 'ControllerTarget' 'Left stick up'
+        Wait-Name 'Key26' 'W, Left stick up'
+        Wait-Value 'ControllerMode' 'The keyboard is a controller now.' -Contains
+        Select-Choice 'ControllerCurve' 'Custom'
+        Invoke-Ui @('invoke', 'AddPoint')
+        Invoke-Ui @('wait-for', 'PointRemove2', '-t', '3000')
+        Invoke-Ui @('scroll-into-view', 'AddPoint')
+        Save-Screenshot '24-controller-curve'
+        foreach ($i in 1..3) { Invoke-Ui @('invoke', 'UndoButton') }
+        Wait-Name 'Key26' 'W'
+        Invoke-Ui @('scroll-into-view', 'ControllerTarget')
+        Save-Screenshot '24-controller'
+    }
     Test-UI 'Rename' {
         Invoke-Ui @('invoke', 'RenameButton')
         Invoke-Ui @('wait-for', 'NameBox', '-t', '3000')
@@ -1024,7 +1085,11 @@ try {
     }
     Test-UI 'Small window' {
         Set-WindowSize 900 640
-        foreach ($view in 'LightingView', 'AssignmentsView', 'PressView') { Open-View $view; Start-Sleep -Milliseconds 300; Save-Screenshot "18-small-$view" }
+        foreach ($view in 'LightingView', 'AssignmentsView', 'PressView', 'LiveView', 'ControllerView') { Open-View $view; Start-Sleep -Milliseconds 300; Save-Screenshot "18-small-$view" }
+        Open-View 'AssignmentsView'
+        $tree = Invoke-WinApp @('ui', 'inspect', '-w', $script:hwnd, '--depth', '25', '--json') | ConvertFrom-Json
+        $last, $layer = foreach ($id in 'ControllerView', 'MainLayer') { Find-Node @($tree.windows | ForEach-Object { $_.elements }) { param($n) $n.automationId -eq $id } | Select-Object -First 1 }
+        if (-not $last -or -not $layer -or ($layer.y -lt $last.y + $last.height -and $layer.x -lt $last.x + $last.width)) { throw 'The choice of the layer covers a view.' }
         Invoke-Ui @('invoke', 'CloseResultButton')
         Invoke-Ui @('wait-for', 'BackupResult', '--gone', '-t', '3000')
         Save-Screenshot '18-small-closed'
@@ -1155,6 +1220,7 @@ try {
         Save-Screenshot '40-vanguard'
         Open-View 'PressView'
         Save-Screenshot '41-vanguard-press'
+        Invoke-Ui @('wait-for', 'ControllerView', '--gone', '-t', '3000') # the app doesn't know how this one is a controller
         Open-View 'LightingView'
     }
     Test-UI 'Saving to a Vanguard warns first' {
@@ -1265,13 +1331,13 @@ try {
         Invoke-Ui @('invoke', 'GamesOn')
         Invoke-Ui @('invoke', 'CloseButton')
     }
-    Test-UI 'The command line tool lists what is wrong with a file' {
+    Test-UI -NeedsDotNet 'The command line tool lists what is wrong with a file' {
         $file = Join-Path $ArtifactDirectory 'suggestion-with-mistakes.json'
         '{ "format": "tombo-profile", "version": 2, "remap": { "Q": "Foo" }, "pressDistance": { "keys": { "W": 9 } } }' | Out-File $file -Encoding ascii
         $said = Invoke-Tool @('open', (Copy-There $file), '--simulate')
         foreach ($part in 'remap: Q: ', 'pressDistance: W: ', 'Nothing was opened', 'exit code 1') { if ($said -notlike "*$part*") { throw "`"$part`" is missing: $said" } }
     }
-    Test-UI 'A suggestion from the command line becomes a new profile after asking' {
+    Test-UI -NeedsDotNet 'A suggestion from the command line becomes a new profile after asking' {
         $file = Join-Path $ArtifactDirectory 'suggestion.json'
         '{ "format": "tombo-profile", "version": 2, "name": "Shooter", "note": "Movement keys react early. Everything else needs a full press, so that nothing happens by accident.",
            "sources": ["https://example.com/keyboard-settings"], "programs": ["' + $game.Replace('\', '\\') + '"],
@@ -1296,7 +1362,7 @@ try {
         Start-Sleep -Milliseconds 500
     }
     Stop-App
-    Test-UI 'A suggestion opens the app when it is closed, and goes into the editor of a profile that is there' {
+    Test-UI -NeedsDotNet 'A suggestion opens the app when it is closed, and goes into the editor of a profile that is there' {
         $file = Join-Path $ArtifactDirectory 'suggestion-for-editor.json'
         '{ "format": "tombo-profile", "version": 2, "name": "Cafe", "note": "Only the press distance changes.", "pressDistance": { "keys": { "W": 1.1 } } }' | Out-File $file -Encoding ascii
         $said = Invoke-Tool @('open', (Copy-There $file), '--simulate')

@@ -180,6 +180,23 @@ public sealed class ControllerTests : IDisposable
         Assert.DoesNotContain("Esc", UntriedChanges.Note([NewKinds.Controller]), StringComparison.Ordinal);
     }
 
+    /// <summary>Only what was tried on a real keyboard goes without the warning.</summary>
+    [Theory]
+    [InlineData(0, "xbox", true, true, false)]
+    [InlineData(13, "off", false, false, false)]
+    [InlineData(0, "xbox", false, true, true)]
+    [InlineData(0, "xbox", true, false, true)]
+    [InlineData(0, "xbox", false, false, true)]
+    [InlineData(0, "standard", true, true, true)]
+    public void OnlyTheTriedWayToBeAControllerGoesWithoutTheWarning(byte stored, string type, bool keysAlsoType, bool othersType, bool isWarned)
+    {
+        _keyboard.Properties[282] = [stored, 0, 0, 0];
+        SettingsEdits edits = Settings(_keyboard);
+        edits.Change((BoardSettings board) => board with { Controller = new ControllerMode(type, keysAlsoType, othersType) });
+        Assert.NotNull(edits.Plan().Controller);
+        Assert.Equal(isWarned ? [NewKinds.ControllerSwitch] : [], UntriedChanges.Of(edits.Plan()));
+    }
+
     [Fact]
     public void TheSwitchHasLimits()
     {

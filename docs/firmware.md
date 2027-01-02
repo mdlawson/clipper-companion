@@ -94,8 +94,8 @@ Properties 74 and 110, and the key codes in 254, 255, 259 and 260, are not check
 
 ## Controller
 
-All of this was emulated. [formats.md](formats.md#controller) has what is stored. The emulator has no USB, so nothing shows that Windows accepts the controller, or that the keyboard still
-works with it on.
+All of this was emulated. [formats.md](formats.md#controller) has what is stored. The emulator has no USB, so only a real keyboard could show that Windows
+accepts the controller and that the keyboard still works with it on. One did, see "What worked on the real keyboard" in [formats.md](formats.md).
 
 - Property 282 takes 0 to 15. Low bits 3 are accepted, but what they do is not known, so the app never writes them.
 - With it on, the keyboard has one more USB interface, so it has to connect again. It stays on after unplugging.
@@ -104,7 +104,7 @@ works with it on.
 - So an Xbox controller is the only known way to see how far keys are pressed: six keys at once, one for each trigger and for each direction that doesn't share an axis. Such a key needs the
   shortest press distance and no Rapid Trigger. Near the top one step is up to about 0.3 mm, because the sensor changes less there.
 - The app uses a formula of its own for the depth. Compared with the firmware it is off by at most 0.12 mm, and by 0.25 mm for the longest keys.
-- **The risk**: if USB fails with the extra interface, the PC can't turn it off again. The reset below does, without a PC. Neither was tried on a real keyboard with the controller on.
+- **The risk**: if USB fails with the extra interface, the PC can't turn it off again. The reset below does, without a PC. USB worked on the one real keyboard that tried it, so the reset was never needed there.
 
 ## Reset with the keyboard's own keys
 

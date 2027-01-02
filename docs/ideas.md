@@ -34,8 +34,8 @@ Built. Turning it on and off is allowed there, and keys on it are refused by `Ne
    "Reset with the keyboard's own keys" in [firmware.md](firmware.md). Only emulated, so it can still fail on a real one.
 2. The maintainer's yes to turning it on and off: given on 2 January 2027.
 3. Session 6 of the guided test: a full backup, on with no keys on it, see whether the keyboard still types and Windows shows a controller, off. All keys still type meanwhile, because
-   the person has to answer with them. Started on 2 January 2027: the keyboard still types, and Windows shows a controller. The app didn't find the
-   keyboard, because it has another USB product number then. That is fixed, but turning it off again was not seen yet.
+   the person has to answer with them. Done on 2 January 2027: all of it worked. At first the app didn't find the keyboard any more, because it has another USB
+   product number then. That is fixed.
 4. Only then, and after another yes, keys on it and the live view.
 
 ## Changing the profile from the PC

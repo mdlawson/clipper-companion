@@ -110,12 +110,12 @@ public sealed record SettingsSet(string Title, BoardSettings? Board, GameMode? G
         ],
         Before:
         [
-            "This was never tried on a real keyboard. Before you go on:",
+            "This worked on one real keyboard so far. Before you go on:",
             "  1. Open the On-Screen Keyboard of Windows from the Start menu. If the keyboard stops typing, answer here with that and the mouse.",
             "  2. If the keyboard goes dead, first unplug it and plug it in again. Then start this session again, which offers to turn the controller off.",
             "  3. If Windows doesn't find it even then: unplug it, hold only Esc, plug it in, and hold Esc for 2 seconds more. Never hold C, L and R.",
             "     That should turn the controller off, but it ERASES ALL PROFILES. They are in the backup above, to put back with Tombo.",
-            "     It was only checked in an emulator with the controller on.",
+            "     That way back was only checked in an emulator.",
         ]);
 
     // Never a high one, which other USB devices could suffer from.

@@ -126,7 +126,7 @@ a deep press turns off (W). Setting an action clears its bit (R for a remap). 0 
 
 ### Controller
 
-The firmware can be a game controller as well. All of this is F: it was worked out and run in the emulator, and was never stored on a real keyboard.
+The firmware can be a game controller as well. All of this is F: it was worked out and run in the emulator. Only turning it on without keys, and off, was tried on a real keyboard.
 
 - Property 282 turns it on for the whole keyboard. Which keys belong to it is part of each profile, as a key action.
 - The parts, from 0: A, B, X, Y, Back, Start, left and right bumper, left and right trigger (8, 9), D-pad left, right, up, down, left and right stick click,
@@ -176,7 +176,7 @@ still give the old value, and one 0.3 s later the new one (R).
 | 235, 238 | Win lock in Game Mode, animation when it is switched |
 | 236, 250 | Rapid Trigger in Game Mode, own press distance in Game Mode |
 | 256 to 260 | FlashTap in Game Mode: on, mode, colour, two keys |
-| 282 | Controller: 0 off, 1 Xbox controller, 2 standard gamepad. Add 4 when its keys also type, and 8 when the other keys still type (F). Turned on once on a real keyboard, see [ideas.md](ideas.md) |
+| 282 | Controller: 0 off, 1 Xbox controller, 2 standard gamepad. Add 4 when its keys also type, and 8 when the other keys still type (F). 13 and back to 0 worked on a real keyboard |
 
 ## Files on the PC
 
@@ -203,7 +203,7 @@ still give the old value, and one 0.3 s later the new one (R).
 
 ## What worked on the real keyboard
 
-Saved by this app, and then tried by a person typing on it (28 and 29 December 2026, firmware 2.0.70, ISO layout). Each was tried once or a few
+Saved by this app, and then tried by a person typing on it (28 December 2026 to 2 January 2027, firmware 2.0.70, ISO layout). Each was tried once or a few
 times, on the keys named here. The other ones of a kind are stored in the same way but were not tried.
 
 | Kind | What was tried |
@@ -226,6 +226,7 @@ times, on the keys named here. The other ones of a kind are stored in the same w
 | Polling rate | Changed to 500 or 1000 Hz, and typing still works. Not the higher ones |
 | Game Mode | Switching with Fn+G, the light with another colour, Win lock, FlashTap with two letters where the last one wins, a press distance of 3.0 mm with Rapid Trigger on, the animation changed |
 | Polling rate in Game Mode | One of its own, 500 or 1000 Hz. Typing works after switching to Game Mode and back |
+| Being a game controller | Session 6 of the guided test, 2 January 2027: an Xbox controller with no keys on it and all keys still typing (13 in property 282), and off again. Typing and lights stay as they were, also after unplugging, and Windows lists one controller more, at rest. Not the standard gamepad, keys that stop typing, or keys on the controller |
 | Name | A new name was stored and read back |
 | Repairing press distances | One profile without complete distances of its own (`HasStandInDistances`) got them, and its keys work |
 | Deleting a profile | The last of five. The other four still had their lights and typed |

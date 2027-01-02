@@ -31,7 +31,13 @@ public sealed class KeyboardModel
 
     public required int ProductId { get; init; }
 
-    /// <summary>The numbers that Windows shows for it, like "1b1c:2b31".</summary>
+    /// <summary>The number it has instead while it is an Xbox controller, or null.</summary>
+    public int? ControllerProductId { get; init; }
+
+    /// <summary>Every number that Windows may show for it.</summary>
+    public IReadOnlyList<int> ProductIds => ControllerProductId is { } other ? [ProductId, other] : [ProductId];
+
+    /// <summary>The numbers that Windows usually shows for it, like "1b1c:2b31".</summary>
     public string UsbId => string.Create(CultureInfo.InvariantCulture, $"{VendorId:x4}:{ProductId:x4}");
 
     /// <summary>The only version whose rules were examined. Other versions can be read, but not saved to.</summary>

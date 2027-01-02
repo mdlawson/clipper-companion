@@ -241,6 +241,13 @@ internal sealed class FirmwareEmulator : IDisposable
         return found;
     }
 
+    /// <summary>The USB product number it would have after a restart.</summary>
+    public int UsbProduct()
+    {
+        Call(0x08026a30);
+        return Word(0x2000019a);
+    }
+
     /// <summary>Cuts the power and starts it again with the same storage.</summary>
     public void Replug()
     {

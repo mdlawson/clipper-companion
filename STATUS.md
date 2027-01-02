@@ -15,7 +15,7 @@ The app does what Corsair's Web Hub does for this keyboard, apart from calibrati
   the list. An older kind of Store app shows as `ApplicationFrameHost`, so it can't be told from others. When the app quits during a game, the keyboard stays on the game's profile.
 - Suggested profiles: a program that is already on the list of games changes to the suggested profile without a separate question, but the dialog says so. What a game allows is up to whoever
   makes the suggestion: the app doesn't know.
-- The keyboard as a game controller was never tried on a real one. Turning it on and off is allowed there since 2 January 2027, for a guided test. Putting keys on it is still refused.
+- The keyboard as a game controller was only turned on once on a real one, on 2 January 2027: it still types, and Windows shows the controller. Turning it off there was not seen yet. Putting keys on it is still refused.
   If USB fails with it on, a reset with Esc should turn it off. That erases all profiles, and was only checked in the emulator. See [docs/ideas.md](docs/ideas.md).
   So "Try keys" can't follow a real key yet: it moves with a slider or an example.
 - There is no installer. `tools/update-app.ps1` installs from a checkout.
@@ -24,7 +24,7 @@ The app does what Corsair's Web Hub does for this keyboard, apart from calibrati
 
 - Anything on a real Vanguard Pro 96.
 - On a real keyboard: unplugging during a save or a backup, a real clash with Web Hub, how Web Hub shows a profile that the app saved, and reading again by itself after the keyboard was plugged in. The last one works with the simulated keyboard.
-- Everything about the controller, apart from what the firmware does in an emulator: whether Windows accepts it, and how the app reads it there.
+- Everything about the controller, apart from what the firmware does in an emulator: whether its keys reach Windows, and how the app reads them there.
 - "Try keys" was compared with the firmware, not with a real keyboard.
 - Switching for games: games with anti-cheat, whose file Windows may not name, whether a key press is missed during a switch, and how long one takes.
 - Suggested profiles: no suggestion was saved to a real keyboard yet. It goes the same way as every other profile.

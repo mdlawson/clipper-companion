@@ -24,6 +24,22 @@ public sealed partial class FirmwareRulesTests
         Assert.NotEqual(0, SetProperty(ControllerSwitch, 16));
     }
 
+    /// <summary>The app finds the keyboard by this number. It missed it on a real keyboard once, which then could not be turned back.</summary>
+    [FirmwareFact]
+    public void AnXboxControllerHasAnotherProductNumberThatTheAppKnows()
+    {
+        Start();
+        var numbers = new List<int>();
+        foreach (uint value in (uint[])[0, 1, 2, 5, 9, 13, 6, 10, 14])
+        {
+            Assert.Equal(0, SetProperty(ControllerSwitch, value));
+            numbers.Add(_keyboard.UsbProduct());
+        }
+
+        Assert.Equal([0x2b31, 0x2b53, 0x2b31, 0x2b53, 0x2b53, 0x2b53, 0x2b31, 0x2b31, 0x2b31], numbers);
+        Assert.Equal([0x2b31, 0x2b53], KeyboardModel.Clipper.ProductIds);
+    }
+
     [FirmwareFact]
     public void ControllerOptionsHaveLimits()
     {

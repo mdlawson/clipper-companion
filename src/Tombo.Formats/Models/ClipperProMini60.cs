@@ -9,6 +9,7 @@ internal static class ClipperProMini60
     {
         Name = "Clipper Pro Mini 60",
         ProductId = 0x2b31,
+        ControllerProductId = 0x2b53,
         Firmware = "2.0.70",
         MessageLength = 64,
         StorageSize = 1024 * 1024,

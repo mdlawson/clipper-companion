@@ -35,7 +35,7 @@ public sealed class UsbKeyboard : KeyboardConnector
     {
         foreach (KeyboardModel model in KeyboardModel.All)
         {
-            if (DeviceList.Local.GetHidDevices(KeyboardModel.VendorId, model.ProductId).FirstOrDefault(HasVendorUsage) is { } device)
+            if (model.ProductIds.SelectMany(id => DeviceList.Local.GetHidDevices(KeyboardModel.VendorId, id)).FirstOrDefault(HasVendorUsage) is { } device)
             {
                 return (device, model);
             }

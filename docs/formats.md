@@ -176,7 +176,7 @@ still give the old value, and one 0.3 s later the new one (R).
 | 235, 238 | Win lock in Game Mode, animation when it is switched |
 | 236, 250 | Rapid Trigger in Game Mode, own press distance in Game Mode |
 | 256 to 260 | FlashTap in Game Mode: on, mode, colour, two keys |
-| 282 | Controller: 0 off, 1 Xbox controller, 2 standard gamepad. Add 4 when its keys also type, and 8 when the other keys still type (F). Never written to a real keyboard |
+| 282 | Controller: 0 off, 1 Xbox controller, 2 standard gamepad. Add 4 when its keys also type, and 8 when the other keys still type (F). Turned on once on a real keyboard, see [ideas.md](ideas.md) |
 
 ## Files on the PC
 

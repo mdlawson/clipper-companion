@@ -28,12 +28,14 @@ Property 74 says what is blocked while property 69 is on. Add up: 1 Win keys, 2 
 
 ## The controller on a real keyboard
 
-Built, and refused there by `NewKinds`. What it needs first:
+Built. Turning it on and off is allowed there, and keys on it are refused by `NewKinds`. The steps:
 
 1. A way back when USB no longer works with the controller on: found. Plugging it in while Esc is held turns the controller off without a PC, but all profiles are lost. See
    "Reset with the keyboard's own keys" in [firmware.md](firmware.md). Only emulated, so it can still fail on a real one.
-2. The maintainer's yes to trying exactly that, and a full backup.
-3. Then, in steps: turn it on with no keys on it and see whether the keyboard still types and Windows shows a controller, turn it off, and only then try keys and the live view.
+2. The maintainer's yes to turning it on and off: given on 2 January 2027.
+3. Session 6 of the guided test: a full backup, on with no keys on it, see whether the keyboard still types and Windows shows a controller, off. All keys still type meanwhile, because
+   the person has to answer with them. Not done yet.
+4. Only then, and after another yes, keys on it and the live view.
 
 ## Changing the profile from the PC
 

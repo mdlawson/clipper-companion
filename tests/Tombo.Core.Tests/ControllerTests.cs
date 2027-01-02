@@ -169,15 +169,15 @@ public sealed class ControllerTests : IDisposable
     }
 
     [Fact]
-    public void TheSwitchIsLockedOnARealKeyboard()
+    public void ARealKeyboardMayGetTheSwitchWithAWarning()
     {
         SettingsEdits edits = Settings(_keyboard);
         edits.Change((BoardSettings board) => board with { Controller = new ControllerMode("xbox", false, true) });
         var real = new NotSimulated(_keyboard);
-        SettingsResult result = new SettingsSaver(real, _folder, () => []).Save(new SettingsApproval(edits.Original, edits.Board, edits.Game));
-        Assert.Equal((SettingsOutcome.NothingWritten, 0), (result.Outcome, real.TimesOpened));
-        Assert.Throws<CommandNotAllowedException>(() => ProtocolChannel.ForSettings(new RealTransport(), new SettingsApproval(edits.Original, edits.Board, edits.Game)));
+        Assert.Null(new SettingsSaver(real, _folder, () => []).ProblemOf(edits.Plan()));
         Assert.Equal([NewKinds.ControllerSwitch], UntriedChanges.Of(edits.Plan()));
+        Assert.Contains("erases all profiles", UntriedChanges.Note(UntriedChanges.Of(edits.Plan())), StringComparison.Ordinal);
+        Assert.DoesNotContain("Esc", UntriedChanges.Note([NewKinds.Controller]), StringComparison.Ordinal);
     }
 
     [Fact]

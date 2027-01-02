@@ -17,7 +17,7 @@ public sealed partial class ChangesDialog : ContentDialog
             ? "The stored profile is damaged, so it isn't known what the keyboard is running."
             : "A profile with more than five lighting layers can leave one running that the keyboard can't clear.")
             + " If the keyboard freezes, unplug it and plug it in again. Do that after a save that worked, too.";
-        Untried = $"This save includes {string.Join(", ", untried)}. It has only been tested on the simulated keyboard.";
+        Untried = UntriedChanges.Note(untried);
         UntriedModel = untriedModel;
         HasUntried = untried.Count > 0;
         MayFreeze = mayFreeze;

@@ -84,7 +84,8 @@ copy to quit first, which finishes a save and asks about unsaved changes. Backup
 
 `dotnet run --project tools/Tombo.GuidedTest -- --simulate` shows how it goes without a keyboard. With `--real-keyboard` it changes one profile
 of your keyboard, asks you to try some keys, and puts the profile back. It asks before every save. The other sessions follow the same steps: `--session=2` (macros and settings),
-`--session=3` (creating and deleting a profile), `--session=4` (Game Mode) and `--session=5` (effects on chosen keys).
+`--session=3` (creating and deleting a profile), `--session=4` (Game Mode), `--session=5` (effects on chosen keys)
+and `--session=6` (turning the game controller on and off). Read what session 6 says first: if USB fails then, the way back erases all profiles.
 
 ## More
 

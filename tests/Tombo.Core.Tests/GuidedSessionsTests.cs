@@ -17,6 +17,7 @@ public sealed class GuidedSessionsTests : IDisposable
             data.Add(fault, 2, 3);
             data.Add(fault, 3, 3);
             data.Add(fault, 3, 5);
+            data.Add(fault, 6, 3);
         }
 
         return data;
@@ -83,6 +84,64 @@ public sealed class GuidedSessionsTests : IDisposable
         TrySet set = Assert.Single(Sessions.Fifth).Make(original);
         Assert.Equal(["lighting list"], ProfileEditor.Apply(original, set.Document).DifferencesFrom(original));
         Assert.Equal(4, ProfileEditor.Apply(original, set.Document).LayerCount);
+    }
+
+    /// <summary>All keys must still type, or nobody could answer.</summary>
+    [Fact]
+    public void TheControllerIsTurnedOnAndOff()
+    {
+        SimulatedKeyboard keyboard = Keyboard();
+        keyboard.RestartsForUsb = true;
+        Snapshot before = new(keyboard);
+        var during = new List<byte>();
+        int waits = 0;
+        var screen = new Person
+        {
+            Does = said =>
+            {
+                if (said == "watch")
+                {
+                    during.Add(keyboard.Properties[282][0]);
+                }
+            },
+            Wait = _ => keyboard.IsConnected = ++waits % 4 == 0,
+        };
+        Assert.True(Run(6, keyboard, screen), screen.Text);
+        Assert.Equal([13, 13, 13, 13, 13], during);
+        Assert.Equal([0, 0, 0, 0], keyboard.Properties[282]);
+        before.AssertSame(keyboard);
+        AssertNoMarks();
+        Assert.Equal(2, screen.Saves);
+        Assert.Contains("a controller in Windows: worked", Result());
+        Assert.True(screen.Text.IndexOf("Backup saved", StringComparison.Ordinal) < screen.Text.IndexOf("hold only Esc", StringComparison.Ordinal));
+        Assert.True(screen.Text.IndexOf("hold only Esc", StringComparison.Ordinal) < screen.Text.IndexOf("Saving.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AControllerThatIsOnAlreadyIsLeftAlone()
+    {
+        SimulatedKeyboard keyboard = Keyboard();
+        keyboard.Properties[282] = [9, 0, 0, 0];
+        var screen = new Person();
+        Assert.True(Run(6, keyboard, screen), screen.Text);
+        AssertNothingWritten(keyboard);
+        Assert.Contains("not possible", Result());
+    }
+
+    /// <summary>A reset with Esc puts back the factory's settings. The next start must still be able to finish.</summary>
+    [Fact]
+    public void AfterAResetWithEscTheNextStartFinishes()
+    {
+        SimulatedKeyboard keyboard = Keyboard();
+        Snapshot before = new(keyboard);
+        Assert.Throws<WindowClosedException>(() => Run(6, keyboard, new Person { CloseAt = 2 }));
+        Assert.True(HasMarks());
+        Assert.Equal([13, 0, 0, 0], keyboard.Properties[282]);
+        keyboard.Properties[282] = [0, 0, 0, 0];
+        keyboard.Properties[2] = [0xe8, 3, 0, 0];
+        Assert.True(Run(6, keyboard, new Person { IsOnlyPuttingBack = true }));
+        before.AssertSame(keyboard);
+        AssertNoMarks();
     }
 
     [Fact]
@@ -191,6 +250,7 @@ public sealed class GuidedSessionsTests : IDisposable
     [InlineData(2, 3)]
     [InlineData(3, 3)]
     [InlineData(3, 5)]
+    [InlineData(6, 3)]
     public void TheyCanBeStoppedOrClosedAtEveryQuestion(int session, int profiles)
     {
         SimulatedKeyboard first = Keyboard(profiles);
@@ -281,7 +341,9 @@ public sealed class GuidedSessionsTests : IDisposable
             }
         }
 
-        Assert.True(failed > 0);
+        // When it becomes a controller it restarts, which looks the same as a lost answer. So that is no failure, and the session goes on.
+        bool looksLikeARestart = session == 6 && fault is SimulatedFault.ReplyLost or SimulatedFault.UnpluggedAfter;
+        Assert.Equal(!looksLikeARestart, failed > 0);
     }
 
     /// <summary>With a new polling rate it may restart instead of answering, and be away for a few seconds.</summary>
@@ -320,6 +382,7 @@ public sealed class GuidedSessionsTests : IDisposable
     [Theory]
     [InlineData(2)]
     [InlineData(3)]
+    [InlineData(6)]
     public void NothingIsSavedWithoutTheWord(int session)
     {
         SimulatedKeyboard keyboard = Keyboard();
@@ -337,6 +400,7 @@ public sealed class GuidedSessionsTests : IDisposable
     [InlineData(3)]
     [InlineData(4)]
     [InlineData(5)]
+    [InlineData(6)]
     public void ARealKeyboardIsOpenedForEverySession(int session)
     {
         var real = new RealKeyboard();

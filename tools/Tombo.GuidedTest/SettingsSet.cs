@@ -4,7 +4,8 @@ namespace Tombo.GuidedTest;
 
 /// <summary>One group of settings that is saved together, and what to try afterwards.</summary>
 /// <param name="LeftOut">What this choice does without, or null.</param>
-public sealed record SettingsSet(string Title, BoardSettings? Board, GameMode? Game, IReadOnlyList<TryStep> Steps, string? LeftOut = null)
+/// <param name="Before">What the person has to know before they say yes, or null.</param>
+public sealed record SettingsSet(string Title, BoardSettings? Board, GameMode? Game, IReadOnlyList<TryStep> Steps, string? LeftOut = null, IReadOnlyList<string>? Before = null)
 {
     private const int WindowsKey = 0x5b, CapsLock = 0x14;
     private const string Pink = "#ff00ff", Green = "#00ff00";
@@ -17,6 +18,7 @@ public sealed record SettingsSet(string Title, BoardSettings? Board, GameMode? G
         (NewKinds.GameMode, _, { } game) => [InGameMode(game, active, true), InGameMode(game, active, false)],
         (NewKinds.GamePollingRate, _, { PollingRate: { } rate } game) => [GameRate(game, rate)],
         (NewKinds.PollingRate, { PollingRate: { } rate } board, _) => [Rate(board, rate)],
+        (NewKinds.ControllerSwitch, { Controller.IsOn: false } board, _) => [AsController(board)],
         _ => [],
     };
 
@@ -93,6 +95,28 @@ public sealed record SettingsSet(string Title, BoardSettings? Board, GameMode? G
         board with { PollingRate = Other(hertz) },
         null,
         [new("polling rate", "Type a few letters.", "The letters show here as usual.")]);
+
+    /// <summary>All keys still type, because the person has to answer with them.</summary>
+    private static SettingsSet AsController(BoardSettings board) => new(
+        "The keyboard as an Xbox controller, without any keys for it",
+        board with { Controller = new ControllerMode(ControllerMode.Xbox, KeysAlsoType: true, OthersType: true) },
+        null,
+        [
+            new("typing with the controller on", "Type a few letters, also with Shift.", "The letters show here as usual."),
+            new("lights with the controller on", "Look at the keyboard's lights.", "They are as before."),
+            new("a controller in Windows", "Open the Start menu, type joy.cpl and press Enter.", "A list opens, and it has one controller more than usual."),
+            new("a controller at rest", "In that list choose the new controller, then Properties. Click that window, then press a few letters.", "Nothing moves or lights up there. Close both windows."),
+            new("unplugging with the controller on", "Unplug the keyboard, wait five seconds, and plug it in again. When its lights are back, type a few letters.", "The letters show here as usual."),
+        ],
+        Before:
+        [
+            "This was never tried on a real keyboard. Before you go on:",
+            "  1. Open the On-Screen Keyboard of Windows from the Start menu. If the keyboard stops typing, answer here with that and the mouse.",
+            "  2. If the keyboard goes dead, first unplug it and plug it in again. Then start this session again, which offers to turn the controller off.",
+            "  3. If Windows doesn't find it even then: unplug it, hold only Esc, plug it in, and hold Esc for 2 seconds more. Never hold C, L and R.",
+            "     That should turn the controller off, but it ERASES ALL PROFILES. They are in the backup above, to put back with Tombo.",
+            "     It was only checked in an emulator with the controller on.",
+        ]);
 
     // Never a high one, which other USB devices could suffer from.
     private static int Other(int hertz) => hertz == 1000 ? 500 : 1000;

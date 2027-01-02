@@ -109,6 +109,40 @@ public sealed class GuidedRunOnFirmwareTests : IDisposable
         Assert.Equal(now[^1], emulator.LoadedProfile);
     }
 
+    /// <summary>With the restarts in between, and unplugged once while it is a controller.</summary>
+    [FirmwareFact]
+    public void TheControllerIsTurnedOnAndOffOnTheFirmware()
+    {
+        using var keyboard = new FirmwareKeyboard();
+        FirmwareEmulator emulator = keyboard.Emulator;
+        emulator.PlugInHolding(); // reads its stored settings
+        Dictionary<ushort, byte[]> before = emulator.Files();
+        StoredSettings settings = Settings(keyboard);
+        int usual = emulator.UsbInterfaces().Count;
+        var screen = new Person(step =>
+        {
+            if (step is 1 or 5)
+            {
+                Assert.Equal(step == 1, emulator.RestartsByItself());
+                emulator.PlugInHolding();
+            }
+
+            AssertHealthy(emulator);
+            Assert.Equal(usual + 1, emulator.UsbInterfaces().Count);
+            Assert.Equal([("down", 4)], emulator.Press(4));
+            Assert.Equal([("up", 4)], emulator.Release(4));
+            Assert.Equal((0, 0, 0, 0, 0, 0, 0), emulator.Controller());
+        });
+        Assert.True(Run(6, keyboard, screen), screen.Text);
+        Assert.True(screen.Watched == 5, screen.Text);
+        Assert.True(emulator.RestartsByItself());
+        emulator.PlugInHolding();
+        AssertHealthy(emulator);
+        Assert.Equal(usual, emulator.UsbInterfaces().Count);
+        Assert.True(Settings(keyboard).HasSameContents(settings));
+        Assert.All(before, file => Assert.Equal(file.Value, emulator.Files()[file.Key]));
+    }
+
     private void RepairLast(FirmwareKeyboard keyboard)
     {
         Dictionary<ushort, byte[]> files = keyboard.Emulator.Files();

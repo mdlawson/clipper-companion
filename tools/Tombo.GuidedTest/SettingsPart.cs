@@ -99,6 +99,11 @@ public sealed class SettingsPart(Guide guide, SettingsSaver saver, IReadOnlyList
         bool isStopped = false, mayGoOn = true;
         try
         {
+            foreach (string line in set.Before ?? [])
+            {
+                Screen.Say(line);
+            }
+
             SettingsResult? result = SaveIfApproved(original, set.Board, set.Game, set.Title, "press Enter to leave out this part");
             if (result is null)
             {
@@ -114,9 +119,9 @@ public sealed class SettingsPart(Guide guide, SettingsSaver saver, IReadOnlyList
 
                 mayGoOn = false;
             }
-            else if (result.MayRestart && Guide.ReadAfterRestart().Stored.Board?.PollingRate != set.Board?.PollingRate)
+            else if (result.MayRestart && Guide.ReadAfterRestart().Stored.Board is var now && (now?.PollingRate, now?.Controller) != (set.Board?.PollingRate, set.Board?.Controller))
             {
-                Guide.Record(set.Steps, "DIDN'T WORK (the keyboard has another polling rate)");
+                Guide.Record(set.Steps, "DIDN'T WORK (the keyboard restarted without it)");
             }
             else
             {
@@ -161,7 +166,7 @@ public sealed class SettingsPart(Guide guide, SettingsSaver saver, IReadOnlyList
     {
         SettingsPlan plan = SettingsPlan.Make(before, board, game, gameFile);
         var values = new Dictionary<ushort, byte[]>(before.Values) { [KeyboardSettings.LayoutProperty] = [(byte)(before.Layout.IsIso ? 2 : 1), 0, 0, 0] };
-        foreach (PropertyChange change in plan.Properties.Concat(plan.GameRate).Concat(plan.BoardRate is { } rate ? [rate] : []))
+        foreach (PropertyChange change in plan.Properties.Concat(plan.GameRate).Concat(plan.BoardRate is { } rate ? [rate] : []).Concat(plan.Controller is { } controller ? [controller] : []))
         {
             values[change.Id] = change.Value;
         }
